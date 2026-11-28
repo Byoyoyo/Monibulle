@@ -1,0 +1,351 @@
+/* ===== Saisies ===== */
+function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode==="live"?"Enregistré":"Noté (démonstration, rien n'est enregistré)");return ok;});}
+function withActor(fn,opts){
+  if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}
+  const m=actifM();
+  if(!m){S.after=()=>withActor(fn,opts);openChooser();return;}
+  if(opts&&opts.encadrant&&!m.niveau){toast("Seul un moniteur, E1 ou plus, peut noter une compétence.","err");return;}
+  fn(m);
+}
+/* Un appui sur une des trois réponses d'une compétence. Tout part tout de suite, il n'y a rien à valider ensuite. */
+function setNiveau(eid,cid,n){
+  withActor(()=>{
+    const e=S.eleves.get(eid);if(!e)return;
+    const cur=compOf(e,cid);
+    if(cur.n===n){
+      if(n===0)return;
+      // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
+      if(n===2){toast(cur.d?"Déjà acquise depuis le "+fmtC(cur.d)+".":"Déjà acquise.");return;}
+      if(cur.d===S.seance&&cur.m===S.actif)return;
+    }
+    const key=jkey(S.seance,cid,S.actif),prev=e.j&&e.j[key];
+    const patch={j:{},maj:now()};
+    patch.j[key]={k:"comp",ref:cid,n:n,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||""};
+    if(cur.n>0&&cur.d&&S.seance<cur.d){
+      patchDoc("eleves",eid,patch);
+      toast("Une note plus récente existe, du "+fmtC(cur.d)+". L'historique est complété, l'état actuel ne change pas.");
+      return;
+    }
+    patch.comp={};
+    patch.comp[cid]={n:n,d:n===0?"":S.seance,m:n===0?"":S.actif};
+    saved(patchDoc("eleves",eid,patch));
+  },{encadrant:true});
+}
+/* Le mot de la séance. Le brouillon reste en mémoire tant qu'il n'est pas enregistré, même si on change d'écran. */
+const draftKey=id=>id+"|note";
+function noteValue(id,e){const mine=myEntry(e,"note"),dk=draftKey(id);return dk in S.ui.drafts?S.ui.drafts[dk]:(mine&&mine.txt)||"";}
+function saveNote(eid,o){
+  o=o||{};
+  const e=S.eleves.get(eid);
+  if(!e||e.archive||readOnly()||!actifM())return false;
+  const dk=draftKey(eid),ta=S.route.name==="eleve"&&S.route.id===eid?$("#note-seance"):null;
+  const raw=ta?ta.value:(dk in S.ui.drafts?S.ui.drafts[dk]:null);
+  if(raw==null)return false;
+  const txt=String(raw).trim().slice(0,800);
+  const key=jkey(S.seance,"note",S.actif),prev=e.j&&e.j[key];
+  if(o.keep)S.ui.drafts[dk]=raw;else delete S.ui.drafts[dk];
+  if(txt===((prev&&prev.txt)||""))return false;
+  const patch={j:{},maj:now()};
+  patch.j[key]=prev?{txt:txt,ts:now()}:{k:"note",ref:"",n:0,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:txt};
+  saved(patchDoc("eleves",eid,patch),!!o.quiet);
+  return true;
+}
+/* Ce moniteur a-t-il déjà noté quelque chose pour cet élève à la séance en cours ? */
+function noteParMoi(e){return !!(e&&S.actif)&&Object.keys(e.j||{}).some(k=>{const x=e.j[k];return x&&x.d===S.seance&&x.m===S.actif&&(x.n>0||!!x.txt);});}
+/* Le mot que ce moniteur a déjà écrit ce soir pour un autre élève : souvent le même pour toute la palanquée. */
+function motDeCeSoir(eid){
+  if(!S.actif)return null;
+  const key=jkey(S.seance,"note",S.actif);let best=null;
+  S.eleves.forEach((e,id)=>{if(id===eid||!e.j)return;const x=e.j[key];if(x&&x.txt&&(!best||String(x.ts||"")>String(best.x.ts||"")))best={x:x,e:e};});
+  return best;
+}
+
+/* ===== Rendu ===== */
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function longDate(s){const d=parseISO(s);return jourDe(s)+" "+d.getDate()+(d.getDate()===1?"er":"")+" "+MOIS[d.getMonth()];}
+const prenom=e=>String(e.nom||"").trim().split(/\s+/)[0]||"l'élève";
+/* « de Camille », « d'Inès » */
+const de=s=>(/^[aeiouyhàâäéèêëîïôöùûüœ]/i.test(String(s))?"d'":"de ")+s;
+const chipEx=x=>x.exemple?'<span class="chip-ex">exemple</span>':"";
+const canExport=()=>S.dl;
+const nomCourt=id=>{const c=compById(id);return c?c.s:"Compétence";};
+const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>';
+function parse(h){
+  h=String(h||"").replace(/^#/,"");
+  if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
+  if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
+  if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
+  if(h==="moniteurs"||h==="club"||h==="referentiel")return {name:h};
+  if(h==="reglages")return {name:"club"};
+  return {name:"eleves"};
+}
+const same=(a,b)=>a.name===b.name&&(a.id||"")===(b.id||"");
+function resetView(){S.ui.dateOpen=false;}
+/* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
+function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});}
+function go(h){
+  const r=parse(h),ch=!same(r,S.route);
+  if(ch)quitter();
+  S.route=r;if(ch)resetView();
+  try{if(location.hash!=="#"+h)location.hash=h;}catch(e){}
+  render();
+  if(ch){try{window.scrollTo(0,0);}catch(e){}}
+}
+/* Tant que personne n'a dit qui il est sur cet appareil, on ne montre que ce choix. */
+const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.loaded.m);
+function chrome(){
+  $("#club-nom").textContent=S.club.nom||"Club";
+  const m=actifM(),n=S.route.name;
+  $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m;
+  $("#who-av").textContent=m?initiales(m.nom):"?";
+  $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
+  $("#who-sub").textContent=m?"Changer":"Choisir";
+  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche";
+  [["tab-eleves",n==="eleves"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
+    const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  });
+  let b="";
+  if(S.fatal)b='<div class="banner bad"><div class="wrap">Les données ne sont plus accessibles depuis cette page. Rechargez-la, ou vérifiez votre accès.</div></div>';
+  else if(S.mode==="demo")b='<div class="banner"><div class="wrap">'+(SITE?"Démonstration. Les élèves sont des exemples et rien n'est enregistré.":S.hors?"Démonstration. Rien n'est enregistré hors de la page publiée.":"Démonstration. Pour enregistrer, ouvrez cette page en étant connecté à Claude.")+'</div></div>';
+  else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
+  else if(S.slow)b='<div class="banner"><div class="wrap">Les données tardent à répondre. Ce qui s\'affiche peut ne pas être à jour.</div></div>';
+  const bn=$("#banner");if(bn.innerHTML!==b)bn.innerHTML=b;
+}
+function render(){
+  chrome();
+  const main=$("#main"),act=document.activeElement;
+  let keep=null;
+  if(act&&act.id&&main.contains(act))keep={id:act.id,txt:act.tagName==="TEXTAREA"||(act.tagName==="INPUT"&&act.type!=="checkbox"),s:0,e:0};
+  if(keep&&keep.txt){try{keep.s=act.selectionStart;keep.e=act.selectionEnd;}catch(x){keep.txt=false;}}
+  const vals={};
+  if(act&&main.contains(act)&&act.closest&&act.closest("form.inline"))main.querySelectorAll("form.inline input[id],form.inline select[id]").forEach(i=>{vals[i.id]=i.value;});
+  main.innerHTML=view();
+  Object.keys(vals).forEach(k=>{const i=document.getElementById(k);if(i)i.value=vals[k];});
+  if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
+}
+function view(){
+  if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
+  if(porte())return quiEtesVous();
+  const r=S.route;
+  if(r.name==="eleve")return viewEleve(r.id);
+  if(r.name==="comps")return viewComps(r.id);
+  if(r.name==="fiche")return viewFiche(r.id);
+  if(r.name==="moniteurs")return viewMoniteurs();
+  if(r.name==="club")return viewClub();
+  if(r.name==="referentiel")return viewReferentiel();
+  return viewEleves();
+}
+const bar10=e=>'<span class="bar10" aria-hidden="true">'+COMPS.map(c=>'<i class="s'+compOf(e,c.id).n+'"></i>').join("")+'</span>';
+const pickBtn=(id,m,pre)=>'<li><button type="button" class="card pick" id="'+pre+esc(id)+'" data-action="set-moniteur" data-id="'+esc(id)+'"><span class="av">'+esc(initiales(m.nom))+'</span><span class="nm">'+esc(m.nom)+chipEx(m)+'<small>'+esc(roleText(m))+'</small></span></button></li>';
+const moniteursActifs=()=>Array.from(S.moniteurs).filter(p=>p[1].actif!==false).sort(byNom);
+const introuvable=()=>'<a class="back" href="#eleves" data-go="eleves">Élèves</a><p class="empty">Cet élève n\'existe pas ou a été supprimé.</p>';
+/* Les mots laissés un jour donné. S'ils étaient plusieurs moniteurs, chacun signe le sien. */
+const mots=j=>j.xs.filter(x=>x.txt).map(x=>'<p class="quote">'+esc(x.txt)+(j.who.length>1?' <small>'+esc(monNom(x.m))+'</small>':"")+'</p>').join("");
+const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"à travailler")).join(", "))+'.</p>':"";};
+
+/* Connexion : qui tient l'appareil */
+function quiEtesVous(){
+  const ms=moniteursActifs();
+  return '<h1>Qui êtes-vous ?</h1><p class="sub">'+(ms.length?"Touchez votre nom. Cet appareil s'en souviendra.":"Aucun moniteur n'est encore enregistré. Commencez par vous ajouter.")+'</p>'
+    +(ms.length?'<ul class="big">'+ms.map(p=>pickBtn(p[0],p[1],"qui-")).join("")+'</ul>':"")
+    +'<button type="button" class="btn wide'+(ms.length?"":" primary")+'" id="add-mon" data-action="ajouter-moniteur">'+(ms.length?"Je ne suis pas dans la liste":"M'ajouter à la liste")+'</button>';
+}
+
+/* Élèves : la liste, et rien d'autre */
+function viewEleves(){
+  const all=Array.from(S.eleves).map(p=>({id:p[0],e:p[1],st:stats(p[1])}));
+  const actifs=all.filter(x=>!x.e.archive),arch=all.filter(x=>x.e.archive);
+  if(S.ui.arch&&!arch.length)S.ui.arch=false;
+  const q=S.ui.q.trim().toLowerCase(),base=S.ui.arch?arch:actifs,ro=readOnly();
+  const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0).sort((a,b)=>byNom([0,a.e],[0,b.e]));
+  let h='<h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>';
+  if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
+  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
+  if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
+  if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
+  else h+='<ul class="big">'+list.map(x=>{
+    const e=x.e,st=x.st,dn=derniere(e),g="e-"+esc(x.id),moi=noteParMoi(e);
+    return '<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
+      +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
+      +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
+  }).join("")+'</ul>';
+  if(!ro&&!S.ui.arch)h+='<button type="button" class="btn wide add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>';
+  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans l\'onglet Club.</p>';
+  return h;
+}
+
+/* Un élève : le même en-tête pour les deux étapes */
+function enteteEleve(id,e,st,step){
+  const a="e-"+esc(id),b="c-"+esc(id);
+  return '<a class="back" href="#eleves" data-go="eleves">Élèves</a><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
+    +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
+    +'<nav class="steps" aria-label="Les deux étapes"><a class="step" id="step-1" href="#'+a+'" data-go="'+a+'"'+(step===1?' aria-current="step"':"")+'><i>1</i>Séance</a>'
+    +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="step"':"")+'><i>2</i>Compétences</a></nav>';
+}
+const piedEleve=id=>'<p class="foot"><a class="link" id="go-fiche" href="#d-'+esc(id)+'" data-go="d-'+esc(id)+'">Voir la fiche et les séances passées</a>'
+  +(readOnly()?"":'<button type="button" class="link" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</p>';
+const boiteComplet=st=>st.complet?'<section class="box ok"><p>Les 10 compétences sont acquises. Le président peut valider le Niveau 1.</p></section>':"";
+
+/* Étape 1 : ce que le moniteur d'avant a laissé, puis le mot de la séance */
+function viewEleve(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),ro=readOnly()||!!e.archive,prec=precedente(e);
+  let h=enteteEleve(id,e,st,1)+boiteComplet(st);
+  if(st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
+  else if(st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
+  if(prec)h+='<section class="mot"><h2>La dernière fois</h2><p class="by">'+cap(jourDe(prec.d))+' '+fmtC(prec.d)+' avec '+esc(prec.who.map(monNom).join(" et "))+'</p>'
+    +mots(prec)+ceJour(prec.xs)+'</section>';
+  else h+='<p class="last">Aucune séance notée avant celle-ci.</p>';
+  const reste=COMPS.filter(c=>compOf(e,c.id).n<2);
+  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, à travailler</span>':"")+'</li>';}).join("")+'</ul></section>';
+  if(!ro){
+    const val=noteValue(id,e),rep=val?null:motDeCeSoir(id);
+    h+='<div class="seance"><h2>Séance du '+longDate(S.seance)+'</h2><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
+    if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
+    h+='<label class="lbl" for="note-seance">Qu\'avez-vous fait pendant cette séance ?</label>'
+      +'<textarea class="mot-in" id="note-seance" data-draft="note" maxlength="800" placeholder="Par exemple, vidage de masque, palmage, remontée à deux.">'+esc(val)+'</textarea>'
+      +'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>'
+      +(rep?'<p class="reprise"><button type="button" class="btn" id="reprendre" data-action="reprendre-mot">Reprendre mon mot écrit pour '+esc(prenom(rep.e))+'</button></p>':"")
+      +'<button type="button" class="btn primary wide go" id="continuer" data-action="continuer">Continuer</button>'
+      +'<p class="hint center">Ensuite, vous direz où en est '+esc(prenom(e))+' sur les compétences.</p>';
+  }
+  return h+piedEleve(id);
+}
+
+/* Étape 2 : où en est l'élève, compétence par compétence */
+function viewComps(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),ro=readOnly()||!!e.archive;
+  let h=enteteEleve(id,e,st,2)+boiteComplet(st)
+    +'<h2>Où en est '+esc(prenom(e))+' ?</h2>'
+    +(ro?"":'<p class="sub">Séance du '+longDate(S.seance)+'. Touchez seulement ce que vous avez travaillé.</p>')
+    +'<p class="aide"><button type="button" class="link" id="aide-btn" data-action="aide" aria-pressed="'+!!S.ui.aide+'">'+(S.ui.aide?"Masquer ce qu'il faut observer":"Afficher ce qu'il faut observer")+'</button></p><ol class="comps">';
+  COMPS.forEach((c,i)=>{
+    const s=compOf(e,c.id),bid="lv-"+esc(id)+"-"+c.id+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+c.id+'"'+(ro?" disabled":"");
+    const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/," $1"));
+    const tr=s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
+    h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
+      +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
+      +'<div class="seg" role="group" aria-label="'+esc(c.t)+'">'
+      +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
+      +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
+      +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div></li>';
+  });
+  h+='</ol>';
+  if(!ro)h+='<p class="hint center mt16">Chaque appui est enregistré tout de suite.</p><button type="button" class="btn primary wide go" id="termine" data-action="termine">Terminé</button>';
+  return h+piedEleve(id);
+}
+
+/* La fiche : la grille du club telle qu'elle est remplie, puis les séances passées */
+function viewFiche(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),g="e-"+esc(id),js=parJour(e);
+  const meta=[e.groupe||"","en formation depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):"",e.archive?"dossier archivé":""].filter(Boolean).join(", ");
+  let h='<a class="back" href="#'+g+'" data-go="'+g+'">'+esc(e.nom)+'</a><h1>Fiche '+esc(de(e.nom))+chipEx(e)+'</h1><p class="lead">'+esc(cap(meta))+'</p>'
+    +'<h2>Les 10 compétences</h2><p class="sub">'+st.acq+(st.acq>1?" acquises":" acquise")+' sur '+NC+'.'
+    +(st.limite&&!st.complet?" Tout doit être acquis avant le "+fmt(st.limite)+", c'est la règle fédérale des 15 mois.":"")+'</p><ol class="grille">';
+  COMPS.forEach((c,i)=>{
+    const s=compOf(e,c.id);
+    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"À travailler, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Pas encore vue";
+    h+='<li class="s'+s.n+'"><span class="num">'+(i+1)+'</span><div><b>'+esc(c.g||c.t)+'</b><span class="et">'+et+'</span></div></li>';
+  });
+  h+='</ol><h2>Séances passées</h2>';
+  h+=js.length?'<ol class="journal">'+js.map(j=>'<li><h3>'+cap(jourDe(j.d))+' '+fmt(j.d)+', '+esc(j.who.map(monNom).join(" et "))+'</h3>'
+      +mots(j)+ceJour(j.xs)+'</li>').join("")+'</ol>'
+    :'<p class="empty">Aucune séance notée pour l\'instant.</p>';
+  h+='<div class="actions">'+(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")
+    +(readOnly()?"":'<button type="button" class="btn" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</div>';
+  return h;
+}
+
+/* Moniteurs */
+function viewMoniteurs(){
+  const ro=readOnly(),ms=moniteursActifs();
+  let h='<h1>Moniteurs</h1><p class="sub">Les personnes qui notent les séances.</p>';
+  h+=ms.length?'<ul class="team">'+ms.map(p=>{
+      const id=p[0],m=p[1];
+      return '<li id="mon-'+esc(id)+'"><span class="who-l"><span class="av">'+esc(initiales(m.nom))+'</span><span><b>'+esc(m.nom)+chipEx(m)+'</b><small>'+esc(roleText(m))+(S.actif===id?", c'est vous":"")+'</small></span></span>'
+        +(ro?"":'<button type="button" class="btn small" data-action="modifier-moniteur" data-id="'+esc(id)+'">Modifier</button>')+'</li>';
+    }).join("")+'</ul>':'<p class="empty">Aucun moniteur pour l\'instant.</p>';
+  if(!ro)h+='<button type="button" class="btn wide add" id="add-mon" data-action="ajouter-moniteur">Ajouter un moniteur</button>';
+  return h;
+}
+
+/* Club : les trois réglages, l'aide et les données */
+function viewClub(){
+  const ro=readOnly(),arch=Array.from(S.eleves).filter(p=>p[1].archive).length;
+  const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
+  let h='<h1>Club</h1>';
+  if(!ro){
+    h+='<form data-form="club" class="inline" novalidate>'
+      +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
+      +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
+      +'<div class="field"><label for="c-jour">Jour des séances</label><select id="c-jour" name="jour"><option value="">Variable</option>'
+      +JOURS.map((j,i)=>'<option value="'+i+'"'+(S.club.jour===i?" selected":"")+'>'+cap(j)+'</option>').join("")+'</select>'
+      +'<p class="hint">La date de séance se cale d\'office sur ce jour, pour une saisie le soir même ou le lendemain.</p></div>'
+      +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
+  }
+  h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
+    +'<h2>Données</h2><p class="sub">'+(SITE?"":"Seules les personnes invitées sur cette page voient les élèves. ")+'Un prénom et une initiale suffisent. Ne notez ni date de naissance ni information médicale.</p><div class="actions">'
+    +(canExport()?'<button type="button" class="btn" id="exp-csv" data-action="export-csv">Exporter le suivi (CSV)</button><button type="button" class="btn" id="exp-json" data-action="export-json">Sauvegarde complète</button>':"")
+    +(!ro&&ex?'<button type="button" class="btn danger" id="del-ex" data-action="supprimer-exemples">Supprimer les exemples</button>':"")+'</div>'
+    +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"");
+  return h;
+}
+function viewReferentiel(){
+  return '<a class="back" href="#club" data-go="club">Club</a><h1>Les 10 compétences du Niveau 1</h1>'
+    +'<p class="sub">C\'est la grille de la fiche de suivi et d\'évaluation du club, avec ce qu\'il faut observer derrière chaque compétence.</p>'
+    +'<ol class="ref">'+COMPS.map((c,i)=>'<li><span class="num">'+(i+1)+'</span><div><h3>'+esc(c.g||c.t)+'</h3><p class="desc">'+esc(c.d)+'</p></div></li>').join("")+'</ol>'
+    +'<h2>Règles fédérales à garder en tête</h2><ul class="rules">'
+    +'<li>L\'enseignement et la validation reviennent à un moniteur licencié, E1 au minimum, dans l\'espace 0 à 6 mètres.</li>'
+    +'<li>L\'évaluation se fait en contrôle continu. La théorie se vérifie à l\'oral pendant les séances, sans examen écrit.</li>'
+    +'<li>Toutes les compétences doivent être acquises dans les 15 mois qui suivent la première.</li>'
+    +'<li>Le brevet est délivré par le président du club, ou par un moniteur E3 au minimum, avec son accord.</li>'
+    +'<li>Après un brevet délivré en bassin, 4 plongées en milieu naturel sont à faire dans les 12 mois, notées au carnet.</li>'
+    +'<li>Pour entrer en formation, il faut 12 ans au moins, une licence en cours, un certificat médical, et une autorisation parentale pour les mineurs.</li></ul>'
+    +'<p class="mt10"><a class="link" href="'+MFT_URL+'" target="_blank" rel="noopener">Ouvrir le MFT Niveau 1 sur le site de la FFESSM</a></p>'
+    +'<p class="hint">Les dix lignes et leur ordre sont ceux de la fiche de suivi que la FFESSM propose à la fin du MFT Niveau 1, version de décembre 2025.</p>';
+}
+
+/* ===== Fenêtres ===== */
+function openModal(html){
+  $("#modal").innerHTML='<div class="overlay" data-overlay="1"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt">'+html+'</div></div>';
+  S.modal=true;$("#toast").textContent="";
+  const f=$("#modal input:not([type=checkbox]):not([type=hidden]),#modal select,#modal button");if(f){try{f.focus();}catch(e){}}
+}
+function closeModal(){$("#modal").innerHTML="";S.modal=false;}
+function openChooser(){
+  const ms=moniteursActifs();
+  openModal('<h2 id="mt">Qui êtes-vous ?</h2>'+(ms.length?'<ul class="big">'+ms.map(p=>pickBtn(p[0],p[1],"pk-")).join("")+'</ul>':'<p class="hint">Aucun moniteur enregistré pour l\'instant.</p>')
+    +'<div class="actions">'+(readOnly()?"":'<button type="button" class="btn" data-action="ajouter-moniteur">Je ne suis pas dans la liste</button>')+'<button type="button" class="btn" data-action="fermer-modal">Fermer</button></div>');
+}
+function openMoniteur(id){
+  const m=id?mon(id):null,v=m||{nom:"",niveau:"E1"};
+  openModal('<form data-form="moniteur" data-id="'+esc(id||"")+'" novalidate><h2 id="mt">'+(m?"Modifier le moniteur":"Ajouter un moniteur")+'</h2>'
+    +'<div class="field"><label for="m-nom">Prénom et initiale du nom</label><input id="m-nom" name="nom" required maxlength="40" autocomplete="off" placeholder="Claire D." value="'+esc(v.nom)+'"></div>'
+    +'<div class="field"><label for="m-niveau">Niveau</label><select id="m-niveau" name="niveau">'
+    +[["E1","Moniteur E1"],["E2","Moniteur E2"],["E3","Moniteur E3"],["E4","Moniteur E4"],["","Pas moniteur, je consulte seulement"]].map(o=>'<option value="'+o[0]+'"'+((v.niveau||"")===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>'
+    +'<div class="actions"><button type="submit" class="btn primary">'+(m?"Enregistrer":"Ajouter")+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
+    +(m?'<div class="actions sep"><button type="button" class="btn danger" data-action="retirer-moniteur" data-id="'+esc(id)+'">Retirer de la liste</button></div><p class="hint mt8">Ses validations passées restent à son nom.</p>':"")+'</form>');
+}
+function openEleve(id){
+  const e=id?S.eleves.get(id):null;
+  if(!e){
+    openModal('<form data-form="eleve" data-id="" novalidate><h2 id="mt">Ajouter un élève</h2>'
+      +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" placeholder="Camille R."></div>'
+      +'<div class="actions"><button type="submit" class="btn primary">Ajouter</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
+    return;
+  }
+  openModal('<form data-form="eleve" data-id="'+esc(id)+'" novalidate><h2 id="mt">Modifier cet élève</h2>'
+    +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" value="'+esc(e.nom)+'"></div>'
+    +'<div class="field"><label for="e-ref">Moniteur référent</label><select id="e-ref" name="ref"><option value="">Aucun</option>'+Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===e.ref).sort(byNom).map(p=>'<option value="'+esc(p[0])+'"'+(e.ref===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select><p class="hint">Facultatif. Il apparaît sur la fiche.</p></div>'
+    +'<div class="actions"><button type="submit" class="btn primary">Enregistrer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
+    +'<div class="actions sep"><button type="button" class="btn" data-action="archiver-eleve" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Archiver, sa formation est finie")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
+}
+function openConfirm(titre,texte,label,action,id){
+  openModal('<h2 id="mt">'+esc(titre)+'</h2><p class="mt8">'+esc(texte)+'</p><div class="actions"><button type="button" class="btn danger" data-action="'+action+'" data-id="'+esc(id||"")+'">'+esc(label)+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
+}
+

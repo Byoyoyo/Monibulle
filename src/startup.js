@@ -1,0 +1,48 @@
+/* ===== Démarrage ===== */
+function startDemo(hors){
+  const ex=exemples();
+  S.mode="demo";S.hors=!!hors;S.eleves=new Map(ex.eleves);S.moniteurs=new Map(ex.moniteurs);S.club=ex.club;S.loaded={e:true,m:true};
+  if(S.seanceAuto)S.seance=defaultSeance();
+  if(!actifM())S.actif=null;
+  autoActif();render();
+}
+function subscribe(){
+  const timer=setTimeout(()=>{S.slow=true;render();},10000);
+  const fresh=meta=>{if(!meta||!meta.fromCache){clearTimeout(timer);S.slow=false;}};
+  const toMap=snap=>{const m=new Map();snap.docs.forEach(d=>{const v=d.data();if(v)m.set(d.id,v);});return m;};
+  db.collection("eleves").onSnapshot(snap=>{S.eleves=toMap(snap);S.loaded.e=true;fresh(snap.metadata);render();},
+    err=>{clearTimeout(timer);S.slow=false;S.loaded.e=true;S.fatal=(err&&err.code)||"unavailable";render();});
+  db.collection("moniteurs").onSnapshot(snap=>{S.moniteurs=toMap(snap);S.loaded.m=true;autoActif();render();},()=>{S.loaded.m=true;render();});
+  db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
+}
+function waitClaude(ms){
+  return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});
+}
+function connect(c){
+  Promise.resolve(c.use("downloads")).then(d=>{downloads=d||null;S.dl=!!d;render();}).catch(()=>{});
+  return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{
+    if(!ns){startDemo(false);return;}
+    db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+    Promise.resolve(c.use("user")).then(async u=>{
+      if(!u)return;
+      try{S.uid=(await u.id())||"";const cw=await u.can("data.write");if(cw===false)S.canWrite=false;}catch(e){}
+      render();
+    }).catch(()=>{});
+    subscribe();render();
+  });
+}
+async function init(){
+  S.actif=lsGet();S.route=parse(location.hash);render();
+  // Sur le site public, pas de plateforme à attendre : la démonstration démarre tout de suite, tant que la base du club n'est pas branchée.
+  if(SITE){S.dl=true;startDemo(true);return;}
+  const c=await waitClaude(4000);
+  if(c){connect(c);return;}
+  startDemo(true);
+  // La plateforme peut arriver plus tard : on bascule alors sur la vraie base.
+  waitClaude(20000).then(c2=>{if(c2&&S.mode==="demo")connect(c2);});
+}
+init();
+})();
+</script>
+</body>
+</html>

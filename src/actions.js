@@ -1,0 +1,105 @@
+/* ===== Actions ===== */
+const A={
+  "choisir-moniteur"(){S.after=null;openChooser();},
+  "set-moniteur"(b){quitter();S.actif=b.dataset.id;lsSet(S.actif);closeModal();const f=S.after;S.after=null;render();if(f)f();},
+  "ajouter-moniteur"(){if(readOnly())return;openMoniteur("");},
+  "modifier-moniteur"(b){openMoniteur(b.dataset.id);},
+  "retirer-moniteur"(b){const id=b.dataset.id;closeModal();if(S.actif===id){S.actif=null;lsSet(null);}patchDoc("moniteurs",id,{actif:false});toast("Moniteur retiré de la liste");},
+  "ajouter-eleve"(){openEleve("");},
+  "modifier-eleve"(){openEleve(S.route.id);},
+  "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,{archive:!was,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
+  "supprimer-eleve"(b){openConfirm("Supprimer cet élève ?","Toutes ses séances et ses compétences notées seront effacées, sans retour possible.","Supprimer l'élève","confirmer-suppression",b.dataset.id);},
+  "confirmer-suppression"(b){const id=b.dataset.id;closeModal();delete S.ui.drafts[draftKey(id)];S.route={name:"eleves"};go("eleves");delDoc("eleves",id);toast("Élève supprimé");},
+  "supprimer-exemples"(){openConfirm("Supprimer les exemples ?","Les élèves et les moniteurs marqués « exemple » seront effacés. Vos vrais élèves ne bougent pas.","Supprimer les exemples","confirmer-exemples","");},
+  "confirmer-exemples"(){
+    closeModal();
+    Array.from(S.eleves).filter(p=>p[1].exemple).forEach(p=>delDoc("eleves",p[0]));
+    Array.from(S.moniteurs).filter(p=>p[1].exemple).forEach(p=>{if(S.actif===p[0]){S.actif=null;lsSet(null);}delDoc("moniteurs",p[0]);});
+    toast("Exemples supprimés");
+  },
+  "niveau"(b){setNiveau(b.dataset.e,b.dataset.c,Number(b.dataset.n));},
+  /* Étape 1 vers étape 2 : le mot part, puis on passe aux compétences. */
+  "continuer"(){const id=S.route.id;if(!S.eleves.get(id))return;if(!actifM()){S.after=()=>A.continuer();openChooser();return;}saveNote(id);go("c-"+id);},
+  "termine"(){
+    const id=S.route.id,e=S.eleves.get(id),fait=noteParMoi(e);
+    go("eleves");
+    if(fait)toast("Séance "+de(prenom(e))+" enregistrée");
+  },
+  "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
+  "aide"(){S.ui.aide=!S.ui.aide;render();},
+  "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
+  "voir-archives"(){S.ui.arch=!S.ui.arch;render();},
+  "aller-archives"(){S.ui.arch=true;go("eleves");},
+  "export-csv"(){sauver("suivi-n1-"+todayISO()+".csv",csvGroupe());},
+  "export-json"(){
+    const o={exporte:now(),club:S.club,moniteurs:Array.from(S.moniteurs).map(p=>Object.assign({id:p[0]},p[1])),eleves:Array.from(S.eleves).map(p=>Object.assign({id:p[0]},p[1]))};
+    sauver("sauvegarde-suivi-n1-"+todayISO()+".json",JSON.stringify(o,null,1));
+  },
+  "export-fiche"(){const e=S.eleves.get(S.route.id);if(e)sauver("fiche-n1-"+slug(e.nom)+".html",ficheHTML(e));},
+  "fermer-modal"(){closeModal();S.after=null;}
+};
+const F={
+  eleve(f){
+    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60);
+    if(!nom){f.elements.nom.focus();toast("Écrivez le prénom de l'élève.","err");return;}
+    closeModal();
+    if(id){
+      patchDoc("eleves",id,{nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()});toast("Élève mis à jour");
+    }else{
+      const nid=newId("e");
+      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
+      toast("Élève ajouté");
+    }
+  },
+  moniteur(f){
+    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,40);
+    if(!nom){f.elements.nom.focus();toast("Écrivez le prénom.","err");return;}
+    const data={nom:nom,niveau:f.elements.niveau.value};
+    closeModal();
+    const fn=S.after;S.after=null;
+    if(id){patchDoc("moniteurs",id,data);toast("Moniteur mis à jour");}
+    else{const nid=newId("m");if(fn||!actifM()){S.actif=nid;lsSet(nid);}setDoc("moniteurs",nid,Object.assign({num:"",president:false,actif:true,cree:now()},data));toast("Moniteur ajouté");}
+    if(fn)fn();
+  },
+  club(f){
+    const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40),jv=f.elements.jour.value,jour=jv===""?null:Number(jv);
+    S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
+    render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
+  }
+};
+
+document.addEventListener("click",ev=>{
+  const t=ev.target;if(!t||!t.closest)return;
+  if(t.hasAttribute&&t.hasAttribute("data-overlay")){closeModal();S.after=null;return;}
+  const a=t.closest("[data-go]");
+  if(a){ev.preventDefault();go(a.getAttribute("data-go"));return;}
+  const b=t.closest("[data-action]");
+  if(!b||b.disabled)return;
+  const h=A[b.getAttribute("data-action")];
+  if(h){ev.preventDefault();h(b,ev);}
+});
+document.addEventListener("submit",ev=>{
+  const f=ev.target;ev.preventDefault();
+  const h=f&&f.dataset?F[f.dataset.form]:null;
+  if(h){if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}h(f);}
+});
+document.addEventListener("input",ev=>{
+  const t=ev.target;if(!t)return;
+  if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.dataset&&t.dataset.draft&&S.route.name==="eleve")S.ui.drafts[S.route.id+"|"+t.dataset.draft]=t.value;
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;if(!t)return;
+  if(t.id==="seance-date"){S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;render();}
+});
+document.addEventListener("visibilitychange",()=>{
+  // L'appli passe à l'arrière-plan : le mot en cours est mis à l'abri sans rien changer à l'écran.
+  if(document.hidden){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});return;}
+  if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}
+});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});
+window.addEventListener("hashchange",()=>{
+  const r=parse(location.hash);
+  if(!same(r,S.route)){quitter();S.route=r;resetView();render();try{window.scrollTo(0,0);}catch(e){}}
+});
+

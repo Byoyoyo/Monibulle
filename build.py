@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Assemble les deux pages à partir de src/.
+
+    index.html            le site public du club (GitHub Pages)
+    build/artefact.html   la page publiée dans Claude (la maquette)
+
+Les deux viennent des mêmes fichiers. Ce qui n'existe que d'un côté est entouré de repères :
+/*SITE*/ ... /*FIN-SITE*/ dans le script, <!--SITE--> ... <!--FIN-SITE--> dans l'en-tête
+(et ARTEFACT de la même façon). Lancer : python3 build.py
+"""
+import os, re, sys
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+ORDRE = ['head.html', 'logic.js', 'view.js', 'exports.js', 'actions.js', 'startup.js']
+src = ''.join(open(os.path.join('src', p), encoding='utf-8').read() for p in ORDRE)
+
+def variante(site):
+    s = src
+    garde, retire = ('SITE', 'ARTEFACT') if site else ('ARTEFACT', 'SITE')
+    for debut, fin in ((r'/\*%s\*/', r'/\*FIN-%s\*/'), (r'<!--%s-->', r'<!--FIN-%s-->')):
+        s = re.sub(debut % retire + r'.*?' + fin % retire + r'\n?', '', s, flags=re.S)
+        s = re.sub(debut % garde + r'\n?', '', s)
+        s = re.sub(fin % garde + r'\n?', '', s)
+    assert s.count('/*@SITE*/false') == 1
+    return s.replace('/*@SITE*/false', 'true' if site else 'false')
+
+site, artefact = variante(True), variante(False)
+os.makedirs('build', exist_ok=True)
+open('index.html', 'w', encoding='utf-8').write(site)
+open(os.path.join('build', 'artefact.html'), 'w', encoding='utf-8').write(artefact)
+print('site', len(site), '| artefact', len(artefact))
+
+# Garde-fous. La page hébergée par Claude n'a droit ni aux boîtes du navigateur, ni aux téléchargements lancés par la page,
+# ni aux styles en attribut. Le site, lui, doit porter ce qui l'installe sur l'écran d'accueil.
+erreurs = []
+for mot in ['alert(', 'confirm(', 'prompt(', 'window.print', ' style="', 'createObjectURL', '.download=', 'manifest.webmanifest', 'viewport-fit', 'SITE*/', 'ARTEFACT*/', 'SITE-->']:
+    if mot in artefact:
+        erreurs.append('artefact : ' + mot)
+for mot in ['SITE*/', 'ARTEFACT*/', 'SITE-->', 'ARTEFACT-->', 'alert(', 'confirm(']:
+    if mot in site:
+        erreurs.append('site : ' + mot)
+for mot in ['manifest.webmanifest', 'apple-touch-icon', 'createObjectURL', 'const SITE=true;', 'noindex']:
+    if mot not in site:
+        erreurs.append('site, manque : ' + mot)
+if 'const SITE=false;' not in artefact:
+    erreurs.append('artefact, manque : const SITE=false;')
+if erreurs:
+    print('A CORRIGER :', *erreurs, sep='\n  ')
+    sys.exit(1)

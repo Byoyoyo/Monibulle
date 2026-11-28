@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi Niveau 1 LPC</title>
+<!--SITE-->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F2A36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suivi N1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!--FIN-SITE-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{
+  /* Ardoise de bord de bassin : une seule colonne, une chose par écran, de gros boutons.
+     Vert pour acquise, orange pour à travailler, violet d'encre pour ce qui se touche. */
+  --paper:#EDF2F4; --surface:#FFFFFF; --sunk:#E1E9ED;
+  --ink:#0F2A36; --muted:#4D616B; --line:#C2D0D7;
+  --accent:#4336A6; --on-accent:#FFFFFF; --accent-soft:#E7E4F8;
+  --encours:#8A5606; --encours-fill:#E3A335; --on-encours:#2A1B00; --encours-soft:#FBEED3;
+  --acquis:#0A6C59; --acquis-fill:#0E8A72; --on-acquis:#FFFFFF; --acquis-soft:#D6EFE8;
+  --alerte:#A82C19; --alerte-soft:#FAE1DB;
+  --display:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --body:"Archivo","Helvetica Neue",Arial,system-ui,sans-serif;
+  --r:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0B1A20; --surface:#12252D; --sunk:#0E2028;
+    --ink:#E3EDF0; --muted:#9DB1BA; --line:#2D4955;
+    --accent:#B3A9FF; --on-accent:#17123D; --accent-soft:#272154;
+    --encours:#F0BC5E; --encours-fill:#D99A2B; --on-encours:#221500; --encours-soft:#3A2B0E;
+    --acquis:#5DD3B6; --acquis-fill:#2FB093; --on-acquis:#062019; --acquis-soft:#0E342C;
+    --alerte:#F58B78; --alerte-soft:#3F1912;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0B1A20; --surface:#12252D; --sunk:#0E2028;
+  --ink:#E3EDF0; --muted:#9DB1BA; --line:#2D4955;
+  --accent:#B3A9FF; --on-accent:#17123D; --accent-soft:#272154;
+  --encours:#F0BC5E; --encours-fill:#D99A2B; --on-encours:#221500; --encours-soft:#3A2B0E;
+  --acquis:#5DD3B6; --acquis-fill:#2FB093; --on-acquis:#062019; --acquis-soft:#0E342C;
+  --alerte:#F58B78; --alerte-soft:#3F1912;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--display);font-stretch:82%;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;font-weight:780}
+h2{font-size:1.35rem;font-weight:740;margin-top:30px}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+small{font-size:.86rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.sub{color:var(--muted);margin-top:6px}
+.empty{color:var(--muted);padding:22px 0}
+.mt8{margin-top:8px}.mt10{margin-top:10px}.mt16{margin-top:16px}
+.center{text-align:center}
+
+/* En-tête : le club, et qui tient l'appareil */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
+.brand{display:flex;align-items:baseline;gap:9px;min-width:0;text-decoration:none;color:var(--ink)}
+.brand .club{font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.45rem;color:var(--accent)}
+.brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:1.05rem;white-space:nowrap}
+.who{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:4px 16px 4px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.who:hover{border-color:var(--accent)}
+.who[hidden]{display:none}
+.who .wl{display:block;font-weight:720;line-height:1.15;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{display:block;color:var(--accent);font-weight:650;font-size:.8rem;line-height:1.15}
+.av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-stretch:70%;font-weight:800;font-size:.95rem}
+.banner{background:var(--encours-soft);color:var(--encours);border-bottom:1px solid var(--encours-fill);font-weight:600;font-size:.95rem}
+.banner .wrap{padding-top:9px;padding-bottom:9px}
+.banner.bad{background:var(--alerte-soft);color:var(--alerte);border-bottom-color:var(--alerte)}
+main.wrap{padding-top:20px;padding-bottom:120px}
+
+/* Barre du bas : les trois endroits de l'appli */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs[hidden]{display:none}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:64px;padding:7px 4px 8px;text-decoration:none;color:var(--muted);font-weight:680;font-size:.92rem;border-top:3px solid transparent;margin-top:-1px}
+.tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+.tab:hover{color:var(--accent)}
+
+/* Boutons et liens */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:10px 18px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:1.05rem;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.wide{width:100%;margin-top:16px}
+.btn.go{min-height:62px;font-size:1.2rem}
+.btn.small{min-height:46px;padding:8px 14px;font-size:1rem}
+.btn.add::before{content:"+";font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1;margin-top:-3px;color:var(--accent)}
+.btn.primary.add::before{color:inherit}
+.btn.danger{color:var(--alerte);border-color:var(--alerte)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.link{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:4px 2px;color:var(--accent);font-weight:650;font-size:1rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--accent)}
+.back::before{content:"";width:10px;height:10px;border-left:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);margin-left:3px}
+.back:hover{text-decoration:underline}
+.foot{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:2px;justify-items:start}
+
+/* Grandes listes : moniteurs et élèves */
+.big{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.card{display:grid;gap:9px;width:100%;min-height:64px;padding:16px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);text-decoration:none;color:inherit;text-align:left;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.3rem;overflow-wrap:anywhere}
+.card .info{color:var(--muted);font-size:.97rem}
+.card .info.moi{color:var(--acquis);font-weight:650}
+.card.pick{grid-template-columns:auto 1fr;align-items:center;gap:14px}
+.card.pick small{display:block;font-family:var(--body);font-stretch:100%;font-weight:500;font-size:.93rem;color:var(--muted)}
+.card.el{grid-template-columns:1fr auto;align-items:center;gap:9px 12px}
+.card.el .bar10,.card.el .info{grid-column:1/-1}
+.fig{font-family:var(--display);font-stretch:74%;font-weight:800;font-size:1.55rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig small{font-weight:650;font-size:1.05rem;color:var(--muted)}
+.fig.ok{color:var(--acquis)}
+.bar10{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:14px}
+.bar10 i{border-radius:4px;background:var(--sunk);border:1px solid var(--line)}
+.bar10 i.s1{background:var(--encours-fill);border-color:var(--encours-fill)}
+.bar10 i.s2{background:var(--acquis-fill);border-color:var(--acquis-fill)}
+.search{width:100%;min-height:54px;margin-top:14px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
+.chip-ex{display:inline-block;font-size:.72rem;font-weight:650;color:var(--muted);border:1px dashed var(--muted);border-radius:6px;padding:0 6px;margin-left:8px;vertical-align:middle;font-family:var(--body);font-stretch:100%}
+
+/* Un élève : l'en-tête commun aux deux étapes */
+.lead{color:var(--muted);margin-top:6px;font-size:1.05rem}
+.lead+.bar10{margin-top:10px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.step{display:flex;align-items:center;gap:9px;min-height:54px;padding:8px 10px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);text-decoration:none;color:var(--muted);font-family:var(--display);font-stretch:84%;font-weight:720;font-size:1.05rem;min-width:0}
+.step i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sunk);font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.step[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.step[aria-current="step"] i{background:var(--accent);color:var(--on-accent)}
+.box{margin-top:14px;border-radius:var(--r);padding:14px 16px;display:grid;gap:12px;font-weight:650;border:1.5px solid var(--line)}
+.box.ok{background:var(--acquis-soft);color:var(--acquis);border-color:var(--acquis-fill)}
+.box.warn{background:var(--encours-soft);color:var(--encours);border-color:var(--encours-fill)}
+.box.bad{background:var(--alerte-soft);color:var(--alerte);border-color:var(--alerte)}
+
+/* Étape 1 : la séance */
+.reste{margin-top:18px}
+.reste h2{margin:0 0 8px;font-size:1rem;font-stretch:92%;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.tags li{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.95rem;font-weight:600}
+.tags li.s1{border-color:var(--encours-fill);background:var(--encours-soft);color:var(--encours)}
+.mot{margin-top:18px;background:var(--accent-soft);border-left:8px solid var(--accent);border-radius:var(--r);padding:14px 16px}
+.mot h2{margin:0;font-size:1rem;font-stretch:92%;color:var(--accent)}
+.mot .by{color:var(--muted);font-size:.95rem;margin-top:2px}
+.mot .quote{font-size:1.15rem;margin-top:8px;overflow-wrap:anywhere}
+.quote small{color:var(--muted);white-space:nowrap}
+.mot .vus{color:var(--muted);font-size:.95rem;margin-top:8px}
+.last{margin-top:18px;color:var(--muted)}
+.seance{margin-top:30px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px}
+.seance h2{margin:0}
+.datebox{margin-top:4px;display:grid;gap:6px;max-width:280px}
+.datebox label{font-weight:650;font-size:.95rem}
+.datebox input{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
+.lbl{display:block;margin-top:14px;font-weight:700;font-size:1.1rem}
+.mot-in{display:block;width:100%;min-height:150px;margin-top:8px;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);resize:vertical;font-size:1.1rem}
+.mot-in:focus{border-color:var(--accent)}
+.hint{font-size:.92rem;color:var(--muted);margin-top:6px}
+.dictee{display:flex;align-items:center;gap:8px;margin-top:8px}
+.dictee svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reprise{margin-top:10px}
+
+/* Étape 2 : les compétences, trois réponses possibles par ligne */
+.aide{margin-top:4px}
+.comps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.comp{background:var(--surface);border:1.5px solid var(--line);border-left:8px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 10px;display:grid;gap:10px}
+.comp.s1{border-left-color:var(--encours-fill)}
+.comp.s2{border-left-color:var(--acquis-fill)}
+.ct{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.cx{flex:1;min-width:0}
+.num{flex:none;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-family:var(--display);font-stretch:72%;font-weight:800;font-size:1.05rem;background:var(--sunk);font-variant-numeric:tabular-nums}
+.comp.s1 .num{background:var(--encours-fill);color:var(--on-encours)}
+.comp.s2 .num{background:var(--acquis-fill);color:var(--on-acquis)}
+.ct h3{margin-top:6px;font-size:1.18rem}
+.desc{margin-top:3px;color:var(--muted);font-size:.95rem}
+.trace{margin-top:2px;color:var(--muted);font-size:.92rem}
+.seg{display:grid;grid-template-columns:1fr 1.22fr 1fr;gap:6px}
+.seg button{min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:86%;font-weight:720;font-size:1.05rem;cursor:pointer;color:var(--ink);padding:6px 2px}
+.seg button:hover:not([disabled]){border-color:var(--muted)}
+.seg button:active:not([disabled]){transform:scale(.97)}
+.seg button[disabled]{cursor:not-allowed;opacity:.75}
+.seg .g0[aria-pressed="true"]{background:var(--sunk);border-color:var(--muted);color:var(--ink)}
+.seg .g1[aria-pressed="true"]{background:var(--encours-fill);border-color:var(--encours-fill);color:var(--on-encours)}
+.seg .g2[aria-pressed="true"]{background:var(--acquis-fill);border-color:var(--acquis-fill);color:var(--on-acquis)}
+@media (min-width:660px){
+  .comp{grid-template-columns:1fr 372px;align-items:center}
+}
+@media (prefers-reduced-motion:reduce){.seg button:active{transform:none}}
+
+/* La fiche : la grille du club et les séances passées */
+.grille{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.grille li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.grille b{display:block;font-weight:680}
+.grille .et{display:block;color:var(--muted);font-size:.95rem}
+.grille li.s2 .num{background:var(--acquis-fill);color:var(--on-acquis)}
+.grille li.s1 .num{background:var(--encours-fill);color:var(--on-encours)}
+.grille li.s2 .et{color:var(--acquis);font-weight:650}
+.grille li.s1 .et{color:var(--encours);font-weight:650}
+.journal{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:16px}
+.journal h3{font-size:1.05rem}
+.journal .quote{margin-top:4px;padding-left:12px;border-left:3px solid var(--accent);overflow-wrap:anywhere}
+.journal .vus{margin-top:4px;color:var(--muted);font-size:.95rem}
+
+/* Moniteurs et club */
+.team{list-style:none;margin:16px 0 4px;padding:0;display:grid;gap:10px}
+.team li{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r)}
+.who-l{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+.who-l b{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.2rem;overflow-wrap:anywhere}
+.who-l small{display:block;color:var(--muted);font-size:.93rem}
+form.inline{display:grid;gap:4px;margin-top:4px}
+.field{display:grid;gap:6px;margin-top:14px}
+.field label{font-weight:650;font-size:.97rem}
+.field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);width:100%}
+.field .hint{margin-top:0}
+.ref{list-style:none;margin:14px 0 0;padding:0;display:grid}
+.ref li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rules{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
+
+/* Fenêtres et messages */
+.overlay{position:fixed;inset:0;background:rgba(6,18,24,.6);display:grid;place-items:end center;z-index:50}
+.sheet{background:var(--surface);color:var(--ink);width:min(560px,100%);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:22px 18px 26px;border:1px solid var(--line)}
+.sheet h2{margin-top:0}
+.sheet .sep{border-top:1px solid var(--line);padding-top:16px}
+@media (min-width:640px){.overlay{place-items:center;padding:16px}.sheet{border-radius:18px}}
+/* Les messages s'affichent en haut : ni le clavier, ni la barre du bas, ni une fenêtre ne les cachent. */
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(480px,calc(100% - 32px));pointer-events:none}
+.toast{background:var(--ink);color:var(--paper);padding:14px 18px;border-radius:12px;font-weight:700;font-size:1.05rem;text-align:center;box-shadow:0 6px 18px rgba(6,18,24,.28)}
+.toast.err{background:var(--alerte);color:#fff}
+:root[data-theme="dark"] .toast.err{color:#2A0B05}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.err{color:#2A0B05}}
+@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#eleves" data-go="eleves"><span class="club" id="club-nom">LPC</span><span class="app">Suivi Niveau 1</span></a>
+    <button type="button" class="who" id="btn-moniteur" data-action="choisir-moniteur" hidden><span class="av" id="who-av">?</span><span><span class="wl" id="who-label">Qui êtes-vous ?</span><small id="who-sub">Choisir</small></span></button>
+  </div>
+</header>
+<div id="banner"></div>
+<main class="wrap" id="main"></main>
+<nav class="tabs" id="tabs" aria-label="Menu" hidden>
+  <div class="wrap">
+    <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.2c2.7.4 4.6 2.8 4.6 5.8"/></svg>Élèves</a>
+    <a class="tab" id="tab-moniteurs" href="#moniteurs" data-go="moniteurs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="8" r="3.4"/><path d="M3.5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16.6 5.6l1.7 1.7 3.1-3.4"/></svg>Moniteurs</a>
+    <a class="tab" id="tab-club" href="#club" data-go="club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h14v9.5H5"/><path d="M5 4.5l14 9.5"/></svg>Club</a>
+  </div>
+</nav>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+

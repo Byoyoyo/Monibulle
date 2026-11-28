@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi Niveau 1 LPC</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F2A36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suivi N1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{
+  /* Ardoise de bord de bassin : une seule colonne, une chose par écran, de gros boutons.
+     Vert pour acquise, orange pour à travailler, violet d'encre pour ce qui se touche. */
+  --paper:#EDF2F4; --surface:#FFFFFF; --sunk:#E1E9ED;
+  --ink:#0F2A36; --muted:#4D616B; --line:#C2D0D7;
+  --accent:#4336A6; --on-accent:#FFFFFF; --accent-soft:#E7E4F8;
+  --encours:#8A5606; --encours-fill:#E3A335; --on-encours:#2A1B00; --encours-soft:#FBEED3;
+  --acquis:#0A6C59; --acquis-fill:#0E8A72; --on-acquis:#FFFFFF; --acquis-soft:#D6EFE8;
+  --alerte:#A82C19; --alerte-soft:#FAE1DB;
+  --display:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --body:"Archivo","Helvetica Neue",Arial,system-ui,sans-serif;
+  --r:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0B1A20; --surface:#12252D; --sunk:#0E2028;
+    --ink:#E3EDF0; --muted:#9DB1BA; --line:#2D4955;
+    --accent:#B3A9FF; --on-accent:#17123D; --accent-soft:#272154;
+    --encours:#F0BC5E; --encours-fill:#D99A2B; --on-encours:#221500; --encours-soft:#3A2B0E;
+    --acquis:#5DD3B6; --acquis-fill:#2FB093; --on-acquis:#062019; --acquis-soft:#0E342C;
+    --alerte:#F58B78; --alerte-soft:#3F1912;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0B1A20; --surface:#12252D; --sunk:#0E2028;
+  --ink:#E3EDF0; --muted:#9DB1BA; --line:#2D4955;
+  --accent:#B3A9FF; --on-accent:#17123D; --accent-soft:#272154;
+  --encours:#F0BC5E; --encours-fill:#D99A2B; --on-encours:#221500; --encours-soft:#3A2B0E;
+  --acquis:#5DD3B6; --acquis-fill:#2FB093; --on-acquis:#062019; --acquis-soft:#0E342C;
+  --alerte:#F58B78; --alerte-soft:#3F1912;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--display);font-stretch:82%;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;font-weight:780}
+h2{font-size:1.35rem;font-weight:740;margin-top:30px}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+small{font-size:.86rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.sub{color:var(--muted);margin-top:6px}
+.empty{color:var(--muted);padding:22px 0}
+.mt8{margin-top:8px}.mt10{margin-top:10px}.mt16{margin-top:16px}
+.center{text-align:center}
+
+/* En-tête : le club, et qui tient l'appareil */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
+.brand{display:flex;align-items:baseline;gap:9px;min-width:0;text-decoration:none;color:var(--ink)}
+.brand .club{font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.45rem;color:var(--accent)}
+.brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:1.05rem;white-space:nowrap}
+.who{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:4px 16px 4px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.who:hover{border-color:var(--accent)}
+.who[hidden]{display:none}
+.who .wl{display:block;font-weight:720;line-height:1.15;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{display:block;color:var(--accent);font-weight:650;font-size:.8rem;line-height:1.15}
+.av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-stretch:70%;font-weight:800;font-size:.95rem}
+.banner{background:var(--encours-soft);color:var(--encours);border-bottom:1px solid var(--encours-fill);font-weight:600;font-size:.95rem}
+.banner .wrap{padding-top:9px;padding-bottom:9px}
+.banner.bad{background:var(--alerte-soft);color:var(--alerte);border-bottom-color:var(--alerte)}
+main.wrap{padding-top:20px;padding-bottom:120px}
+
+/* Barre du bas : les trois endroits de l'appli */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs[hidden]{display:none}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:64px;padding:7px 4px 8px;text-decoration:none;color:var(--muted);font-weight:680;font-size:.92rem;border-top:3px solid transparent;margin-top:-1px}
+.tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+.tab:hover{color:var(--accent)}
+
+/* Boutons et liens */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:10px 18px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:1.05rem;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.wide{width:100%;margin-top:16px}
+.btn.go{min-height:62px;font-size:1.2rem}
+.btn.small{min-height:46px;padding:8px 14px;font-size:1rem}
+.btn.add::before{content:"+";font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1;margin-top:-3px;color:var(--accent)}
+.btn.primary.add::before{color:inherit}
+.btn.danger{color:var(--alerte);border-color:var(--alerte)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.link{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:4px 2px;color:var(--accent);font-weight:650;font-size:1rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--accent)}
+.back::before{content:"";width:10px;height:10px;border-left:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);margin-left:3px}
+.back:hover{text-decoration:underline}
+.foot{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:2px;justify-items:start}
+
+/* Grandes listes : moniteurs et élèves */
+.big{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.card{display:grid;gap:9px;width:100%;min-height:64px;padding:16px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);text-decoration:none;color:inherit;text-align:left;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.3rem;overflow-wrap:anywhere}
+.card .info{color:var(--muted);font-size:.97rem}
+.card .info.moi{color:var(--acquis);font-weight:650}
+.card.pick{grid-template-columns:auto 1fr;align-items:center;gap:14px}
+.card.pick small{display:block;font-family:var(--body);font-stretch:100%;font-weight:500;font-size:.93rem;color:var(--muted)}
+.card.el{grid-template-columns:1fr auto;align-items:center;gap:9px 12px}
+.card.el .bar10,.card.el .info{grid-column:1/-1}
+.fig{font-family:var(--display);font-stretch:74%;font-weight:800;font-size:1.55rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig small{font-weight:650;font-size:1.05rem;color:var(--muted)}
+.fig.ok{color:var(--acquis)}
+.bar10{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:14px}
+.bar10 i{border-radius:4px;background:var(--sunk);border:1px solid var(--line)}
+.bar10 i.s1{background:var(--encours-fill);border-color:var(--encours-fill)}
+.bar10 i.s2{background:var(--acquis-fill);border-color:var(--acquis-fill)}
+.search{width:100%;min-height:54px;margin-top:14px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
+.chip-ex{display:inline-block;font-size:.72rem;font-weight:650;color:var(--muted);border:1px dashed var(--muted);border-radius:6px;padding:0 6px;margin-left:8px;vertical-align:middle;font-family:var(--body);font-stretch:100%}
+
+/* Un élève : l'en-tête commun aux deux étapes */
+.lead{color:var(--muted);margin-top:6px;font-size:1.05rem}
+.lead+.bar10{margin-top:10px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.step{display:flex;align-items:center;gap:9px;min-height:54px;padding:8px 10px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);text-decoration:none;color:var(--muted);font-family:var(--display);font-stretch:84%;font-weight:720;font-size:1.05rem;min-width:0}
+.step i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sunk);font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.step[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.step[aria-current="step"] i{background:var(--accent);color:var(--on-accent)}
+.box{margin-top:14px;border-radius:var(--r);padding:14px 16px;display:grid;gap:12px;font-weight:650;border:1.5px solid var(--line)}
+.box.ok{background:var(--acquis-soft);color:var(--acquis);border-color:var(--acquis-fill)}
+.box.warn{background:var(--encours-soft);color:var(--encours);border-color:var(--encours-fill)}
+.box.bad{background:var(--alerte-soft);color:var(--alerte);border-color:var(--alerte)}
+
+/* Étape 1 : la séance */
+.reste{margin-top:18px}
+.reste h2{margin:0 0 8px;font-size:1rem;font-stretch:92%;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.tags li{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.95rem;font-weight:600}
+.tags li.s1{border-color:var(--encours-fill);background:var(--encours-soft);color:var(--encours)}
+.mot{margin-top:18px;background:var(--accent-soft);border-left:8px solid var(--accent);border-radius:var(--r);padding:14px 16px}
+.mot h2{margin:0;font-size:1rem;font-stretch:92%;color:var(--accent)}
+.mot .by{color:var(--muted);font-size:.95rem;margin-top:2px}
+.mot .quote{font-size:1.15rem;margin-top:8px;overflow-wrap:anywhere}
+.quote small{color:var(--muted);white-space:nowrap}
+.mot .vus{color:var(--muted);font-size:.95rem;margin-top:8px}
+.last{margin-top:18px;color:var(--muted)}
+.seance{margin-top:30px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px}
+.seance h2{margin:0}
+.datebox{margin-top:4px;display:grid;gap:6px;max-width:280px}
+.datebox label{font-weight:650;font-size:.95rem}
+.datebox input{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
+.lbl{display:block;margin-top:14px;font-weight:700;font-size:1.1rem}
+.mot-in{display:block;width:100%;min-height:150px;margin-top:8px;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);resize:vertical;font-size:1.1rem}
+.mot-in:focus{border-color:var(--accent)}
+.hint{font-size:.92rem;color:var(--muted);margin-top:6px}
+.dictee{display:flex;align-items:center;gap:8px;margin-top:8px}
+.dictee svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reprise{margin-top:10px}
+
+/* Étape 2 : les compétences, trois réponses possibles par ligne */
+.aide{margin-top:4px}
+.comps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.comp{background:var(--surface);border:1.5px solid var(--line);border-left:8px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 10px;display:grid;gap:10px}
+.comp.s1{border-left-color:var(--encours-fill)}
+.comp.s2{border-left-color:var(--acquis-fill)}
+.ct{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.cx{flex:1;min-width:0}
+.num{flex:none;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-family:var(--display);font-stretch:72%;font-weight:800;font-size:1.05rem;background:var(--sunk);font-variant-numeric:tabular-nums}
+.comp.s1 .num{background:var(--encours-fill);color:var(--on-encours)}
+.comp.s2 .num{background:var(--acquis-fill);color:var(--on-acquis)}
+.ct h3{margin-top:6px;font-size:1.18rem}
+.desc{margin-top:3px;color:var(--muted);font-size:.95rem}
+.trace{margin-top:2px;color:var(--muted);font-size:.92rem}
+.seg{display:grid;grid-template-columns:1fr 1.22fr 1fr;gap:6px}
+.seg button{min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:86%;font-weight:720;font-size:1.05rem;cursor:pointer;color:var(--ink);padding:6px 2px}
+.seg button:hover:not([disabled]){border-color:var(--muted)}
+.seg button:active:not([disabled]){transform:scale(.97)}
+.seg button[disabled]{cursor:not-allowed;opacity:.75}
+.seg .g0[aria-pressed="true"]{background:var(--sunk);border-color:var(--muted);color:var(--ink)}
+.seg .g1[aria-pressed="true"]{background:var(--encours-fill);border-color:var(--encours-fill);color:var(--on-encours)}
+.seg .g2[aria-pressed="true"]{background:var(--acquis-fill);border-color:var(--acquis-fill);color:var(--on-acquis)}
+@media (min-width:660px){
+  .comp{grid-template-columns:1fr 372px;align-items:center}
+}
+@media (prefers-reduced-motion:reduce){.seg button:active{transform:none}}
+
+/* La fiche : la grille du club et les séances passées */
+.grille{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.grille li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.grille b{display:block;font-weight:680}
+.grille .et{display:block;color:var(--muted);font-size:.95rem}
+.grille li.s2 .num{background:var(--acquis-fill);color:var(--on-acquis)}
+.grille li.s1 .num{background:var(--encours-fill);color:var(--on-encours)}
+.grille li.s2 .et{color:var(--acquis);font-weight:650}
+.grille li.s1 .et{color:var(--encours);font-weight:650}
+.journal{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:16px}
+.journal h3{font-size:1.05rem}
+.journal .quote{margin-top:4px;padding-left:12px;border-left:3px solid var(--accent);overflow-wrap:anywhere}
+.journal .vus{margin-top:4px;color:var(--muted);font-size:.95rem}
+
+/* Moniteurs et club */
+.team{list-style:none;margin:16px 0 4px;padding:0;display:grid;gap:10px}
+.team li{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r)}
+.who-l{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+.who-l b{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.2rem;overflow-wrap:anywhere}
+.who-l small{display:block;color:var(--muted);font-size:.93rem}
+form.inline{display:grid;gap:4px;margin-top:4px}
+.field{display:grid;gap:6px;margin-top:14px}
+.field label{font-weight:650;font-size:.97rem}
+.field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);width:100%}
+.field .hint{margin-top:0}
+.ref{list-style:none;margin:14px 0 0;padding:0;display:grid}
+.ref li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rules{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
+
+/* Fenêtres et messages */
+.overlay{position:fixed;inset:0;background:rgba(6,18,24,.6);display:grid;place-items:end center;z-index:50}
+.sheet{background:var(--surface);color:var(--ink);width:min(560px,100%);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:22px 18px 26px;border:1px solid var(--line)}
+.sheet h2{margin-top:0}
+.sheet .sep{border-top:1px solid var(--line);padding-top:16px}
+@media (min-width:640px){.overlay{place-items:center;padding:16px}.sheet{border-radius:18px}}
+/* Les messages s'affichent en haut : ni le clavier, ni la barre du bas, ni une fenêtre ne les cachent. */
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(480px,calc(100% - 32px));pointer-events:none}
+.toast{background:var(--ink);color:var(--paper);padding:14px 18px;border-radius:12px;font-weight:700;font-size:1.05rem;text-align:center;box-shadow:0 6px 18px rgba(6,18,24,.28)}
+.toast.err{background:var(--alerte);color:#fff}
+:root[data-theme="dark"] .toast.err{color:#2A0B05}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.err{color:#2A0B05}}
+@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#eleves" data-go="eleves"><span class="club" id="club-nom">LPC</span><span class="app">Suivi Niveau 1</span></a>
+    <button type="button" class="who" id="btn-moniteur" data-action="choisir-moniteur" hidden><span class="av" id="who-av">?</span><span><span class="wl" id="who-label">Qui êtes-vous ?</span><small id="who-sub">Choisir</small></span></button>
+  </div>
+</header>
+<div id="banner"></div>
+<main class="wrap" id="main"></main>
+<nav class="tabs" id="tabs" aria-label="Menu" hidden>
+  <div class="wrap">
+    <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.2c2.7.4 4.6 2.8 4.6 5.8"/></svg>Élèves</a>
+    <a class="tab" id="tab-moniteurs" href="#moniteurs" data-go="moniteurs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="8" r="3.4"/><path d="M3.5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16.6 5.6l1.7 1.7 3.1-3.4"/></svg>Moniteurs</a>
+    <a class="tab" id="tab-club" href="#club" data-go="club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h14v9.5H5"/><path d="M5 4.5l14 9.5"/></svg>Club</a>
+  </div>
+</nav>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* La même page sert deux fois : publiée dans Claude (l'artefact) et posée sur le site public du club.
+   Le script d'assemblage met ici true pour le site. */
+const SITE=true;
+
+/* ===== Référentiel : la grille de la fiche de suivi et d'évaluation du club =====
+   s = nom court, t = intitulé courant, g = intitulé exact de la grille quand il diffère, d = ce qu'il faut observer.
+   Les identifiants ne changent jamais, les données déjà saisies en dépendent. */
+const COMPS=[
+  {id:"c1",s:"S'équiper",t:"S'équiper et se déséquiper",d:"Savoir mettre son matériel, vérifier son fonctionnement et signaler une anomalie."},
+  {id:"c2",s:"Mise à l'eau",t:"Se mettre à l'eau et en sortir",d:"Réaliser une entrée et une sortie adaptées aux conditions et aux consignes."},
+  {id:"c3",s:"S'immerger",t:"S'immerger",g:"Évoluer dans l'eau – s'immerger",d:"Descendre correctement, sans précipitation, en maîtrisant sa ventilation et son équilibrage."},
+  {id:"c4",s:"Se propulser",t:"Se propulser",g:"Évoluer dans l'eau – se propulser",d:"Maîtriser son palmage et se déplacer sans effort excessif."},
+  {id:"c5",s:"Se ventiler",t:"Se ventiler",g:"Évoluer dans l'eau – se ventiler",d:"Respirer normalement au détendeur, maîtriser les exercices de ventilation et ne jamais bloquer sa respiration à la remontée."},
+  {id:"c6",s:"S'équilibrer",t:"S'équilibrer",g:"Évoluer dans l'eau – s'équilibrer",d:"Maîtriser sa flottabilité à l'aide du gilet et de la ventilation pour rester stable sans effort."},
+  {id:"c8",s:"Communiquer",t:"Communiquer",d:"Connaître et utiliser les signes conventionnels, comprendre les consignes du guide de palanquée."},
+  {id:"c10",s:"Sécurité",t:"Appliquer les conduites de sécurité",d:"Surveiller son autonomie en air, rester auprès de la palanquée et savoir réagir face à une difficulté."},
+  {id:"c7",s:"Milieu",t:"Respecter le milieu",g:"Respecter le milieu et l'environnement",d:"Maîtriser son palmage et sa flottabilité pour éviter les contacts avec le fond et la faune."},
+  {id:"c9",s:"Retour en surface",t:"Retourner en surface",d:"Savoir effectuer une remontée contrôlée, notamment en cas de perte de palanquée, et assurer sa sécurité en surface."}
+];
+const NIV=["Pas vue","À travailler","Acquise"];
+const ETATS={formation:"En formation",pret:"Tout est acquis"};
+const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
+const LS_KEY="suivi-n1-moniteur";
+const NC=COMPS.length;
+const compById=id=>COMPS.find(c=>c.id===id)||null;
+
+/* ===== Outils ===== */
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const toISO=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayISO=()=>toISO(new Date());
+const now=()=>new Date().toISOString();
+function parseISO(s){const p=String(s).slice(0,10).split("-").map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1);}
+function fmt(s){if(!s)return"";const p=String(s).slice(0,10).split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function fmtC(s){if(!s)return"";const p=String(s).slice(0,10).split("-");return p[2]+"/"+p[1];}
+function addMonths(s,n){const d=parseISO(s),day=d.getDate();const r=new Date(d.getFullYear(),d.getMonth()+n,1);const last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(day,last));return toISO(r);}
+function daysBetween(a,b){const A=parseISO(a),B=parseISO(b);return Math.round((Date.UTC(B.getFullYear(),B.getMonth(),B.getDate())-Date.UTC(A.getFullYear(),A.getMonth(),A.getDate()))/86400000);}
+const validISO=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""));
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const isObj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+function merge(t,p){Object.keys(p).forEach(k=>{const v=p[k];if(isObj(v)&&isObj(t[k]))merge(t[k],v);else t[k]=clone(v);});return t;}
+function lsGet(){try{return localStorage.getItem(LS_KEY)||null;}catch(e){return null;}}
+function lsSet(v){try{if(v)localStorage.setItem(LS_KEY,v);else localStorage.removeItem(LS_KEY);}catch(e){}}
+const plur=(n,s,p)=>n+" "+(n>1?p:s);
+const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const jourDe=s=>JOURS[parseISO(s).getDay()];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const uniq=a=>Array.from(new Set(a));
+
+/*EX-BEGIN*/
+function jkey(d,ref,mid){return String(d).replace(/-/g,"")+"_"+ref+"_"+mid;}
+function exemples(){
+  const P="mpaul",C="mclaire";
+  function mk(nom,groupe,debut,plan){
+    const e={nom:nom,groupe:groupe,debut:debut,exemple:true,archive:false,comp:{},j:{},cree:debut+"T18:00:00.000Z",maj:debut+"T18:00:00.000Z"};
+    plan.forEach(function(p){
+      const d=p[0],ref=p[1],n=p[2],txt=p[3]||"",m=p[4]||P,k=ref==="note"?"note":"comp";
+      const x={k:k,n:n,d:d,m:m};
+      if(k==="comp")x.ref=ref;
+      if(txt)x.txt=txt;
+      e.j[jkey(d,ref,m)]=x;
+      if(k==="comp")e.comp[ref]={n:n,d:d,m:m};
+      e.maj=d+"T21:30:00.000Z";
+    });
+    return e;
+  }
+  const G="N1 2026-2027";
+  const eleves=[
+    ["ex1",mk("Camille R.",G,"2026-09-25",[
+      ["2026-09-25","c1",1],["2026-09-25","c2",1],["2026-09-25","note",0,"Première séance. À l'aise dans l'eau, gréage du bloc à revoir."],
+      ["2026-10-02","c1",2],["2026-10-02","c2",2],["2026-10-02","c3",1],
+      ["2026-10-09","c3",2,"",C],["2026-10-09","c4",2,"",C],["2026-10-09","c5",1,"",C],["2026-10-09","note",0,"Vidage de masque à reprendre, souffle encore par la bouche.",C],
+      ["2026-10-16","c5",2],["2026-10-16","c8",2],
+      ["2026-11-06","c6",1],["2026-11-06","c7",2],
+      ["2026-11-13","c6",2,"",C],["2026-11-13","note",0,"Stabilisation au gilet tenue trois minutes en grand bain.",C],
+      ["2026-11-20","c9",1],["2026-11-20","note",0,"Remontée un peu rapide sur les deux derniers mètres."],
+      ["2026-11-27","c10",1],["2026-11-27","note",0,"Bonne aisance en grand bain. Reprendre la remontée contrôlée avant de valider."]
+    ])],
+    ["ex2",mk("Noa B.",G,"2026-09-25",[
+      ["2026-09-25","c1",2],["2026-09-25","c2",1],
+      ["2026-10-02","c2",2],["2026-10-02","c3",2],
+      ["2026-10-09","c4",2,"",C],["2026-10-09","c5",1,"",C],
+      ["2026-10-16","c5",2],["2026-10-16","c8",2],
+      ["2026-11-06","c6",2],["2026-11-06","c7",2],
+      ["2026-11-13","c9",1,"",C],
+      ["2026-11-20","c9",2],["2026-11-20","c10",2],
+      ["2026-11-27","note",0,"Très à l'aise, prêt pour la sortie en milieu naturel."]
+    ])],
+    ["ex3",mk("Inès M.",G,"2026-10-09",[
+      ["2026-10-09","c1",1],["2026-10-09","c2",1],
+      ["2026-10-16","c1",2],["2026-10-16","c2",2],["2026-10-16","c3",1],
+      ["2026-11-06","c3",2,"",C],["2026-11-06","c4",1,"",C],
+      ["2026-11-13","c4",2],["2026-11-13","c5",1],["2026-11-13","note",0,"Appréhension au vidage de masque."],
+      ["2026-11-27","c5",1,"",C],["2026-11-27","c6",1,"",C],
+      ["2026-11-27","note",0,"Absente le 20. Refaire le vidage de masque en petit bain avant le grand bain.",C]
+    ])],
+    ["ex4",mk("Hugo T.","N1 2025-2026","2025-09-26",[
+      ["2025-10-03","c1",2],
+      ["2025-10-10","c2",2],["2025-10-10","c3",1],
+      ["2025-10-17","c3",2],["2025-10-17","c4",2],
+      ["2025-11-07","c5",1],["2025-11-07","note",0,"Bon début, puis longue absence."],
+      ["2026-10-09","c5",2,"",C],["2026-10-09","c8",2,"",C],
+      ["2026-11-13","c6",1],
+      ["2026-11-27","c6",2],["2026-11-27","c7",1],["2026-11-27","note",0,"A repris en octobre après une saison interrompue. Priorité au retour en surface et à la sécurité."]
+    ])]
+  ];
+  const moniteurs=[
+    ["mseb",{nom:"Seb",niveau:"E1",num:"",president:false,actif:true,cree:"2026-11-28T12:00:00.000Z"}],
+    ["mclaire",{nom:"Claire D.",niveau:"E2",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}],
+    ["mpaul",{nom:"Paul T.",niveau:"E3",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}]
+  ];
+  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jour:5}};
+}
+/*EX-END*/
+
+/* ===== État ===== */
+const S={
+  mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
+  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
+  canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
+  route:{name:"eleves"},after:null,dl:false,modal:false,
+  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false}
+};
+let db=null,downloads=null;
+
+const compOf=(e,c)=>(e.comp&&e.comp[c])||{n:0,d:"",m:""};
+const mon=id=>S.moniteurs.get(id)||null;
+const monNom=id=>{const m=mon(id);return m?m.nom:"Encadrant retiré";};
+const monLabel=id=>{const m=mon(id);return m?m.nom+(m.niveau?" ("+m.niveau+")":""):"Encadrant retiré";};
+const initiales=n=>String(n||"").trim().split(/\s+/).map(w=>w.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").charAt(0)).join("").slice(0,3).toUpperCase()||"?";
+const court=n=>{n=String(n||"").trim();return n.length<=10?n:n.split(/\s+/)[0].slice(0,10);};
+function actifM(){const m=S.actif&&mon(S.actif);return m&&m.actif!==false?m:null;}
+function defaultSeance(){
+  const j=S.club.jour;
+  if(typeof j!=="number"||j<0||j>6)return todayISO();
+  const d=new Date();d.setDate(d.getDate()-((d.getDay()-j+7)%7));return toISO(d);
+}
+function autoActif(){if(actifM())return;const ms=Array.from(S.moniteurs).filter(p=>p[1].actif!==false);if(ms.length===1)S.actif=ms[0][0];}
+function roleText(m){return [m.niveau?"Moniteur "+m.niveau:"Pas moniteur",m.president?"préside le club":""].filter(Boolean).join(", ");}
+const readOnly=()=>S.mode==="live"&&!S.canWrite;
+const byNom=(a,b)=>String(a[1].nom||"").localeCompare(String(b[1].nom||""),"fr",{sensitivity:"base"});
+
+/* Où en est un élève : seules les 10 compétences de la fiche comptent. */
+function stats(e){
+  let acq=0,enc=0,first="",last="";
+  COMPS.forEach(c=>{const s=compOf(e,c.id);if(s.n===2){acq++;if(s.d){if(!first||s.d<first)first=s.d;if(!last||s.d>last)last=s.d;}}else if(s.n===1)enc++;});
+  const limite=first?addMonths(first,15):"";
+  const complet=acq===NC;
+  const reste=limite?daysBetween(todayISO(),limite):null;
+  const horsDelai=!!(complet&&limite&&last>limite);
+  const alerte=horsDelai?"depasse":(!complet&&limite)?(reste<0?"depasse":reste<=60?"delai":""):"";
+  return {acq:acq,enc:enc,first:first,last:last,limite:limite,reste:reste,complet:complet,etat:complet?"pret":"formation",alerte:alerte,horsDelai:horsDelai};
+}
+function journal(e){
+  // Par jour, puis par heure d'écriture. Les entrées sans heure (les exemples) passent avant celles du même jour qui en ont une.
+  const t=x=>String(x.ts||"");
+  return Object.keys(e.j||{}).map(k=>Object.assign({key:k},e.j[k])).filter(x=>x&&x.d)
+    .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:t(a)<t(b)?-1:t(a)>t(b)?1:0);
+}
+/* Ce qui compte comme une séance : une compétence notée ou un mot laissé. */
+function seances(e){return journal(e).filter(x=>(x.k==="comp"||x.k==="note")&&(x.n>0||x.txt));}
+function jour(xs,d){const day=xs.filter(x=>x.d===d);return {d:d,xs:day,who:uniq(day.map(x=>x.m))};}
+function derniere(e){const xs=seances(e);return xs.length?jour(xs,xs[xs.length-1].d):null;}
+/* La séance d'avant : tout ce qui précède la séance en cours de saisie, ou ce qu'un autre moniteur a noté le même jour. */
+function precedente(e){const xs=seances(e).filter(x=>x.d<S.seance||(x.d===S.seance&&x.m!==S.actif));return xs.length?jour(xs,xs[xs.length-1].d):null;}
+function parJour(e){const xs=seances(e);return uniq(xs.map(x=>x.d)).sort().reverse().map(d=>jour(xs,d));}
+function myEntry(e,ref){return S.actif&&e.j?e.j[jkey(S.seance,ref,S.actif)]||null:null;}
+/* ===== Écritures ===== */
+function toast(msg,kind){
+  const box=$("#toast"),el=document.createElement("div");
+  el.className="toast"+(kind?" "+kind:"");el.textContent=msg;box.textContent="";box.appendChild(el);
+  setTimeout(()=>el.remove(),kind==="err"?6500:2600);
+}
+function fail(e){
+  const c=e&&e.code;
+  if(c==="invalid_argument"){S.canWrite=false;toast("Enregistrement refusé. Vous consultez cette page en lecture seule.","err");}
+  else if(c==="quota_exceeded")toast("La base est pleine. Archivez ou supprimez d'anciens dossiers.","err");
+  else if(c==="resource_exhausted")toast("Trop d'opérations d'un coup. Réessayez dans quelques secondes.","err");
+  else if(c==="revoked"){S.canWrite=false;toast("Votre accès à cette page a changé. Rechargez-la.","err");}
+  else toast("Enregistrement impossible pour l'instant. Vérifiez la connexion puis réessayez.","err");
+}
+const run=(ref,kind,data)=>kind==="set"?ref.set(data):kind==="update"?ref.update(data):ref.delete();
+const queues=new Map();
+function write(path,kind,data){
+  if(S.mode!=="live")return Promise.resolve(true);
+  S.inflight++;chrome();
+  const prev=queues.get(path)||Promise.resolve();
+  const job=prev.then(async()=>{
+    const ref=db.doc(path);
+    let err=null;
+    try{await run(ref,kind,data);}catch(e){err=e||{};}
+    if(err&&(err.code==="unavailable"||!err.code)){
+      await new Promise(r=>setTimeout(r,500+Math.random()*700));
+      try{await run(ref,kind,data);err=null;}catch(e2){err=e2||{};}
+    }
+    if(err){
+      const seg=path.split("/");let snap=null;
+      try{snap=await ref.get();}catch(x){}
+      if(snap&&(seg[0]==="eleves"||seg[0]==="moniteurs")){if(snap.exists)S[seg[0]].set(seg[1],snap.data());else S[seg[0]].delete(seg[1]);}
+      if(kind==="update"&&snap&&!snap.exists)toast("Ce dossier a été supprimé depuis un autre appareil.","err");
+      else fail(err);
+    }
+    S.inflight--;
+    if(err)render();else chrome();
+    return !err;
+  });
+  queues.set(path,job.catch(()=>{}));
+  return job;
+}
+function setDoc(coll,id,data){S[coll].set(id,clone(data));render();return write(coll+"/"+id,"set",data);}
+function patchDoc(coll,id,patch){const cur=S[coll].get(id);if(!cur)return Promise.resolve(false);S[coll].set(id,merge(clone(cur),patch));render();return write(coll+"/"+id,"update",patch);}
+function delDoc(coll,id){S[coll].delete(id);render();return write(coll+"/"+id,"delete");}
+
+/* ===== Saisies ===== */
+function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode==="live"?"Enregistré":"Noté (démonstration, rien n'est enregistré)");return ok;});}
+function withActor(fn,opts){
+  if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}
+  const m=actifM();
+  if(!m){S.after=()=>withActor(fn,opts);openChooser();return;}
+  if(opts&&opts.encadrant&&!m.niveau){toast("Seul un moniteur, E1 ou plus, peut noter une compétence.","err");return;}
+  fn(m);
+}
+/* Un appui sur une des trois réponses d'une compétence. Tout part tout de suite, il n'y a rien à valider ensuite. */
+function setNiveau(eid,cid,n){
+  withActor(()=>{
+    const e=S.eleves.get(eid);if(!e)return;
+    const cur=compOf(e,cid);
+    if(cur.n===n){
+      if(n===0)return;
+      // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
+      if(n===2){toast(cur.d?"Déjà acquise depuis le "+fmtC(cur.d)+".":"Déjà acquise.");return;}
+      if(cur.d===S.seance&&cur.m===S.actif)return;
+    }
+    const key=jkey(S.seance,cid,S.actif),prev=e.j&&e.j[key];
+    const patch={j:{},maj:now()};
+    patch.j[key]={k:"comp",ref:cid,n:n,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||""};
+    if(cur.n>0&&cur.d&&S.seance<cur.d){
+      patchDoc("eleves",eid,patch);
+      toast("Une note plus récente existe, du "+fmtC(cur.d)+". L'historique est complété, l'état actuel ne change pas.");
+      return;
+    }
+    patch.comp={};
+    patch.comp[cid]={n:n,d:n===0?"":S.seance,m:n===0?"":S.actif};
+    saved(patchDoc("eleves",eid,patch));
+  },{encadrant:true});
+}
+/* Le mot de la séance. Le brouillon reste en mémoire tant qu'il n'est pas enregistré, même si on change d'écran. */
+const draftKey=id=>id+"|note";
+function noteValue(id,e){const mine=myEntry(e,"note"),dk=draftKey(id);return dk in S.ui.drafts?S.ui.drafts[dk]:(mine&&mine.txt)||"";}
+function saveNote(eid,o){
+  o=o||{};
+  const e=S.eleves.get(eid);
+  if(!e||e.archive||readOnly()||!actifM())return false;
+  const dk=draftKey(eid),ta=S.route.name==="eleve"&&S.route.id===eid?$("#note-seance"):null;
+  const raw=ta?ta.value:(dk in S.ui.drafts?S.ui.drafts[dk]:null);
+  if(raw==null)return false;
+  const txt=String(raw).trim().slice(0,800);
+  const key=jkey(S.seance,"note",S.actif),prev=e.j&&e.j[key];
+  if(o.keep)S.ui.drafts[dk]=raw;else delete S.ui.drafts[dk];
+  if(txt===((prev&&prev.txt)||""))return false;
+  const patch={j:{},maj:now()};
+  patch.j[key]=prev?{txt:txt,ts:now()}:{k:"note",ref:"",n:0,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:txt};
+  saved(patchDoc("eleves",eid,patch),!!o.quiet);
+  return true;
+}
+/* Ce moniteur a-t-il déjà noté quelque chose pour cet élève à la séance en cours ? */
+function noteParMoi(e){return !!(e&&S.actif)&&Object.keys(e.j||{}).some(k=>{const x=e.j[k];return x&&x.d===S.seance&&x.m===S.actif&&(x.n>0||!!x.txt);});}
+/* Le mot que ce moniteur a déjà écrit ce soir pour un autre élève : souvent le même pour toute la palanquée. */
+function motDeCeSoir(eid){
+  if(!S.actif)return null;
+  const key=jkey(S.seance,"note",S.actif);let best=null;
+  S.eleves.forEach((e,id)=>{if(id===eid||!e.j)return;const x=e.j[key];if(x&&x.txt&&(!best||String(x.ts||"")>String(best.x.ts||"")))best={x:x,e:e};});
+  return best;
+}
+
+/* ===== Rendu ===== */
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function longDate(s){const d=parseISO(s);return jourDe(s)+" "+d.getDate()+(d.getDate()===1?"er":"")+" "+MOIS[d.getMonth()];}
+const prenom=e=>String(e.nom||"").trim().split(/\s+/)[0]||"l'élève";
+/* « de Camille », « d'Inès » */
+const de=s=>(/^[aeiouyhàâäéèêëîïôöùûüœ]/i.test(String(s))?"d'":"de ")+s;
+const chipEx=x=>x.exemple?'<span class="chip-ex">exemple</span>':"";
+const canExport=()=>S.dl;
+const nomCourt=id=>{const c=compById(id);return c?c.s:"Compétence";};
+const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>';
+function parse(h){
+  h=String(h||"").replace(/^#/,"");
+  if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
+  if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
+  if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
+  if(h==="moniteurs"||h==="club"||h==="referentiel")return {name:h};
+  if(h==="reglages")return {name:"club"};
+  return {name:"eleves"};
+}
+const same=(a,b)=>a.name===b.name&&(a.id||"")===(b.id||"");
+function resetView(){S.ui.dateOpen=false;}
+/* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
+function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});}
+function go(h){
+  const r=parse(h),ch=!same(r,S.route);
+  if(ch)quitter();
+  S.route=r;if(ch)resetView();
+  try{if(location.hash!=="#"+h)location.hash=h;}catch(e){}
+  render();
+  if(ch){try{window.scrollTo(0,0);}catch(e){}}
+}
+/* Tant que personne n'a dit qui il est sur cet appareil, on ne montre que ce choix. */
+const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.loaded.m);
+function chrome(){
+  $("#club-nom").textContent=S.club.nom||"Club";
+  const m=actifM(),n=S.route.name;
+  $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m;
+  $("#who-av").textContent=m?initiales(m.nom):"?";
+  $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
+  $("#who-sub").textContent=m?"Changer":"Choisir";
+  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche";
+  [["tab-eleves",n==="eleves"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
+    const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  });
+  let b="";
+  if(S.fatal)b='<div class="banner bad"><div class="wrap">Les données ne sont plus accessibles depuis cette page. Rechargez-la, ou vérifiez votre accès.</div></div>';
+  else if(S.mode==="demo")b='<div class="banner"><div class="wrap">'+(SITE?"Démonstration. Les élèves sont des exemples et rien n'est enregistré.":S.hors?"Démonstration. Rien n'est enregistré hors de la page publiée.":"Démonstration. Pour enregistrer, ouvrez cette page en étant connecté à Claude.")+'</div></div>';
+  else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
+  else if(S.slow)b='<div class="banner"><div class="wrap">Les données tardent à répondre. Ce qui s\'affiche peut ne pas être à jour.</div></div>';
+  const bn=$("#banner");if(bn.innerHTML!==b)bn.innerHTML=b;
+}
+function render(){
+  chrome();
+  const main=$("#main"),act=document.activeElement;
+  let keep=null;
+  if(act&&act.id&&main.contains(act))keep={id:act.id,txt:act.tagName==="TEXTAREA"||(act.tagName==="INPUT"&&act.type!=="checkbox"),s:0,e:0};
+  if(keep&&keep.txt){try{keep.s=act.selectionStart;keep.e=act.selectionEnd;}catch(x){keep.txt=false;}}
+  const vals={};
+  if(act&&main.contains(act)&&act.closest&&act.closest("form.inline"))main.querySelectorAll("form.inline input[id],form.inline select[id]").forEach(i=>{vals[i.id]=i.value;});
+  main.innerHTML=view();
+  Object.keys(vals).forEach(k=>{const i=document.getElementById(k);if(i)i.value=vals[k];});
+  if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
+}
+function view(){
+  if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
+  if(porte())return quiEtesVous();
+  const r=S.route;
+  if(r.name==="eleve")return viewEleve(r.id);
+  if(r.name==="comps")return viewComps(r.id);
+  if(r.name==="fiche")return viewFiche(r.id);
+  if(r.name==="moniteurs")return viewMoniteurs();
+  if(r.name==="club")return viewClub();
+  if(r.name==="referentiel")return viewReferentiel();
+  return viewEleves();
+}
+const bar10=e=>'<span class="bar10" aria-hidden="true">'+COMPS.map(c=>'<i class="s'+compOf(e,c.id).n+'"></i>').join("")+'</span>';
+const pickBtn=(id,m,pre)=>'<li><button type="button" class="card pick" id="'+pre+esc(id)+'" data-action="set-moniteur" data-id="'+esc(id)+'"><span class="av">'+esc(initiales(m.nom))+'</span><span class="nm">'+esc(m.nom)+chipEx(m)+'<small>'+esc(roleText(m))+'</small></span></button></li>';
+const moniteursActifs=()=>Array.from(S.moniteurs).filter(p=>p[1].actif!==false).sort(byNom);
+const introuvable=()=>'<a class="back" href="#eleves" data-go="eleves">Élèves</a><p class="empty">Cet élève n\'existe pas ou a été supprimé.</p>';
+/* Les mots laissés un jour donné. S'ils étaient plusieurs moniteurs, chacun signe le sien. */
+const mots=j=>j.xs.filter(x=>x.txt).map(x=>'<p class="quote">'+esc(x.txt)+(j.who.length>1?' <small>'+esc(monNom(x.m))+'</small>':"")+'</p>').join("");
+const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"à travailler")).join(", "))+'.</p>':"";};
+
+/* Connexion : qui tient l'appareil */
+function quiEtesVous(){
+  const ms=moniteursActifs();
+  return '<h1>Qui êtes-vous ?</h1><p class="sub">'+(ms.length?"Touchez votre nom. Cet appareil s'en souviendra.":"Aucun moniteur n'est encore enregistré. Commencez par vous ajouter.")+'</p>'
+    +(ms.length?'<ul class="big">'+ms.map(p=>pickBtn(p[0],p[1],"qui-")).join("")+'</ul>':"")
+    +'<button type="button" class="btn wide'+(ms.length?"":" primary")+'" id="add-mon" data-action="ajouter-moniteur">'+(ms.length?"Je ne suis pas dans la liste":"M'ajouter à la liste")+'</button>';
+}
+
+/* Élèves : la liste, et rien d'autre */
+function viewEleves(){
+  const all=Array.from(S.eleves).map(p=>({id:p[0],e:p[1],st:stats(p[1])}));
+  const actifs=all.filter(x=>!x.e.archive),arch=all.filter(x=>x.e.archive);
+  if(S.ui.arch&&!arch.length)S.ui.arch=false;
+  const q=S.ui.q.trim().toLowerCase(),base=S.ui.arch?arch:actifs,ro=readOnly();
+  const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0).sort((a,b)=>byNom([0,a.e],[0,b.e]));
+  let h='<h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>';
+  if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
+  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
+  if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
+  if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
+  else h+='<ul class="big">'+list.map(x=>{
+    const e=x.e,st=x.st,dn=derniere(e),g="e-"+esc(x.id),moi=noteParMoi(e);
+    return '<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
+      +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
+      +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
+  }).join("")+'</ul>';
+  if(!ro&&!S.ui.arch)h+='<button type="button" class="btn wide add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>';
+  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans l\'onglet Club.</p>';
+  return h;
+}
+
+/* Un élève : le même en-tête pour les deux étapes */
+function enteteEleve(id,e,st,step){
+  const a="e-"+esc(id),b="c-"+esc(id);
+  return '<a class="back" href="#eleves" data-go="eleves">Élèves</a><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
+    +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
+    +'<nav class="steps" aria-label="Les deux étapes"><a class="step" id="step-1" href="#'+a+'" data-go="'+a+'"'+(step===1?' aria-current="step"':"")+'><i>1</i>Séance</a>'
+    +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="step"':"")+'><i>2</i>Compétences</a></nav>';
+}
+const piedEleve=id=>'<p class="foot"><a class="link" id="go-fiche" href="#d-'+esc(id)+'" data-go="d-'+esc(id)+'">Voir la fiche et les séances passées</a>'
+  +(readOnly()?"":'<button type="button" class="link" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</p>';
+const boiteComplet=st=>st.complet?'<section class="box ok"><p>Les 10 compétences sont acquises. Le président peut valider le Niveau 1.</p></section>':"";
+
+/* Étape 1 : ce que le moniteur d'avant a laissé, puis le mot de la séance */
+function viewEleve(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),ro=readOnly()||!!e.archive,prec=precedente(e);
+  let h=enteteEleve(id,e,st,1)+boiteComplet(st);
+  if(st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
+  else if(st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
+  if(prec)h+='<section class="mot"><h2>La dernière fois</h2><p class="by">'+cap(jourDe(prec.d))+' '+fmtC(prec.d)+' avec '+esc(prec.who.map(monNom).join(" et "))+'</p>'
+    +mots(prec)+ceJour(prec.xs)+'</section>';
+  else h+='<p class="last">Aucune séance notée avant celle-ci.</p>';
+  const reste=COMPS.filter(c=>compOf(e,c.id).n<2);
+  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, à travailler</span>':"")+'</li>';}).join("")+'</ul></section>';
+  if(!ro){
+    const val=noteValue(id,e),rep=val?null:motDeCeSoir(id);
+    h+='<div class="seance"><h2>Séance du '+longDate(S.seance)+'</h2><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
+    if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
+    h+='<label class="lbl" for="note-seance">Qu\'avez-vous fait pendant cette séance ?</label>'
+      +'<textarea class="mot-in" id="note-seance" data-draft="note" maxlength="800" placeholder="Par exemple, vidage de masque, palmage, remontée à deux.">'+esc(val)+'</textarea>'
+      +'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>'
+      +(rep?'<p class="reprise"><button type="button" class="btn" id="reprendre" data-action="reprendre-mot">Reprendre mon mot écrit pour '+esc(prenom(rep.e))+'</button></p>':"")
+      +'<button type="button" class="btn primary wide go" id="continuer" data-action="continuer">Continuer</button>'
+      +'<p class="hint center">Ensuite, vous direz où en est '+esc(prenom(e))+' sur les compétences.</p>';
+  }
+  return h+piedEleve(id);
+}
+
+/* Étape 2 : où en est l'élève, compétence par compétence */
+function viewComps(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),ro=readOnly()||!!e.archive;
+  let h=enteteEleve(id,e,st,2)+boiteComplet(st)
+    +'<h2>Où en est '+esc(prenom(e))+' ?</h2>'
+    +(ro?"":'<p class="sub">Séance du '+longDate(S.seance)+'. Touchez seulement ce que vous avez travaillé.</p>')
+    +'<p class="aide"><button type="button" class="link" id="aide-btn" data-action="aide" aria-pressed="'+!!S.ui.aide+'">'+(S.ui.aide?"Masquer ce qu'il faut observer":"Afficher ce qu'il faut observer")+'</button></p><ol class="comps">';
+  COMPS.forEach((c,i)=>{
+    const s=compOf(e,c.id),bid="lv-"+esc(id)+"-"+c.id+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+c.id+'"'+(ro?" disabled":"");
+    const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/," $1"));
+    const tr=s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
+    h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
+      +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
+      +'<div class="seg" role="group" aria-label="'+esc(c.t)+'">'
+      +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
+      +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
+      +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div></li>';
+  });
+  h+='</ol>';
+  if(!ro)h+='<p class="hint center mt16">Chaque appui est enregistré tout de suite.</p><button type="button" class="btn primary wide go" id="termine" data-action="termine">Terminé</button>';
+  return h+piedEleve(id);
+}
+
+/* La fiche : la grille du club telle qu'elle est remplie, puis les séances passées */
+function viewFiche(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),g="e-"+esc(id),js=parJour(e);
+  const meta=[e.groupe||"","en formation depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):"",e.archive?"dossier archivé":""].filter(Boolean).join(", ");
+  let h='<a class="back" href="#'+g+'" data-go="'+g+'">'+esc(e.nom)+'</a><h1>Fiche '+esc(de(e.nom))+chipEx(e)+'</h1><p class="lead">'+esc(cap(meta))+'</p>'
+    +'<h2>Les 10 compétences</h2><p class="sub">'+st.acq+(st.acq>1?" acquises":" acquise")+' sur '+NC+'.'
+    +(st.limite&&!st.complet?" Tout doit être acquis avant le "+fmt(st.limite)+", c'est la règle fédérale des 15 mois.":"")+'</p><ol class="grille">';
+  COMPS.forEach((c,i)=>{
+    const s=compOf(e,c.id);
+    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"À travailler, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Pas encore vue";
+    h+='<li class="s'+s.n+'"><span class="num">'+(i+1)+'</span><div><b>'+esc(c.g||c.t)+'</b><span class="et">'+et+'</span></div></li>';
+  });
+  h+='</ol><h2>Séances passées</h2>';
+  h+=js.length?'<ol class="journal">'+js.map(j=>'<li><h3>'+cap(jourDe(j.d))+' '+fmt(j.d)+', '+esc(j.who.map(monNom).join(" et "))+'</h3>'
+      +mots(j)+ceJour(j.xs)+'</li>').join("")+'</ol>'
+    :'<p class="empty">Aucune séance notée pour l\'instant.</p>';
+  h+='<div class="actions">'+(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")
+    +(readOnly()?"":'<button type="button" class="btn" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</div>';
+  return h;
+}
+
+/* Moniteurs */
+function viewMoniteurs(){
+  const ro=readOnly(),ms=moniteursActifs();
+  let h='<h1>Moniteurs</h1><p class="sub">Les personnes qui notent les séances.</p>';
+  h+=ms.length?'<ul class="team">'+ms.map(p=>{
+      const id=p[0],m=p[1];
+      return '<li id="mon-'+esc(id)+'"><span class="who-l"><span class="av">'+esc(initiales(m.nom))+'</span><span><b>'+esc(m.nom)+chipEx(m)+'</b><small>'+esc(roleText(m))+(S.actif===id?", c'est vous":"")+'</small></span></span>'
+        +(ro?"":'<button type="button" class="btn small" data-action="modifier-moniteur" data-id="'+esc(id)+'">Modifier</button>')+'</li>';
+    }).join("")+'</ul>':'<p class="empty">Aucun moniteur pour l\'instant.</p>';
+  if(!ro)h+='<button type="button" class="btn wide add" id="add-mon" data-action="ajouter-moniteur">Ajouter un moniteur</button>';
+  return h;
+}
+
+/* Club : les trois réglages, l'aide et les données */
+function viewClub(){
+  const ro=readOnly(),arch=Array.from(S.eleves).filter(p=>p[1].archive).length;
+  const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
+  let h='<h1>Club</h1>';
+  if(!ro){
+    h+='<form data-form="club" class="inline" novalidate>'
+      +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
+      +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
+      +'<div class="field"><label for="c-jour">Jour des séances</label><select id="c-jour" name="jour"><option value="">Variable</option>'
+      +JOURS.map((j,i)=>'<option value="'+i+'"'+(S.club.jour===i?" selected":"")+'>'+cap(j)+'</option>').join("")+'</select>'
+      +'<p class="hint">La date de séance se cale d\'office sur ce jour, pour une saisie le soir même ou le lendemain.</p></div>'
+      +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
+  }
+  h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
+    +'<h2>Données</h2><p class="sub">'+(SITE?"":"Seules les personnes invitées sur cette page voient les élèves. ")+'Un prénom et une initiale suffisent. Ne notez ni date de naissance ni information médicale.</p><div class="actions">'
+    +(canExport()?'<button type="button" class="btn" id="exp-csv" data-action="export-csv">Exporter le suivi (CSV)</button><button type="button" class="btn" id="exp-json" data-action="export-json">Sauvegarde complète</button>':"")
+    +(!ro&&ex?'<button type="button" class="btn danger" id="del-ex" data-action="supprimer-exemples">Supprimer les exemples</button>':"")+'</div>'
+    +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"");
+  return h;
+}
+function viewReferentiel(){
+  return '<a class="back" href="#club" data-go="club">Club</a><h1>Les 10 compétences du Niveau 1</h1>'
+    +'<p class="sub">C\'est la grille de la fiche de suivi et d\'évaluation du club, avec ce qu\'il faut observer derrière chaque compétence.</p>'
+    +'<ol class="ref">'+COMPS.map((c,i)=>'<li><span class="num">'+(i+1)+'</span><div><h3>'+esc(c.g||c.t)+'</h3><p class="desc">'+esc(c.d)+'</p></div></li>').join("")+'</ol>'
+    +'<h2>Règles fédérales à garder en tête</h2><ul class="rules">'
+    +'<li>L\'enseignement et la validation reviennent à un moniteur licencié, E1 au minimum, dans l\'espace 0 à 6 mètres.</li>'
+    +'<li>L\'évaluation se fait en contrôle continu. La théorie se vérifie à l\'oral pendant les séances, sans examen écrit.</li>'
+    +'<li>Toutes les compétences doivent être acquises dans les 15 mois qui suivent la première.</li>'
+    +'<li>Le brevet est délivré par le président du club, ou par un moniteur E3 au minimum, avec son accord.</li>'
+    +'<li>Après un brevet délivré en bassin, 4 plongées en milieu naturel sont à faire dans les 12 mois, notées au carnet.</li>'
+    +'<li>Pour entrer en formation, il faut 12 ans au moins, une licence en cours, un certificat médical, et une autorisation parentale pour les mineurs.</li></ul>'
+    +'<p class="mt10"><a class="link" href="'+MFT_URL+'" target="_blank" rel="noopener">Ouvrir le MFT Niveau 1 sur le site de la FFESSM</a></p>'
+    +'<p class="hint">Les dix lignes et leur ordre sont ceux de la fiche de suivi que la FFESSM propose à la fin du MFT Niveau 1, version de décembre 2025.</p>';
+}
+
+/* ===== Fenêtres ===== */
+function openModal(html){
+  $("#modal").innerHTML='<div class="overlay" data-overlay="1"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt">'+html+'</div></div>';
+  S.modal=true;$("#toast").textContent="";
+  const f=$("#modal input:not([type=checkbox]):not([type=hidden]),#modal select,#modal button");if(f){try{f.focus();}catch(e){}}
+}
+function closeModal(){$("#modal").innerHTML="";S.modal=false;}
+function openChooser(){
+  const ms=moniteursActifs();
+  openModal('<h2 id="mt">Qui êtes-vous ?</h2>'+(ms.length?'<ul class="big">'+ms.map(p=>pickBtn(p[0],p[1],"pk-")).join("")+'</ul>':'<p class="hint">Aucun moniteur enregistré pour l\'instant.</p>')
+    +'<div class="actions">'+(readOnly()?"":'<button type="button" class="btn" data-action="ajouter-moniteur">Je ne suis pas dans la liste</button>')+'<button type="button" class="btn" data-action="fermer-modal">Fermer</button></div>');
+}
+function openMoniteur(id){
+  const m=id?mon(id):null,v=m||{nom:"",niveau:"E1"};
+  openModal('<form data-form="moniteur" data-id="'+esc(id||"")+'" novalidate><h2 id="mt">'+(m?"Modifier le moniteur":"Ajouter un moniteur")+'</h2>'
+    +'<div class="field"><label for="m-nom">Prénom et initiale du nom</label><input id="m-nom" name="nom" required maxlength="40" autocomplete="off" placeholder="Claire D." value="'+esc(v.nom)+'"></div>'
+    +'<div class="field"><label for="m-niveau">Niveau</label><select id="m-niveau" name="niveau">'
+    +[["E1","Moniteur E1"],["E2","Moniteur E2"],["E3","Moniteur E3"],["E4","Moniteur E4"],["","Pas moniteur, je consulte seulement"]].map(o=>'<option value="'+o[0]+'"'+((v.niveau||"")===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>'
+    +'<div class="actions"><button type="submit" class="btn primary">'+(m?"Enregistrer":"Ajouter")+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
+    +(m?'<div class="actions sep"><button type="button" class="btn danger" data-action="retirer-moniteur" data-id="'+esc(id)+'">Retirer de la liste</button></div><p class="hint mt8">Ses validations passées restent à son nom.</p>':"")+'</form>');
+}
+function openEleve(id){
+  const e=id?S.eleves.get(id):null;
+  if(!e){
+    openModal('<form data-form="eleve" data-id="" novalidate><h2 id="mt">Ajouter un élève</h2>'
+      +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" placeholder="Camille R."></div>'
+      +'<div class="actions"><button type="submit" class="btn primary">Ajouter</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
+    return;
+  }
+  openModal('<form data-form="eleve" data-id="'+esc(id)+'" novalidate><h2 id="mt">Modifier cet élève</h2>'
+    +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" value="'+esc(e.nom)+'"></div>'
+    +'<div class="field"><label for="e-ref">Moniteur référent</label><select id="e-ref" name="ref"><option value="">Aucun</option>'+Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===e.ref).sort(byNom).map(p=>'<option value="'+esc(p[0])+'"'+(e.ref===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select><p class="hint">Facultatif. Il apparaît sur la fiche.</p></div>'
+    +'<div class="actions"><button type="submit" class="btn primary">Enregistrer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
+    +'<div class="actions sep"><button type="button" class="btn" data-action="archiver-eleve" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Archiver, sa formation est finie")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
+}
+function openConfirm(titre,texte,label,action,id){
+  openModal('<h2 id="mt">'+esc(titre)+'</h2><p class="mt8">'+esc(texte)+'</p><div class="actions"><button type="button" class="btn danger" data-action="'+action+'" data-id="'+esc(id||"")+'">'+esc(label)+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
+}
+
+/* ===== Exports ===== */
+function sauver(filename,data){
+  // Sur le site, un téléchargement ordinaire du navigateur.
+  try{
+    const type=/\.csv$/.test(filename)?"text/csv":/\.json$/.test(filename)?"application/json":"text/html";
+    const url=URL.createObjectURL(new Blob([data],{type:type+";charset=utf-8"})),a=document.createElement("a");
+    a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast("Fichier prêt");
+  }catch(e){toast("Téléchargement impossible sur cet appareil.","err");}
+  return;
+  if(!downloads){toast("Téléchargement indisponible ici.","err");return;}
+  downloads.save({filename:filename,data:data}).then(()=>toast("Fichier prêt")).catch(e=>{
+    if(e&&e.code==="declined")return;
+    toast("Téléchargement impossible ici. Ouvrez la page dans un navigateur.","err");
+  });
+}
+function csvCell(v){v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function csvGroupe(){
+  const rows=[["Élève","Groupe","Entrée en formation","Moniteur référent"].concat(COMPS.map((c,i)=>(i+1)+". "+c.t)).concat(["Compétences acquises","État","Échéance des 15 mois"])];
+  Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom).forEach(p=>{
+    const e=p[1],st=stats(e);
+    rows.push([e.nom,e.groupe||"",fmt(e.debut),e.ref&&mon(e.ref)?monNom(e.ref):""].concat(COMPS.map(c=>{const s=compOf(e,c.id);return NIV[s.n]+(s.n&&s.d?" "+fmt(s.d):"");})).concat([st.acq+"/"+NC,ETATS[st.etat],fmt(st.limite)]));
+  });
+  return String.fromCharCode(0xFEFF)+rows.map(r=>r.map(csvCell).join(";")).join("\r\n");
+}
+function slug(s){return String(s||"eleve").normalize("NFD").replace(/[^\x00-\x7F]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"eleve";}
+/* La fiche téléchargée reprend la présentation de la fiche du club : en-tête, puis la grille Acquise / À travailler.
+   Le suivi séance par séance et les mots des moniteurs viennent en plus, sans rien demander à personne. */
+function ficheHTML(e){
+  const st=stats(e),all=seances(e);
+  const dates=uniq(all.map(x=>x.d)).sort();
+  const cb=on=>'<span class="cb">'+(on?"X":"")+'</span>';
+  let h='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fiche de suivi N1 '+esc(e.nom)+'</title><style>'
+    +'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:28px;font-size:13px;line-height:1.4}h1{font-size:19px;margin:2px 0 14px}h2{font-size:15px;margin:22px 0 6px}p{margin:3px 0}.club{color:#444}'
+    +'table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #777;padding:6px 8px;text-align:center}th.l,td.l{text-align:left}thead th{background:#eee}th.h{width:170px;background:#eee}'
+    +'.cb{display:inline-block;width:15px;height:15px;border:1.5px solid #111;line-height:14px;font-size:12px;font-weight:bold;vertical-align:middle}'
+    +'.sig{display:flex;gap:24px;margin-top:26px}.sig div{flex:1;border:1px solid #777;min-height:84px;padding:8px}small{color:#444}ul{margin:4px 0;padding-left:18px}'
+    +'@media print{body{margin:12mm}}</style></head><body>'
+    +'<p class="club">Club '+esc(S.club.nom||"")+' • Formation plongeur Niveau 1</p><h1>FICHE DE SUIVI ET D\'ÉVALUATION N1</h1>'
+    +'<table><tbody><tr><th class="l h">Candidat</th><td class="l">'+esc(e.nom)+'</td></tr>'
+    +'<tr><th class="l h">Moniteur référent</th><td class="l">'+esc(e.ref&&mon(e.ref)?monLabel(e.ref):"")+'</td></tr>'
+    +'<tr><th class="l h">Formation</th><td class="l">'+esc(e.groupe?e.groupe+", ":"")+'depuis le '+fmt(e.debut)+'. Au '+fmt(todayISO())+', '+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+'.</td></tr></tbody></table>'
+    +'<table><thead><tr><th>N°</th><th class="l">Compétence à valider</th><th>Acquise</th><th>À travailler</th><th class="l">Date et moniteur</th></tr></thead><tbody>'
+    +COMPS.map((c,i)=>{const s=compOf(e,c.id);return '<tr><td><b>'+(i+1)+'</b></td><td class="l">'+esc(c.g||c.t)+'</td><td>'+cb(s.n===2)+'</td><td>'+cb(s.n===1)+'</td><td class="l">'+(s.n?fmt(s.d)+", "+esc(monLabel(s.m)):"")+'</td></tr>';}).join("")+'</tbody></table>';
+  if(dates.length){
+    h+='<h2>Suivi par séance</h2><table><thead><tr><th class="l">Compétence</th>'+dates.map((d,i)=>'<th>S'+(i+1)+'<br><small>'+fmtC(d)+'</small></th>').join("")+'</tr></thead><tbody>'
+      +COMPS.map((c,i)=>'<tr><td class="l">'+(i+1)+'. '+esc(c.t)+'</td>'+dates.map(d=>{const xs=all.filter(x=>x.k==="comp"&&x.ref===c.id&&x.d===d),n=xs.length?Math.max.apply(null,xs.map(x=>x.n||0)):0;return '<td>'+(n===2?"A":n===1?"T":"")+'</td>';}).join("")+'</tr>').join("")
+      +'</tbody></table><p><small>A acquise, T à travailler. Moniteurs par séance, '
+      +esc(dates.map((d,i)=>"S"+(i+1)+" "+uniq(all.filter(x=>x.d===d).map(x=>monNom(x.m))).join(" et ")).join(", "))+'.</small></p>';
+  }
+  const notes=all.filter(x=>x.txt);
+  if(notes.length)h+='<h2>Mots des moniteurs</h2><ul>'+notes.map(x=>{const c=compById(x.ref);return '<li>'+fmt(x.d)+', '+esc(monNom(x.m))+(c?", "+esc(c.t):"")+'. '+esc(x.txt)+'</li>';}).join("")+'</ul>';
+  if(st.complet&&st.first)h+='<p>Les '+NC+' compétences sont acquises, du '+fmt(st.first)+' au '+fmt(st.last)+'.</p>';
+  else if(st.limite)h+='<p>Règle fédérale des 15 mois, tout doit être acquis avant le '+fmt(st.limite)+'.</p>';
+  h+='<div class="sig"><div><b>Validé le</b></div><div><b>Nom et signature du moniteur</b></div><div><b>Vérification du président</b></div></div>';
+  return h+'</body></html>';
+}
+
+/* ===== Actions ===== */
+const A={
+  "choisir-moniteur"(){S.after=null;openChooser();},
+  "set-moniteur"(b){quitter();S.actif=b.dataset.id;lsSet(S.actif);closeModal();const f=S.after;S.after=null;render();if(f)f();},
+  "ajouter-moniteur"(){if(readOnly())return;openMoniteur("");},
+  "modifier-moniteur"(b){openMoniteur(b.dataset.id);},
+  "retirer-moniteur"(b){const id=b.dataset.id;closeModal();if(S.actif===id){S.actif=null;lsSet(null);}patchDoc("moniteurs",id,{actif:false});toast("Moniteur retiré de la liste");},
+  "ajouter-eleve"(){openEleve("");},
+  "modifier-eleve"(){openEleve(S.route.id);},
+  "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,{archive:!was,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
+  "supprimer-eleve"(b){openConfirm("Supprimer cet élève ?","Toutes ses séances et ses compétences notées seront effacées, sans retour possible.","Supprimer l'élève","confirmer-suppression",b.dataset.id);},
+  "confirmer-suppression"(b){const id=b.dataset.id;closeModal();delete S.ui.drafts[draftKey(id)];S.route={name:"eleves"};go("eleves");delDoc("eleves",id);toast("Élève supprimé");},
+  "supprimer-exemples"(){openConfirm("Supprimer les exemples ?","Les élèves et les moniteurs marqués « exemple » seront effacés. Vos vrais élèves ne bougent pas.","Supprimer les exemples","confirmer-exemples","");},
+  "confirmer-exemples"(){
+    closeModal();
+    Array.from(S.eleves).filter(p=>p[1].exemple).forEach(p=>delDoc("eleves",p[0]));
+    Array.from(S.moniteurs).filter(p=>p[1].exemple).forEach(p=>{if(S.actif===p[0]){S.actif=null;lsSet(null);}delDoc("moniteurs",p[0]);});
+    toast("Exemples supprimés");
+  },
+  "niveau"(b){setNiveau(b.dataset.e,b.dataset.c,Number(b.dataset.n));},
+  /* Étape 1 vers étape 2 : le mot part, puis on passe aux compétences. */
+  "continuer"(){const id=S.route.id;if(!S.eleves.get(id))return;if(!actifM()){S.after=()=>A.continuer();openChooser();return;}saveNote(id);go("c-"+id);},
+  "termine"(){
+    const id=S.route.id,e=S.eleves.get(id),fait=noteParMoi(e);
+    go("eleves");
+    if(fait)toast("Séance "+de(prenom(e))+" enregistrée");
+  },
+  "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
+  "aide"(){S.ui.aide=!S.ui.aide;render();},
+  "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
+  "voir-archives"(){S.ui.arch=!S.ui.arch;render();},
+  "aller-archives"(){S.ui.arch=true;go("eleves");},
+  "export-csv"(){sauver("suivi-n1-"+todayISO()+".csv",csvGroupe());},
+  "export-json"(){
+    const o={exporte:now(),club:S.club,moniteurs:Array.from(S.moniteurs).map(p=>Object.assign({id:p[0]},p[1])),eleves:Array.from(S.eleves).map(p=>Object.assign({id:p[0]},p[1]))};
+    sauver("sauvegarde-suivi-n1-"+todayISO()+".json",JSON.stringify(o,null,1));
+  },
+  "export-fiche"(){const e=S.eleves.get(S.route.id);if(e)sauver("fiche-n1-"+slug(e.nom)+".html",ficheHTML(e));},
+  "fermer-modal"(){closeModal();S.after=null;}
+};
+const F={
+  eleve(f){
+    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60);
+    if(!nom){f.elements.nom.focus();toast("Écrivez le prénom de l'élève.","err");return;}
+    closeModal();
+    if(id){
+      patchDoc("eleves",id,{nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()});toast("Élève mis à jour");
+    }else{
+      const nid=newId("e");
+      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
+      toast("Élève ajouté");
+    }
+  },
+  moniteur(f){
+    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,40);
+    if(!nom){f.elements.nom.focus();toast("Écrivez le prénom.","err");return;}
+    const data={nom:nom,niveau:f.elements.niveau.value};
+    closeModal();
+    const fn=S.after;S.after=null;
+    if(id){patchDoc("moniteurs",id,data);toast("Moniteur mis à jour");}
+    else{const nid=newId("m");if(fn||!actifM()){S.actif=nid;lsSet(nid);}setDoc("moniteurs",nid,Object.assign({num:"",president:false,actif:true,cree:now()},data));toast("Moniteur ajouté");}
+    if(fn)fn();
+  },
+  club(f){
+    const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40),jv=f.elements.jour.value,jour=jv===""?null:Number(jv);
+    S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
+    render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
+  }
+};
+
+document.addEventListener("click",ev=>{
+  const t=ev.target;if(!t||!t.closest)return;
+  if(t.hasAttribute&&t.hasAttribute("data-overlay")){closeModal();S.after=null;return;}
+  const a=t.closest("[data-go]");
+  if(a){ev.preventDefault();go(a.getAttribute("data-go"));return;}
+  const b=t.closest("[data-action]");
+  if(!b||b.disabled)return;
+  const h=A[b.getAttribute("data-action")];
+  if(h){ev.preventDefault();h(b,ev);}
+});
+document.addEventListener("submit",ev=>{
+  const f=ev.target;ev.preventDefault();
+  const h=f&&f.dataset?F[f.dataset.form]:null;
+  if(h){if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}h(f);}
+});
+document.addEventListener("input",ev=>{
+  const t=ev.target;if(!t)return;
+  if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.dataset&&t.dataset.draft&&S.route.name==="eleve")S.ui.drafts[S.route.id+"|"+t.dataset.draft]=t.value;
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;if(!t)return;
+  if(t.id==="seance-date"){S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;render();}
+});
+document.addEventListener("visibilitychange",()=>{
+  // L'appli passe à l'arrière-plan : le mot en cours est mis à l'abri sans rien changer à l'écran.
+  if(document.hidden){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});return;}
+  if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}
+});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});
+window.addEventListener("hashchange",()=>{
+  const r=parse(location.hash);
+  if(!same(r,S.route)){quitter();S.route=r;resetView();render();try{window.scrollTo(0,0);}catch(e){}}
+});
+
+/* ===== Démarrage ===== */
+function startDemo(hors){
+  const ex=exemples();
+  S.mode="demo";S.hors=!!hors;S.eleves=new Map(ex.eleves);S.moniteurs=new Map(ex.moniteurs);S.club=ex.club;S.loaded={e:true,m:true};
+  if(S.seanceAuto)S.seance=defaultSeance();
+  if(!actifM())S.actif=null;
+  autoActif();render();
+}
+function subscribe(){
+  const timer=setTimeout(()=>{S.slow=true;render();},10000);
+  const fresh=meta=>{if(!meta||!meta.fromCache){clearTimeout(timer);S.slow=false;}};
+  const toMap=snap=>{const m=new Map();snap.docs.forEach(d=>{const v=d.data();if(v)m.set(d.id,v);});return m;};
+  db.collection("eleves").onSnapshot(snap=>{S.eleves=toMap(snap);S.loaded.e=true;fresh(snap.metadata);render();},
+    err=>{clearTimeout(timer);S.slow=false;S.loaded.e=true;S.fatal=(err&&err.code)||"unavailable";render();});
+  db.collection("moniteurs").onSnapshot(snap=>{S.moniteurs=toMap(snap);S.loaded.m=true;autoActif();render();},()=>{S.loaded.m=true;render();});
+  db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
+}
+function waitClaude(ms){
+  return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});
+}
+function connect(c){
+  Promise.resolve(c.use("downloads")).then(d=>{downloads=d||null;S.dl=!!d;render();}).catch(()=>{});
+  return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{
+    if(!ns){startDemo(false);return;}
+    db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+    Promise.resolve(c.use("user")).then(async u=>{
+      if(!u)return;
+      try{S.uid=(await u.id())||"";const cw=await u.can("data.write");if(cw===false)S.canWrite=false;}catch(e){}
+      render();
+    }).catch(()=>{});
+    subscribe();render();
+  });
+}
+async function init(){
+  S.actif=lsGet();S.route=parse(location.hash);render();
+  // Sur le site public, pas de plateforme à attendre : la démonstration démarre tout de suite, tant que la base du club n'est pas branchée.
+  if(SITE){S.dl=true;startDemo(true);return;}
+  const c=await waitClaude(4000);
+  if(c){connect(c);return;}
+  startDemo(true);
+  // La plateforme peut arriver plus tard : on bascule alors sur la vraie base.
+  waitClaude(20000).then(c2=>{if(c2&&S.mode==="demo")connect(c2);});
+}
+init();
+})();
+</script>
+</body>
+</html>

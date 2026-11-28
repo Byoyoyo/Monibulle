@@ -1,0 +1,6 @@
+# Sorties de l'assemblage et des tests
+build/
+tests/node_modules/
+tests/shots/
+tests/out.txt
+tests/seed.json

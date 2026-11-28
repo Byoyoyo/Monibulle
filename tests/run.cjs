@@ -1,0 +1,833 @@
+// Tests de la page publiée dans Claude (build/artefact.html) : le parcours du moniteur dans Chrome sans écran,
+// avec une fausse plateforme (db, user, downloads). Lancer « python3 build.py » avant, puis « node tests/run.cjs ».
+// La date vue par la page est décalée pour tomber le samedi 28 novembre 2026, lendemain de la dernière séance des exemples :
+// les dates attendues ne dépendent donc pas du jour où les tests tournent. Seule la date est décalée, les minuteries restent
+// celles du navigateur (l'horloge simulée de Playwright laissait parfois une page rouverte sans minuteries).
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const { chromium, CHROME } = require('./outils.cjs');
+
+const PAGE = process.argv[2] || path.join(__dirname, '..', 'build', 'artefact.html');
+const SHOTS = path.join(__dirname, 'shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+const html = fs.readFileSync(PAGE, 'utf8');
+const FONT = fs.readFileSync(path.join(__dirname, 'node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'));
+
+// Exemples : même générateur que la page
+const exSrc = html.split('/*EX-BEGIN*/')[1].split('/*EX-END*/')[0];
+const ex = new Function(exSrc + '\nreturn exemples();')();
+const SEED = {};
+ex.eleves.forEach(([id, d]) => { SEED['eleves/' + id] = d; });
+ex.moniteurs.forEach(([id, d]) => { SEED['moniteurs/' + id] = d; });
+SEED['club/config'] = ex.club;
+fs.writeFileSync(path.join(__dirname, 'seed.json'), JSON.stringify(SEED, null, 1));
+
+const MOCK = fs.readFileSync(path.join(__dirname, 'mock.js'), 'utf8');
+const NOW = new Date('2026-11-28T12:00:00+01:00');
+const CLOCK = '(() => { const off = ' + NOW.getTime() + ' - ' + Date.now() + ', RD = Date; class D extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } } window.Date = D; })();';
+const TODAY = '2026-11-28', SEANCE = '2026-11-27', S8 = '20261127';
+const GRILLE = ["S'équiper et se déséquiper", "Se mettre à l'eau et en sortir", "S'immerger", "Se propulser", "Se ventiler", "S'équilibrer", 'Communiquer', 'Appliquer les conduites de sécurité', 'Respecter le milieu', 'Retourner en surface'];
+const GRILLE_FICHE = ["S'équiper et se déséquiper", "Se mettre à l'eau et en sortir", "Évoluer dans l'eau – s'immerger", "Évoluer dans l'eau – se propulser", "Évoluer dans l'eau – se ventiler", "Évoluer dans l'eau – s'équilibrer", 'Communiquer', 'Appliquer les conduites de sécurité', "Respecter le milieu et l'environnement", 'Retourner en surface'];
+
+let failures = 0, passed = 0;
+async function step(name, fn) {
+  try { await fn(); passed++; console.log('  ok   ' + name); }
+  catch (e) { failures++; console.log('  FAIL ' + name + '\n       ' + String(e && e.message || e).split('\n').slice(0, 9).join('\n       ')); }
+}
+async function open(browser, opts = {}) {
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 820, height: 1100 }, colorScheme: opts.dark ? 'dark' : 'light', deviceScaleFactor: opts.dsf || 1, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+  ctx.setDefaultTimeout(6000);
+  const { page, errors } = await pageIn(ctx, opts);
+  return { ctx, page, errors };
+}
+async function pageIn(ctx, opts = {}) {
+  const page = await ctx.newPage();
+  await page.addInitScript({ content: CLOCK });
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text()); });
+  await page.route(/fonts\.googleapis\.com/, r => r.fulfill({ contentType: 'text/css', body: "@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;src:url(https://fonts.gstatic.com/a.woff2) format('woff2');}" }));
+  await page.route(/fonts\.gstatic\.com/, r => r.fulfill({ contentType: 'font/woff2', body: FONT }));
+  if (opts.mock !== false) {
+    await page.addInitScript({ content: 'window.__SEED=' + JSON.stringify(opts.seed === undefined ? SEED : opts.seed) + ';window.__OPT=' + JSON.stringify(opts.opt || {}) + ';' });
+    await page.addInitScript({ content: MOCK });
+  }
+  await page.goto('file://' + PAGE + (opts.hash || ''));
+  return { page, errors };
+}
+const docOf = (page, p) => page.evaluate(p => { const v = window.__MOCK.docs.get(p); return v ? JSON.parse(JSON.stringify(v)) : null; }, p);
+const keys = (page, pre) => page.evaluate(pre => [...window.__MOCK.docs.keys()].filter(k => k.startsWith(pre)).sort(), pre);
+const writes = (page, p) => page.evaluate(p => window.__MOCK.log.filter(l => l[1] === p && l[0] !== 'OVERLAP').length, p);
+const settle = page => page.waitForTimeout(190);
+const noOverflow = async page => { const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]); assert.ok(w[0] <= w[1] + 1, 'défilement horizontal : ' + w[0] + ' > ' + w[1]); };
+const txt = (page, sel) => page.locator(sel).first().innerText();
+const hash = page => page.evaluate(() => location.hash);
+const aller = async (page, h, sel) => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForSelector(sel); };
+const shot = (page, n, full) => page.screenshot({ path: path.join(SHOTS, n + '.png'), fullPage: full !== false });
+const pick = (o, ks) => { const r = {}; ks.forEach(k => { r[k] = o ? o[k] : undefined; }); return r; };
+const LONGWAIT = { timeout: 12000 };
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+
+  console.log('Démonstration hors plateforme, sur téléphone');
+  {
+    const { ctx, page, errors } = await open(browser, { mock: false, viewport: { width: 390, height: 780 }, dsf: 2 });
+    await step('connexion : on choisit son nom, rien d\'autre à l\'écran', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      assert.strictEqual(await txt(page, 'h1'), 'Qui êtes-vous ?');
+      assert.strictEqual(await page.locator('.big .pick').count(), 3);
+      assert.match(await txt(page, '#qui-mpaul'), /Paul T\.\s*exemple\s*Moniteur E3/);
+      assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+      assert.strictEqual(await page.locator('#btn-moniteur').isHidden(), true);
+      assert.match(await txt(page, '#banner'), /Démonstration\. Rien n'est enregistré hors de la page publiée\./);
+      await noOverflow(page);
+      await shot(page, 'phone-1-connexion', false);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#row-ex1');
+    });
+    await step('la liste : une carte par élève, trois onglets en bas', async () => {
+      assert.strictEqual(await txt(page, 'h1'), 'Élèves');
+      assert.match(await txt(page, '.sub'), /Touchez un élève pour noter sa séance\./);
+      assert.strictEqual(await page.locator('.card.el').count(), 4);
+      assert.match(await txt(page, '#row-ex1'), /Camille R\.\s*exemple\s*8\/10\s*compétences acquises\s*Dernière séance le 27\/11 avec Paul T\./);
+      assert.match(await txt(page, '#row-ex2'), /10\/10[\s\S]*Tout est acquis\. Dernière séance le 27\/11 avec Paul T\./);
+      assert.match(await txt(page, '#row-ex3'), /4\/10[\s\S]*Dernière séance le 27\/11 avec Claire D\./);
+      assert.strictEqual(await page.locator('#tabs').isVisible(), true);
+      assert.strictEqual(await page.getAttribute('#tab-eleves', 'aria-current'), 'page');
+      assert.strictEqual(await page.getAttribute('#tab-club', 'aria-current'), null);
+      assert.strictEqual((await txt(page, '#add-eleve')).trim(), 'Ajouter un élève');
+      assert.match(await txt(page, '#note-ex'), /Les élèves marqués «\u00A0exemple\u00A0» servent à essayer\. Ils se suppriment dans l'onglet Club\./);
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+      await noOverflow(page);
+      await shot(page, 'phone-2-eleves', false);
+    });
+    await step('étape 1 : ce qu\'a laissé le moniteur d\'avant, puis la séance à noter', async () => {
+      await page.click('#row-ex1');
+      await page.waitForSelector('#continuer');
+      assert.strictEqual(await hash(page), '#e-ex1');
+      assert.match(await txt(page, 'h1'), /Camille R\./);
+      assert.match(await txt(page, '.lead'), /^8 compétences acquises sur 10$/);
+      assert.strictEqual(await page.getAttribute('#step-1', 'aria-current'), 'step');
+      assert.strictEqual(await page.getAttribute('#step-2', 'aria-current'), null);
+      assert.match(await txt(page, '.mot'), /La dernière fois\s*Vendredi 27\/11 avec Paul T\.\s*Bonne aisance en grand bain\. Reprendre la remontée contrôlée avant de valider\.\s*Sécurité à travailler\./);
+      assert.match(await txt(page, '.reste'), /Reste à valider\s*Sécurité\s*, à travailler\s*Retour en surface\s*, à travailler/);
+      assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre\s*Changer la date/);
+      assert.match(await txt(page, '.lbl'), /Qu'avez-vous fait pendant cette séance \?/);
+      assert.strictEqual(await page.inputValue('#note-seance'), '');
+      assert.match(await txt(page, '.dictee'), /Pour dicter, touchez le micro de votre clavier\./);
+      assert.strictEqual(await page.locator('#seance-date').count(), 0, 'la date reste cachée tant qu\'on ne la demande pas');
+      assert.strictEqual(await page.locator('#reprendre').count(), 0);
+      assert.strictEqual(await page.locator('#tabs').isHidden(), true, 'pas de barre du bas pendant la saisie');
+      await noOverflow(page);
+      await shot(page, 'phone-3-seance');
+    });
+    await step('« Continuer » garde le mot et ouvre les compétences', async () => {
+      await page.fill('#note-seance', 'Palmage et remontée contrôlée à deux.');
+      await page.click('#continuer');
+      await page.waitForSelector('.seg');
+      assert.strictEqual(await hash(page), '#c-ex1');
+      assert.match(await txt(page, '#toast'), /Noté \(démonstration, rien n'est enregistré\)/);
+      assert.strictEqual(await page.getAttribute('#step-2', 'aria-current'), 'step');
+      assert.strictEqual(await txt(page, 'main h2'), 'Où en est Camille ?');
+      assert.match(await txt(page, 'main h2 + .sub'), /Séance du vendredi 27 novembre\. Touchez seulement ce que vous avez travaillé\./);
+      assert.strictEqual(await page.locator('.comp').count(), 10);
+      assert.strictEqual(await page.locator('.seg button').count(), 30);
+      assert.strictEqual(await page.locator('.seg button[aria-pressed="true"]').count(), 10, 'une seule réponse allumée par ligne');
+      assert.strictEqual(await page.locator('.desc').count(), 0);
+      assert.strictEqual(await page.evaluate(() => window.scrollY), 0);
+      await noOverflow(page);
+      await shot(page, 'phone-4-competences');
+    });
+    await step('un appui suffit : la compétence passe à Acquise et le compteur suit', async () => {
+      assert.strictEqual(await page.getAttribute('#lv-ex1-c10-1', 'aria-pressed'), 'true');
+      await page.click('#lv-ex1-c10-2'); await settle(page);
+      assert.strictEqual(await page.getAttribute('#lv-ex1-c10-2', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.getAttribute('#lv-ex1-c10-1', 'aria-pressed'), 'false');
+      assert.match(await txt(page, '.lead'), /^9 compétences acquises sur 10$/);
+      assert.match(await page.getAttribute('#comp-c10', 'class'), /\bs2\b/);
+      assert.match(await txt(page, '#comp-c10 .trace'), /Acquise le 27\/11 avec Seb/);
+    });
+    await step('« Terminé » ramène à la liste et le dit', async () => {
+      await page.click('#termine');
+      await page.waitForSelector('#row-ex1');
+      assert.strictEqual(await hash(page), '#eleves');
+      assert.match(await txt(page, '#toast'), /Séance de Camille enregistrée/);
+      assert.match(await txt(page, '#row-ex1'), /9\/10[\s\S]*Vous avez noté la séance du 27\/11\.$/);
+      assert.match(await page.getAttribute('#row-ex1 .info', 'class'), /\bmoi\b/);
+      assert.match(await txt(page, '#row-ex3'), /Dernière séance le 27\/11 avec Claire D\.$/);
+      assert.strictEqual(await page.locator('#tabs').isVisible(), true);
+    });
+    await step('en rouvrant l\'élève, son mot est là et la séance d\'avant reste celle de Paul', async () => {
+      await page.click('#row-ex1');
+      await page.waitForSelector('#continuer');
+      assert.strictEqual(await page.inputValue('#note-seance'), 'Palmage et remontée contrôlée à deux.');
+      assert.match(await txt(page, '.mot'), /Vendredi 27\/11 avec Paul T\./);
+      assert.match(await txt(page, '.reste'), /Reste à valider\s*Retour en surface\s*, à travailler$/);
+    });
+    await step('la fiche : la grille du club, puis les séances passées', async () => {
+      await page.click('#go-fiche');
+      await page.waitForSelector('.grille');
+      assert.strictEqual(await hash(page), '#d-ex1');
+      assert.match(await txt(page, 'h1'), /^Fiche de Camille R\./);
+      assert.match(await txt(page, '.lead'), /^N1 2026-2027, en formation depuis le 25\/09\/2026$/);
+      assert.strictEqual(await page.locator('.grille li').count(), 10);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.grille b')].map(b => b.textContent)), GRILLE_FICHE);
+      assert.match(await txt(page, '.grille li:nth-child(1)'), /Acquise le 02\/10\/2026 avec Paul T\. \(E3\)/);
+      assert.match(await txt(page, '.grille li:nth-child(8)'), /Appliquer les conduites de sécurité\s*Acquise le 27\/11\/2026 avec Seb \(E1\)/);
+      assert.match(await txt(page, '.grille li:nth-child(10)'), /Retourner en surface\s*À travailler, vue le 20\/11\/2026 avec Paul T\. \(E3\)/);
+      assert.match(await txt(page, 'main'), /Tout doit être acquis avant le 02\/01\/2028, c'est la règle fédérale des 15 mois\./);
+      const j1 = await txt(page, '.journal > li:nth-child(1)');
+      assert.match(j1, /^Vendredi 27\/11\/2026, Paul T\. et Seb/);
+      assert.match(j1, /Bonne aisance en grand bain\. Reprendre la remontée contrôlée avant de valider\. Paul T\./);
+      assert.match(j1, /Palmage et remontée contrôlée à deux\. Seb/);
+      assert.match(j1, /Sécurité à travailler, Sécurité acquise\./);
+      assert.match(await txt(page, '.journal > li:nth-child(2)'), /^Vendredi 20\/11\/2026, Paul T\.\s*Remontée un peu rapide sur les deux derniers mètres\.\s*Retour en surface à travailler\./);
+      assert.strictEqual(await page.locator('#exp-fiche').count(), 0, 'pas de téléchargement hors plateforme');
+      await noOverflow(page);
+      await shot(page, 'phone-5-fiche');
+      await page.click('a.back');
+      await page.waitForSelector('#continuer');
+      assert.strictEqual(await hash(page), '#e-ex1');
+    });
+    await step('moniteurs : la liste et l\'ajout', async () => {
+      await page.click('a.back');
+      await page.waitForSelector('#row-ex1');
+      await page.click('#tab-moniteurs');
+      await page.waitForSelector('.team');
+      assert.strictEqual(await hash(page), '#moniteurs');
+      assert.strictEqual(await page.getAttribute('#tab-moniteurs', 'aria-current'), 'page');
+      assert.strictEqual(await page.locator('.team li').count(), 3);
+      assert.match(await txt(page, '#mon-mseb'), /Seb\s*Moniteur E1, c'est vous\s*Modifier/);
+      await noOverflow(page);
+      await shot(page, 'phone-6-moniteurs', false);
+      await page.click('#add-mon');
+      await page.waitForSelector('#m-nom');
+      await shot(page, 'phone-6b-ajout-moniteur', false);
+      await page.fill('#m-nom', 'Léa V.');
+      await page.selectOption('#m-niveau', 'E2');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      assert.strictEqual(await page.locator('.team li').count(), 4);
+      assert.match(await txt(page, '.team'), /Léa V\.\s*Moniteur E2/);
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb', 'ajouter quelqu\'un ne change pas qui tient l\'appareil');
+    });
+    await step('club : les réglages, puis l\'aide sur les compétences', async () => {
+      await page.click('#tab-club');
+      await page.waitForSelector('#club-save');
+      assert.strictEqual(await page.getAttribute('#tab-club', 'aria-current'), 'page');
+      assert.strictEqual(await page.inputValue('#c-nom'), 'LPC');
+      assert.strictEqual(await page.inputValue('#c-jour'), '5');
+      await noOverflow(page);
+      await shot(page, 'phone-7-club');
+      await page.click('#go-ref');
+      await page.waitForSelector('ol.ref');
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('ol.ref h3')].map(h => h.textContent)), GRILLE_FICHE);
+      const t = await txt(page, '#main');
+      assert.match(t, /Savoir mettre son matériel, vérifier son fonctionnement et signaler une anomalie\./);
+      assert.match(t, /Les dix lignes et leur ordre sont ceux de la fiche de suivi que la FFESSM propose à la fin du MFT Niveau 1, version de décembre 2025\./);
+      assert.strictEqual(await page.getAttribute('#tab-club', 'aria-current'), 'page');
+      await noOverflow(page);
+      await page.click('a.back');
+      await page.waitForSelector('#club-save');
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Base partagée (fausse plateforme), sur tablette');
+  {
+    const { ctx, page, errors } = await open(browser, {});
+    let zid = '';
+    await step('connexion puis liste, sans bandeau', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      assert.strictEqual(await page.locator('.big .pick').count(), 3);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#row-ex3');
+      assert.strictEqual((await txt(page, '#banner')).trim(), '');
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+      assert.strictEqual(await page.locator('.card.el').count(), 4);
+    });
+    await step('étape 1 pour Inès : le mot de Claire, et pas de liste « reste à valider » quand il reste beaucoup', async () => {
+      await page.click('#row-ex3');
+      await page.waitForSelector('#continuer');
+      assert.match(await txt(page, '.mot'), /La dernière fois\s*Vendredi 27\/11 avec Claire D\.\s*Absente le 20\. Refaire le vidage de masque en petit bain avant le grand bain\.\s*Se ventiler à travailler, S'équilibrer à travailler\./);
+      assert.strictEqual(await page.locator('.reste').count(), 0);
+      assert.strictEqual(await page.locator('.box').count(), 0);
+    });
+    await step('le mot part avec « Continuer », en une seule écriture', async () => {
+      await page.fill('#note-seance', '  Vidage de masque en petit bain.  ');
+      await page.click('#continuer');
+      await page.waitForSelector('.seg'); await settle(page);
+      const e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(pick(e.j[S8 + '_note_mseb'], ['k', 'ref', 'n', 'd', 'm', 'uid', 'txt']), { k: 'note', ref: '', n: 0, d: SEANCE, m: 'mseb', uid: 'u_test', txt: 'Vidage de masque en petit bain.' });
+      assert.match(await txt(page, '#toast'), /Enregistré/);
+      assert.strictEqual(await writes(page, 'eleves/ex3'), 1);
+      assert.strictEqual(await hash(page), '#c-ex3');
+    });
+    await step('la grille est celle de la fiche du président, dans son ordre et avec ses mots', async () => {
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.comp h3')].map(h => h.textContent)), GRILLE);
+      assert.strictEqual(await page.evaluate(() => [...document.querySelectorAll('.comp .num')].map(n => n.textContent).join(' ')), '1 2 3 4 5 6 7 8 9 10');
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#comp-c5 .seg button')].map(b => b.textContent)), ['Pas vue', 'À travailler', 'Acquise']);
+      assert.match(await txt(page, '#comp-c1 .trace'), /Acquise le 16\/10 avec Paul T\./);
+      assert.match(await txt(page, '#comp-c5 .trace'), /Vue le 27\/11 avec Claire D\./);
+      assert.strictEqual(await page.locator('#comp-c8 .trace').count(), 0);
+      await noOverflow(page);
+    });
+    await step('Acquise : l\'état, la date, le moniteur et l\'historique', async () => {
+      await page.click('#lv-ex3-c5-2'); await settle(page);
+      const e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c5, { n: 2, d: SEANCE, m: 'mseb' });
+      assert.deepStrictEqual(pick(e.j[S8 + '_c5_mseb'], ['k', 'ref', 'n', 'd', 'm']), { k: 'comp', ref: 'c5', n: 2, d: SEANCE, m: 'mseb' });
+      assert.strictEqual(e.j[S8 + '_c5_mclaire'].n, 1, 'la note de Claire reste dans l\'historique');
+      assert.strictEqual(await page.getAttribute('#lv-ex3-c5-2', 'aria-pressed'), 'true');
+      assert.match(await txt(page, '#toast'), /Enregistré/);
+      assert.match(await txt(page, '.lead'), /^5 compétences acquises sur 10$/);
+      assert.strictEqual(await writes(page, 'eleves/ex3'), 2);
+    });
+    await step('une compétence déjà acquise garde sa date et son moniteur', async () => {
+      await page.click('#lv-ex3-c1-2'); await settle(page);
+      assert.match(await txt(page, '#toast'), /Déjà acquise depuis le 16\/10\./);
+      const e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c1, { n: 2, d: '2026-10-16', m: 'mpaul' });
+      assert.strictEqual(e.j[S8 + '_c1_mseb'], undefined);
+      assert.strictEqual(await writes(page, 'eleves/ex3'), 2);
+    });
+    await step('À travailler, revue ce soir : la trace passe au moniteur du soir', async () => {
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex3')).comp.c6, { n: 1, d: SEANCE, m: 'mclaire' });
+      await page.click('#lv-ex3-c6-1'); await settle(page);
+      const e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c6, { n: 1, d: SEANCE, m: 'mseb' });
+      assert.match(await txt(page, '#comp-c6 .trace'), /Vue le 27\/11 avec Seb/);
+      await page.click('#lv-ex3-c6-1'); await settle(page);
+      assert.strictEqual(await writes(page, 'eleves/ex3'), 3, 'retoucher le même bouton n\'écrit rien de plus');
+    });
+    await step('Pas vue efface l\'état, l\'historique en garde la trace', async () => {
+      await page.click('#lv-ex3-c6-0'); await settle(page);
+      let e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c6, { n: 0, d: '', m: '' });
+      assert.strictEqual(e.j[S8 + '_c6_mseb'].n, 0);
+      assert.strictEqual(await page.getAttribute('#lv-ex3-c6-0', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.locator('#comp-c6 .trace').count(), 0);
+      await page.click('#lv-ex3-c6-1'); await settle(page);
+      e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c6, { n: 1, d: SEANCE, m: 'mseb' });
+    });
+    await step('« Afficher ce qu\'il faut observer » déplie les précisions du président', async () => {
+      assert.strictEqual(await page.locator('.desc').count(), 0);
+      await page.click('#aide-btn');
+      assert.strictEqual(await page.locator('.desc').count(), 10);
+      assert.match(await txt(page, '#comp-c5 .desc'), /Respirer normalement au détendeur, maîtriser les exercices de ventilation et ne jamais bloquer sa respiration à la remontée\./);
+      assert.strictEqual((await txt(page, '#aide-btn')).trim(), "Masquer ce qu'il faut observer");
+      await noOverflow(page);
+      await page.click('#aide-btn');
+      assert.strictEqual(await page.locator('.desc').count(), 0);
+    });
+    await step('séance antidatée : l\'historique se complète, l\'état actuel ne recule pas', async () => {
+      await page.click('#step-1');
+      await page.waitForSelector('#date-btn');
+      await page.click('#date-btn');
+      await page.fill('#seance-date', '2026-10-02');
+      await page.waitForSelector('#seance-date', { state: 'detached' });
+      assert.match(await txt(page, '.seance'), /Séance du vendredi 2 octobre/);
+      assert.match(await txt(page, '.last'), /Aucune séance notée avant celle-ci\./);
+      assert.strictEqual(await page.inputValue('#note-seance'), '');
+      await page.click('#step-2');
+      await page.waitForSelector('.seg');
+      await page.click('#lv-ex3-c5-1'); await settle(page);
+      assert.match(await txt(page, '#toast'), /Une note plus récente existe, du 27\/11\. L'historique est complété, l'état actuel ne change pas\./);
+      const e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c5, { n: 2, d: SEANCE, m: 'mseb' });
+      assert.strictEqual(e.j['20261002_c5_mseb'].n, 1);
+      await page.click('#step-1');
+      await page.waitForSelector('#date-btn');
+      await page.click('#date-btn');
+      await page.fill('#seance-date', SEANCE);
+      await page.waitForSelector('#seance-date', { state: 'detached' });
+      assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre/);
+      assert.strictEqual(await page.inputValue('#note-seance'), 'Vidage de masque en petit bain.');
+    });
+    await step('« Terminé » : retour à la liste, avec l\'élision du prénom', async () => {
+      await page.click('#step-2');
+      await page.waitForSelector('#termine');
+      await page.click('#termine');
+      await page.waitForSelector('#row-ex3');
+      assert.match(await txt(page, '#toast'), /Séance d'Inès enregistrée/);
+      assert.match(await txt(page, '#row-ex3'), /5\/10[\s\S]*Vous avez noté la séance du 27\/11\.$/);
+      assert.match(await txt(page, '#row-ex1'), /Dernière séance le 27\/11 avec Paul T\.$/);
+    });
+    await step('quitter l\'étape 1 sans « Continuer » met quand même le mot à l\'abri', async () => {
+      await page.click('#row-ex4');
+      await page.waitForSelector('#continuer');
+      assert.match(await txt(page, '.box.warn'), /Il reste 36 jours pour tout acquérir, c'est la règle fédérale des 15 mois\./);
+      await page.fill('#note-seance', 'Travail du poumon-ballast.');
+      await page.click('a.back');
+      await page.waitForSelector('#row-ex4'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex4')).j[S8 + '_note_mseb'].txt, 'Travail du poumon-ballast.');
+      assert.strictEqual(await writes(page, 'eleves/ex4'), 1);
+    });
+    await step('l\'appli passe à l\'arrière-plan : le mot est sauvé sans toucher à ce qui s\'écrit', async () => {
+      await page.click('#row-ex4');
+      await page.waitForSelector('#continuer');
+      await page.fill('#note-seance', 'Travail du poumon-ballast. Stabilisation à revoir ');
+      await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex4')).j[S8 + '_note_mseb'].txt, 'Travail du poumon-ballast. Stabilisation à revoir');
+      assert.strictEqual(await page.inputValue('#note-seance'), 'Travail du poumon-ballast. Stabilisation à revoir ', 'le texte en cours ne bouge pas');
+      assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), 'note-seance');
+      await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+      await page.click('a.back');
+      await page.waitForSelector('#row-ex4'); await settle(page);
+      assert.strictEqual(await writes(page, 'eleves/ex4'), 2);
+    });
+    await step('« Reprendre mon mot » propose celui déjà écrit ce soir pour un autre élève', async () => {
+      await page.click('#row-ex2');
+      await page.waitForSelector('#continuer');
+      assert.match(await txt(page, '.box.ok'), /Les 10 compétences sont acquises\. Le président peut valider le Niveau 1\./);
+      assert.strictEqual(await page.locator('.reste').count(), 0);
+      assert.strictEqual((await txt(page, '#reprendre')).trim(), 'Reprendre mon mot écrit pour Hugo');
+      await page.click('#reprendre');
+      assert.strictEqual(await page.inputValue('#note-seance'), 'Travail du poumon-ballast. Stabilisation à revoir');
+      assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), 'note-seance');
+      assert.strictEqual(await page.locator('#reprendre').count(), 0);
+      await page.click('#continuer');
+      await page.waitForSelector('.seg'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex2')).j[S8 + '_note_mseb'].txt, 'Travail du poumon-ballast. Stabilisation à revoir');
+      assert.strictEqual(await page.locator('.seg .g2[aria-pressed="true"]').count(), 10);
+      await page.click('#termine');
+      await page.waitForSelector('#row-ex2');
+    });
+    await step('ajouter un élève : un prénom, et on reste sur la liste', async () => {
+      await page.click('#add-eleve');
+      await page.waitForSelector('#e-nom');
+      await page.click('#modal button[type=submit]');
+      assert.match(await txt(page, '#toast'), /Écrivez le prénom de l'élève\./);
+      await page.fill('#e-nom', 'Zoé P.');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      const ids = (await keys(page, 'eleves/e')).filter(k => !k.startsWith('eleves/ex'));
+      assert.strictEqual(ids.length, 1);
+      zid = ids[0].split('/')[1];
+      const e = await docOf(page, ids[0]);
+      assert.deepStrictEqual(pick(e, ['nom', 'groupe', 'debut', 'archive', 'comp', 'j']), { nom: 'Zoé P.', groupe: 'N1 2026-2027', debut: SEANCE, archive: false, comp: {}, j: {} });
+      assert.match(await txt(page, '#toast'), /Élève ajouté/);
+      assert.strictEqual(await page.locator('#modal .sheet').count(), 0);
+      assert.strictEqual(await page.locator('.card.el').count(), 5);
+      assert.match(await txt(page, '#row-' + zid), /Zoé P\.\s*0\/10\s*compétences acquises\s*Pas encore de séance notée/);
+    });
+    await step('nouvel élève : rien avant, et la première séance se note comme les autres', async () => {
+      await page.click('#row-' + zid);
+      await page.waitForSelector('#continuer');
+      assert.match(await txt(page, '.lead'), /^0 compétence acquise sur 10$/);
+      assert.match(await txt(page, '.last'), /Aucune séance notée avant celle-ci\./);
+      assert.strictEqual(await page.locator('.mot').count(), 0);
+      assert.strictEqual(await page.locator('.reste').count(), 0);
+      await page.click('#continuer');
+      await page.waitForSelector('.seg');
+      assert.strictEqual(await writes(page, 'eleves/' + zid), 1, 'sans mot, « Continuer » n\'écrit rien');
+      await page.click('#lv-' + zid + '-c1-1'); await settle(page);
+      assert.deepStrictEqual((await docOf(page, 'eleves/' + zid)).comp.c1, { n: 1, d: SEANCE, m: 'mseb' });
+      await page.click('#step-1');
+      await page.waitForSelector('#continuer');
+    });
+    await step('moniteur référent, comme sur la fiche du président', async () => {
+      await page.click('#edit-eleve');
+      await page.waitForSelector('#e-ref');
+      assert.strictEqual(await page.locator('#e-groupe').count(), 0);
+      await page.selectOption('#e-ref', 'mclaire');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/' + zid)).ref, 'mclaire');
+      await page.click('#go-fiche');
+      await page.waitForSelector('.grille');
+      assert.match(await txt(page, 'h1'), /^Fiche de Zoé P\./);
+      assert.match(await txt(page, '.lead'), /^N1 2026-2027, en formation depuis le 27\/11\/2026, moniteur référent Claire D\.$/);
+      assert.match(await txt(page, '.journal > li:nth-child(1)'), /^Vendredi 27\/11\/2026, Seb\s*S'équiper à travailler\.$/);
+    });
+    await step('la fiche se télécharge au format de celle du président', async () => {
+      await aller(page, '#d-ex1', '.grille li:nth-child(10)');
+      assert.match(await txt(page, 'h1'), /^Fiche de Camille R\./);
+      await page.click('#exp-fiche'); await settle(page);
+      const saved = await page.evaluate(() => window.__MOCK.saved);
+      assert.strictEqual(saved.length, 1);
+      assert.strictEqual(saved[0].filename, 'fiche-n1-camille-r.html');
+      const d = saved[0].data;
+      assert.ok(d.startsWith('<!DOCTYPE html>'));
+      ['Club LPC • Formation plongeur Niveau 1', "FICHE DE SUIVI ET D'ÉVALUATION N1", 'Candidat', 'Moniteur référent', 'Compétence à valider', '<th>Acquise</th><th>À travailler</th>', 'Évoluer dans l\'eau – s\'immerger'.replace(/'/g, '&#39;'), 'Suivi par séance', 'Mots des moniteurs', 'Validé le', 'Nom et signature du moniteur', 'Vérification du président', 'tout doit être acquis avant le 02/01/2028']
+        .forEach(s => assert.ok(d.includes(s), 'la fiche devrait contenir : ' + s));
+      assert.ok(!/Théorie|Pièces|Avis du moniteur/.test(d));
+      assert.strictEqual((d.match(/<span class="cb">X<\/span>/g) || []).length, 10, 'huit acquises et deux à travailler, une croix par ligne');
+      fs.writeFileSync(path.join(SHOTS, 'fiche-export.html'), d);
+      assert.match(await txt(page, '#toast'), /Fichier prêt/);
+    });
+    await step('archiver puis remettre en formation', async () => {
+      await aller(page, '#e-' + zid, '#edit-eleve');
+      await page.click('#edit-eleve');
+      await page.click('[data-action="archiver-eleve"]');
+      await page.waitForSelector('#row-ex1'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/' + zid)).archive, true);
+      assert.strictEqual(await page.locator('.card.el').count(), 4);
+      assert.match(await txt(page, '#toast'), /Élève archivé/);
+      await page.click('#tab-club');
+      await page.waitForSelector('#tog-arch2');
+      assert.strictEqual((await txt(page, '#tog-arch2')).trim(), 'Élèves archivés (1)');
+      await page.click('#tog-arch2');
+      await page.waitForSelector('#row-' + zid);
+      assert.strictEqual(await txt(page, 'h1'), 'Élèves archivés');
+      assert.strictEqual(await page.locator('#add-eleve').count(), 0);
+      await page.click('#row-' + zid);
+      await page.waitForSelector('#edit-eleve');
+      assert.match(await txt(page, '.lead'), /dossier archivé$/);
+      assert.strictEqual(await page.locator('#continuer').count(), 0);
+      assert.strictEqual(await page.locator('#note-seance').count(), 0);
+      await page.click('#step-2');
+      await page.waitForSelector('.seg');
+      assert.strictEqual(await page.locator('.seg button[disabled]').count(), 30);
+      assert.strictEqual(await page.locator('#termine').count(), 0);
+      await page.click('#edit-eleve');
+      assert.strictEqual((await txt(page, '[data-action="archiver-eleve"]')).trim(), 'Remettre en formation');
+      await page.click('[data-action="archiver-eleve"]');
+      await page.waitForSelector('#row-' + zid); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/' + zid)).archive, false);
+      assert.strictEqual(await txt(page, 'h1'), 'Élèves');
+      assert.strictEqual(await page.locator('.card.el').count(), 5);
+    });
+    await step('supprimer un élève demande confirmation', async () => {
+      await page.click('#row-' + zid);
+      await page.waitForSelector('#continuer');
+      await page.fill('#note-seance', 'Ce mot ne doit pas recréer la fiche.');
+      await page.click('#edit-eleve');
+      await page.click('[data-action="supprimer-eleve"]');
+      assert.match(await txt(page, '#modal .sheet'), /Supprimer cet élève \?[\s\S]*sans retour possible/);
+      assert.ok(await docOf(page, 'eleves/' + zid));
+      await page.click('[data-action="confirmer-suppression"]');
+      await page.waitForSelector('#row-ex1'); await settle(page);
+      assert.strictEqual(await docOf(page, 'eleves/' + zid), null);
+      assert.strictEqual(await page.locator('.card.el').count(), 4);
+      assert.match(await txt(page, '#toast'), /Élève supprimé/);
+      await page.waitForTimeout(700);
+      assert.strictEqual(await docOf(page, 'eleves/' + zid), null, 'aucune écriture tardive ne recrée la fiche');
+    });
+    let lea = '', alain = '';
+    await step('moniteurs : ajouter, modifier, retirer', async () => {
+      await page.click('#tab-moniteurs');
+      await page.waitForSelector('.team');
+      await page.click('#add-mon');
+      await page.click('#modal button[type=submit]');
+      assert.match(await txt(page, '#toast'), /Écrivez le prénom\./);
+      await page.fill('#m-nom', 'Léa V.');
+      assert.strictEqual(await page.inputValue('#m-niveau'), 'E1');
+      await page.selectOption('#m-niveau', 'E2');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      lea = (await keys(page, 'moniteurs/m')).map(k => k.split('/')[1]).filter(k => !['mseb', 'mclaire', 'mpaul'].includes(k))[0];
+      assert.deepStrictEqual(pick(await docOf(page, 'moniteurs/' + lea), ['nom', 'niveau', 'actif', 'president']), { nom: 'Léa V.', niveau: 'E2', actif: true, president: false });
+      assert.strictEqual(await page.locator('.team li').count(), 4);
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+      await page.click('#mon-' + lea + ' button');
+      assert.strictEqual(await page.inputValue('#m-nom'), 'Léa V.');
+      await page.selectOption('#m-niveau', 'E3');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      assert.strictEqual((await docOf(page, 'moniteurs/' + lea)).niveau, 'E3');
+      assert.match(await txt(page, '#mon-' + lea), /Léa V\.\s*Moniteur E3/);
+      await page.click('#mon-' + lea + ' button');
+      await page.click('[data-action="retirer-moniteur"]'); await settle(page);
+      assert.strictEqual((await docOf(page, 'moniteurs/' + lea)).actif, false);
+      assert.strictEqual(await page.locator('.team li').count(), 3);
+    });
+    await step('quelqu\'un qui n\'est pas moniteur laisse un mot mais ne note pas les compétences', async () => {
+      await page.click('#add-mon');
+      await page.fill('#m-nom', 'Alain P.');
+      await page.selectOption('#m-niveau', '');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      alain = (await keys(page, 'moniteurs/m')).map(k => k.split('/')[1]).filter(k => !['mseb', 'mclaire', 'mpaul', lea].includes(k))[0];
+      assert.match(await txt(page, '#mon-' + alain), /Alain P\.\s*Pas moniteur/);
+      await page.click('#btn-moniteur');
+      assert.match(await txt(page, '#modal .sheet'), /Qui êtes-vous \?/);
+      assert.strictEqual(await page.locator('#modal .pick').count(), 4);
+      await page.click('#pk-' + alain);
+      assert.strictEqual(await txt(page, '#who-label'), 'Alain P.');
+      await aller(page, '#e-ex1', '#continuer');
+      assert.strictEqual(await page.inputValue('#note-seance'), '');
+      await page.fill('#note-seance', 'Vu avec Camille pour sa licence.');
+      await page.click('#continuer');
+      await page.waitForSelector('.seg'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex1')).j[S8 + '_note_' + alain].txt, 'Vu avec Camille pour sa licence.');
+      await page.click('#lv-ex1-c9-2'); await settle(page);
+      assert.match(await txt(page, '#toast'), /Seul un moniteur, E1 ou plus, peut noter une compétence\./);
+      assert.strictEqual((await docOf(page, 'eleves/ex1')).comp.c9.n, 1);
+      await page.click('#btn-moniteur');
+      await page.click('#pk-mseb');
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+    });
+    await step('club : le jour des séances cale la date proposée', async () => {
+      await aller(page, '#club', '#club-save');
+      await page.selectOption('#c-jour', '6');
+      await page.click('#club-save'); await settle(page);
+      assert.deepStrictEqual(await docOf(page, 'club/config'), { nom: 'LPC', groupe: 'N1 2026-2027', jour: 6 });
+      assert.match(await txt(page, '#toast'), /Club mis à jour/);
+      await aller(page, '#e-ex1', '#continuer');
+      assert.match(await txt(page, '.seance'), /Séance du samedi 28 novembre/);
+      assert.match(await txt(page, '.mot'), /Vendredi 27\/11 avec Paul T\. et Alain P\./);
+      await aller(page, '#club', '#club-save');
+      await page.selectOption('#c-jour', '5');
+      await page.click('#club-save'); await settle(page);
+      await aller(page, '#e-ex1', '#continuer');
+      assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre/);
+    });
+    await step('exports : le suivi en CSV et la sauvegarde complète', async () => {
+      await aller(page, '#club', '#exp-csv');
+      await page.click('#exp-csv'); await settle(page);
+      await page.click('#exp-json'); await settle(page);
+      const saved = await page.evaluate(() => window.__MOCK.saved);
+      const csv = saved[saved.length - 2], js = saved[saved.length - 1];
+      assert.strictEqual(csv.filename, 'suivi-n1-' + TODAY + '.csv');
+      assert.strictEqual(csv.data.charCodeAt(0), 0xFEFF);
+      const lines = csv.data.slice(1).split('\r\n');
+      assert.strictEqual(lines.length, 5);
+      lines.forEach(l => assert.strictEqual(l.split(';').length, 17, l));
+      assert.match(lines[0], /^Élève;Groupe;Entrée en formation;Moniteur référent;1\. S'équiper et se déséquiper;.*;7\. Communiquer;8\. Appliquer les conduites de sécurité;9\. Respecter le milieu;10\. Retourner en surface;Compétences acquises;État;Échéance des 15 mois$/);
+      assert.match(lines[1], /^Camille R\.;N1 2026-2027;25\/09\/2026;;Acquise 02\/10\/2026;.*;À travailler 20\/11\/2026;8\/10;En formation;02\/01\/2028$/);
+      assert.match(lines[4], /^Noa B\..*;10\/10;Tout est acquis;/);
+      assert.strictEqual(js.filename, 'sauvegarde-suivi-n1-' + TODAY + '.json');
+      const o = JSON.parse(js.data);
+      assert.strictEqual(o.eleves.length, 4);
+      assert.strictEqual(o.moniteurs.length, 5);
+      assert.strictEqual(o.club.nom, 'LPC');
+    });
+    await step('une autre tablette note en même temps : l\'écran suit', async () => {
+      await aller(page, '#c-ex1', '.seg');
+      assert.strictEqual(await page.getAttribute('#lv-ex1-c9-1', 'aria-pressed'), 'true');
+      await page.evaluate(d => window.__MOCK.remote('eleves/ex1', { comp: { c9: { n: 2, d: d, m: 'mclaire' } } }), SEANCE);
+      await settle(page);
+      assert.strictEqual(await page.getAttribute('#lv-ex1-c9-2', 'aria-pressed'), 'true');
+      assert.match(await txt(page, '#comp-c9 .trace'), /Acquise le 27\/11 avec Claire D\./);
+      assert.match(await txt(page, '.lead'), /^9 compétences acquises sur 10$/);
+    });
+    await step('supprimer les exemples laisse les vrais élèves et les vrais moniteurs', async () => {
+      await aller(page, '#eleves', '#add-eleve');
+      await page.click('#add-eleve');
+      await page.fill('#e-nom', 'Tom A.');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      await page.click('#tab-club');
+      await page.waitForSelector('#del-ex');
+      await page.click('#del-ex');
+      assert.match(await txt(page, '#modal .sheet'), /Supprimer les exemples \?/);
+      await page.click('[data-action="confirmer-exemples"]');
+      await page.waitForTimeout(500);
+      const es = await keys(page, 'eleves/');
+      assert.strictEqual(es.length, 1);
+      assert.strictEqual((await docOf(page, es[0])).nom, 'Tom A.');
+      assert.deepStrictEqual((await keys(page, 'moniteurs/')).sort(), ['moniteurs/' + alain, 'moniteurs/' + lea, 'moniteurs/mseb'].sort());
+      assert.strictEqual(await page.locator('#del-ex').count(), 0);
+      await page.click('#tab-eleves');
+      await page.waitForSelector('.card.el');
+      assert.strictEqual(await page.locator('.card.el').count(), 1);
+      assert.strictEqual(await page.locator('.chip-ex').count(), 0);
+      assert.strictEqual(await page.locator('#note-ex').count(), 0);
+    });
+    await step('en rouvrant l\'appli sur le même appareil, tout est encore là', async () => {
+      const again = await pageIn(ctx, {});
+      await again.page.waitForSelector('.card.el', LONGWAIT);
+      assert.strictEqual(await txt(again.page, '#who-label'), 'Seb', 'l\'appareil se souvient du moniteur');
+      assert.strictEqual(await again.page.locator('.card.el').count(), 1);
+      assert.match(await txt(again.page, '.card.el'), /Tom A\./);
+      assert.deepStrictEqual(again.errors, []);
+      await again.page.close();
+    });
+    await step('jamais deux écritures en même temps sur une même fiche', async () => {
+      assert.deepStrictEqual(await page.evaluate(() => window.__MOCK.log.filter(l => l[0] === 'OVERLAP')), []);
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Base vide');
+  {
+    const { ctx, page, errors } = await open(browser, { seed: {}, viewport: { width: 390, height: 780 } });
+    await step('premier lancement : on s\'ajoute, puis on ajoute le premier élève', async () => {
+      await page.waitForSelector('#add-mon', LONGWAIT);
+      assert.strictEqual(await txt(page, 'h1'), 'Qui êtes-vous ?');
+      assert.match(await txt(page, '.sub'), /Aucun moniteur n'est encore enregistré\. Commencez par vous ajouter\./);
+      assert.strictEqual((await txt(page, '#add-mon')).trim(), "M'ajouter à la liste");
+      assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+      await page.click('#add-mon');
+      await page.fill('#m-nom', 'Seb');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+      assert.strictEqual(await txt(page, 'h1'), 'Élèves');
+      assert.match(await txt(page, '.empty'), /Aucun élève pour l'instant\. Ajoutez le premier\./);
+      assert.strictEqual(await page.locator('#tabs').isVisible(), true);
+      await noOverflow(page);
+      await shot(page, 'phone-8-vide', false);
+      await page.click('#add-eleve');
+      await page.fill('#e-nom', 'Tom A.');
+      await page.click('#modal button[type=submit]'); await settle(page);
+      assert.strictEqual(await page.locator('.card.el').count(), 1);
+      await page.click('.card.el');
+      await page.waitForSelector('#continuer');
+      await page.fill('#note-seance', 'Baptême réussi.');
+      await page.click('#continuer');
+      await page.waitForSelector('.seg');
+      await page.click('.comp:nth-child(1) .g2'); await settle(page);
+      const es = await keys(page, 'eleves/');
+      const e = await docOf(page, es[0]);
+      assert.strictEqual(e.comp.c1.n, 2);
+      assert.strictEqual(e.debut, TODAY, 'sans jour de séance réglé, la date proposée est celle du jour');
+      assert.strictEqual(Object.values(e.j).filter(x => x.k === 'note')[0].txt, 'Baptême réussi.');
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Un seul moniteur');
+  {
+    const seed = { 'moniteurs/mseb': SEED['moniteurs/mseb'], 'eleves/ex1': SEED['eleves/ex1'], 'club/config': SEED['club/config'] };
+    const { ctx, page, errors } = await open(browser, { seed });
+    await step('pas de question inutile : la liste s\'ouvre tout de suite', async () => {
+      await page.waitForSelector('#row-ex1', LONGWAIT);
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+      assert.strictEqual(await page.locator('#qui-mseb').count(), 0);
+      assert.match(await txt(page, '#row-ex1'), /avec Encadrant retiré/, 'les séances d\'un moniteur disparu restent lisibles');
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Lecture seule');
+  {
+    const { ctx, page, errors } = await open(browser, { opt: { canWrite: false } });
+    await step('on consulte tout, on ne modifie rien', async () => {
+      await page.waitForSelector('#row-ex1', LONGWAIT);
+      assert.match(await txt(page, '#banner'), /Lecture seule\. Vous pouvez consulter les élèves, pas modifier\./);
+      assert.strictEqual(await page.locator('#qui-mseb').count(), 0);
+      assert.strictEqual(await page.locator('#btn-moniteur').isHidden(), true);
+      assert.strictEqual(await page.locator('#add-eleve').count(), 0);
+      assert.match(await txt(page, '.sub'), /Touchez un élève pour voir où il en est\./);
+      await page.click('#row-ex1');
+      await page.waitForSelector('.mot');
+      assert.strictEqual(await page.locator('#continuer').count(), 0);
+      assert.strictEqual(await page.locator('#note-seance').count(), 0);
+      assert.strictEqual(await page.locator('#edit-eleve').count(), 0);
+      assert.match(await txt(page, '.mot'), /Vendredi 27\/11 avec Paul T\./);
+      await page.click('#step-2');
+      await page.waitForSelector('.seg');
+      assert.strictEqual(await page.locator('.seg button[disabled]').count(), 30);
+      assert.strictEqual(await page.locator('#termine').count(), 0);
+      await page.click('#go-fiche');
+      await page.waitForSelector('.grille');
+      assert.strictEqual(await page.locator('#exp-fiche').count(), 1);
+      await aller(page, '#moniteurs', '.team');
+      assert.strictEqual(await page.locator('.team button').count(), 0);
+      assert.strictEqual(await page.locator('#add-mon').count(), 0);
+      await page.click('#tab-club');
+      await page.waitForSelector('#go-ref');
+      assert.strictEqual(await page.locator('#club-save').count(), 0);
+      assert.strictEqual(await page.locator('#del-ex').count(), 0);
+      assert.deepStrictEqual(await page.evaluate(() => window.__MOCK.log), []);
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Écriture refusée ou coupée');
+  {
+    const { ctx, page, errors } = await open(browser, {});
+    await step('une coupure passagère : la page réessaie toute seule', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await aller(page, '#c-ex1', '.seg');
+      await page.evaluate(() => { window.__MOCK.failOnce = 'unavailable'; });
+      await page.click('#lv-ex1-c9-2');
+      await page.waitForTimeout(1700);
+      assert.strictEqual((await docOf(page, 'eleves/ex1')).comp.c9.n, 2);
+      assert.match(await txt(page, '.lead'), /^9 compétences acquises sur 10$/);
+    });
+    await step('un refus de la plateforme : message clair, et l\'écran revient à ce qui est vraiment enregistré', async () => {
+      await page.evaluate(() => { window.__MOCK.failAll = 'invalid_argument'; });
+      await page.click('#lv-ex1-c10-2');
+      await page.waitForTimeout(400);
+      assert.match(await txt(page, '#toast'), /Enregistrement refusé\. Vous consultez cette page en lecture seule\./);
+      assert.match(await txt(page, '#banner'), /Lecture seule/);
+      assert.strictEqual(await page.getAttribute('#lv-ex1-c10-1', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.locator('.seg button[disabled]').count(), 30);
+      assert.strictEqual((await docOf(page, 'eleves/ex1')).comp.c10.n, 1);
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Plateforme sans base (déconnecté)');
+  {
+    const { ctx, page, errors } = await open(browser, { opt: { noDb: true } });
+    await step('démonstration annoncée, avec la marche à suivre', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      assert.match(await txt(page, '#banner'), /Démonstration\. Pour enregistrer, ouvrez cette page en étant connecté à Claude\./);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#row-ex1');
+      assert.strictEqual(await page.locator('.card.el').count(), 4);
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Plateforme qui arrive en retard');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 820, height: 1100 }, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+    const page = await ctx.newPage();
+    await page.addInitScript({ content: CLOCK });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route(/fonts\./, r => r.abort());
+    await page.addInitScript({ content: 'window.__SEED=' + JSON.stringify({ 'eleves/z1': SEED['eleves/ex2'], 'moniteurs/mseb': SEED['moniteurs/mseb'] }) + ';window.__OPT={};window.__LATE=function(){' + MOCK + '};setTimeout(window.__LATE,5500);' });
+    await page.goto('file://' + PAGE);
+    await step('démonstration, puis bascule sur la vraie base', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      assert.match(await txt(page, '#banner'), /Démonstration/);
+      await page.waitForSelector('#row-z1', LONGWAIT);
+      assert.strictEqual(await page.locator('.card.el').count(), 1);
+      assert.strictEqual((await txt(page, '#banner')).trim(), '');
+      assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+    });
+    await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('Captures complémentaires');
+  {
+    const { ctx, page } = await open(browser, { viewport: { width: 820, height: 1100 } });
+    await step('tablette : liste, séance, compétences', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#row-ex1');
+      await shot(page, 'tab-1-eleves', false);
+      await page.click('#row-ex1');
+      await page.waitForSelector('#continuer');
+      await noOverflow(page);
+      await shot(page, 'tab-2-seance');
+      await page.click('#step-2');
+      await page.waitForSelector('.seg');
+      await noOverflow(page);
+      await shot(page, 'tab-3-competences');
+      const box = await page.locator('#comp-c1 .seg').boundingBox(), ttl = await page.locator('#comp-c1 h3').boundingBox();
+      assert.ok(box.x > ttl.x + ttl.width - 1, 'sur tablette, les trois réponses sont à droite du titre');
+    });
+    await ctx.close();
+    const d = await open(browser, { viewport: { width: 390, height: 780 }, dark: true, dsf: 2 });
+    await step('téléphone en thème sombre', async () => {
+      await d.page.waitForSelector('#qui-mseb', LONGWAIT);
+      await d.page.click('#qui-mseb');
+      await d.page.waitForSelector('#row-ex3');
+      await shot(d.page, 'sombre-1-eleves', false);
+      await d.page.click('#row-ex3');
+      await d.page.waitForSelector('#continuer');
+      await shot(d.page, 'sombre-2-seance');
+      await d.page.click('#step-2');
+      await d.page.waitForSelector('.seg');
+      await noOverflow(d.page);
+      await shot(d.page, 'sombre-3-competences');
+    });
+    await d.ctx.close();
+  }
+
+  await browser.close();
+  console.log('\n' + (failures ? failures + ' échec(s), ' + passed + ' réussite(s)' : 'Tout passe, ' + passed + ' contrôles'));
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error('ARRÊT', e); process.exit(2); });

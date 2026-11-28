@@ -1,0 +1,15 @@
+{
+  "name": "Suivi Niveau 1 LPC",
+  "short_name": "Suivi N1",
+  "description": "Suivi des élèves plongeurs Niveau 1 du club, séance après séance.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDF2F4",
+  "theme_color": "#0F2A36",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,215 @@
+/* La même page sert deux fois : publiée dans Claude (l'artefact) et posée sur le site public du club.
+   Le script d'assemblage met ici true pour le site. */
+const SITE=/*@SITE*/false;
+
+/* ===== Référentiel : la grille de la fiche de suivi et d'évaluation du club =====
+   s = nom court, t = intitulé courant, g = intitulé exact de la grille quand il diffère, d = ce qu'il faut observer.
+   Les identifiants ne changent jamais, les données déjà saisies en dépendent. */
+const COMPS=[
+  {id:"c1",s:"S'équiper",t:"S'équiper et se déséquiper",d:"Savoir mettre son matériel, vérifier son fonctionnement et signaler une anomalie."},
+  {id:"c2",s:"Mise à l'eau",t:"Se mettre à l'eau et en sortir",d:"Réaliser une entrée et une sortie adaptées aux conditions et aux consignes."},
+  {id:"c3",s:"S'immerger",t:"S'immerger",g:"Évoluer dans l'eau – s'immerger",d:"Descendre correctement, sans précipitation, en maîtrisant sa ventilation et son équilibrage."},
+  {id:"c4",s:"Se propulser",t:"Se propulser",g:"Évoluer dans l'eau – se propulser",d:"Maîtriser son palmage et se déplacer sans effort excessif."},
+  {id:"c5",s:"Se ventiler",t:"Se ventiler",g:"Évoluer dans l'eau – se ventiler",d:"Respirer normalement au détendeur, maîtriser les exercices de ventilation et ne jamais bloquer sa respiration à la remontée."},
+  {id:"c6",s:"S'équilibrer",t:"S'équilibrer",g:"Évoluer dans l'eau – s'équilibrer",d:"Maîtriser sa flottabilité à l'aide du gilet et de la ventilation pour rester stable sans effort."},
+  {id:"c8",s:"Communiquer",t:"Communiquer",d:"Connaître et utiliser les signes conventionnels, comprendre les consignes du guide de palanquée."},
+  {id:"c10",s:"Sécurité",t:"Appliquer les conduites de sécurité",d:"Surveiller son autonomie en air, rester auprès de la palanquée et savoir réagir face à une difficulté."},
+  {id:"c7",s:"Milieu",t:"Respecter le milieu",g:"Respecter le milieu et l'environnement",d:"Maîtriser son palmage et sa flottabilité pour éviter les contacts avec le fond et la faune."},
+  {id:"c9",s:"Retour en surface",t:"Retourner en surface",d:"Savoir effectuer une remontée contrôlée, notamment en cas de perte de palanquée, et assurer sa sécurité en surface."}
+];
+const NIV=["Pas vue","À travailler","Acquise"];
+const ETATS={formation:"En formation",pret:"Tout est acquis"};
+const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
+const LS_KEY="suivi-n1-moniteur";
+const NC=COMPS.length;
+const compById=id=>COMPS.find(c=>c.id===id)||null;
+
+/* ===== Outils ===== */
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const toISO=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayISO=()=>toISO(new Date());
+const now=()=>new Date().toISOString();
+function parseISO(s){const p=String(s).slice(0,10).split("-").map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1);}
+function fmt(s){if(!s)return"";const p=String(s).slice(0,10).split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function fmtC(s){if(!s)return"";const p=String(s).slice(0,10).split("-");return p[2]+"/"+p[1];}
+function addMonths(s,n){const d=parseISO(s),day=d.getDate();const r=new Date(d.getFullYear(),d.getMonth()+n,1);const last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(day,last));return toISO(r);}
+function daysBetween(a,b){const A=parseISO(a),B=parseISO(b);return Math.round((Date.UTC(B.getFullYear(),B.getMonth(),B.getDate())-Date.UTC(A.getFullYear(),A.getMonth(),A.getDate()))/86400000);}
+const validISO=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""));
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const isObj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+function merge(t,p){Object.keys(p).forEach(k=>{const v=p[k];if(isObj(v)&&isObj(t[k]))merge(t[k],v);else t[k]=clone(v);});return t;}
+function lsGet(){try{return localStorage.getItem(LS_KEY)||null;}catch(e){return null;}}
+function lsSet(v){try{if(v)localStorage.setItem(LS_KEY,v);else localStorage.removeItem(LS_KEY);}catch(e){}}
+const plur=(n,s,p)=>n+" "+(n>1?p:s);
+const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const jourDe=s=>JOURS[parseISO(s).getDay()];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const uniq=a=>Array.from(new Set(a));
+
+/*EX-BEGIN*/
+function jkey(d,ref,mid){return String(d).replace(/-/g,"")+"_"+ref+"_"+mid;}
+function exemples(){
+  const P="mpaul",C="mclaire";
+  function mk(nom,groupe,debut,plan){
+    const e={nom:nom,groupe:groupe,debut:debut,exemple:true,archive:false,comp:{},j:{},cree:debut+"T18:00:00.000Z",maj:debut+"T18:00:00.000Z"};
+    plan.forEach(function(p){
+      const d=p[0],ref=p[1],n=p[2],txt=p[3]||"",m=p[4]||P,k=ref==="note"?"note":"comp";
+      const x={k:k,n:n,d:d,m:m};
+      if(k==="comp")x.ref=ref;
+      if(txt)x.txt=txt;
+      e.j[jkey(d,ref,m)]=x;
+      if(k==="comp")e.comp[ref]={n:n,d:d,m:m};
+      e.maj=d+"T21:30:00.000Z";
+    });
+    return e;
+  }
+  const G="N1 2026-2027";
+  const eleves=[
+    ["ex1",mk("Camille R.",G,"2026-09-25",[
+      ["2026-09-25","c1",1],["2026-09-25","c2",1],["2026-09-25","note",0,"Première séance. À l'aise dans l'eau, gréage du bloc à revoir."],
+      ["2026-10-02","c1",2],["2026-10-02","c2",2],["2026-10-02","c3",1],
+      ["2026-10-09","c3",2,"",C],["2026-10-09","c4",2,"",C],["2026-10-09","c5",1,"",C],["2026-10-09","note",0,"Vidage de masque à reprendre, souffle encore par la bouche.",C],
+      ["2026-10-16","c5",2],["2026-10-16","c8",2],
+      ["2026-11-06","c6",1],["2026-11-06","c7",2],
+      ["2026-11-13","c6",2,"",C],["2026-11-13","note",0,"Stabilisation au gilet tenue trois minutes en grand bain.",C],
+      ["2026-11-20","c9",1],["2026-11-20","note",0,"Remontée un peu rapide sur les deux derniers mètres."],
+      ["2026-11-27","c10",1],["2026-11-27","note",0,"Bonne aisance en grand bain. Reprendre la remontée contrôlée avant de valider."]
+    ])],
+    ["ex2",mk("Noa B.",G,"2026-09-25",[
+      ["2026-09-25","c1",2],["2026-09-25","c2",1],
+      ["2026-10-02","c2",2],["2026-10-02","c3",2],
+      ["2026-10-09","c4",2,"",C],["2026-10-09","c5",1,"",C],
+      ["2026-10-16","c5",2],["2026-10-16","c8",2],
+      ["2026-11-06","c6",2],["2026-11-06","c7",2],
+      ["2026-11-13","c9",1,"",C],
+      ["2026-11-20","c9",2],["2026-11-20","c10",2],
+      ["2026-11-27","note",0,"Très à l'aise, prêt pour la sortie en milieu naturel."]
+    ])],
+    ["ex3",mk("Inès M.",G,"2026-10-09",[
+      ["2026-10-09","c1",1],["2026-10-09","c2",1],
+      ["2026-10-16","c1",2],["2026-10-16","c2",2],["2026-10-16","c3",1],
+      ["2026-11-06","c3",2,"",C],["2026-11-06","c4",1,"",C],
+      ["2026-11-13","c4",2],["2026-11-13","c5",1],["2026-11-13","note",0,"Appréhension au vidage de masque."],
+      ["2026-11-27","c5",1,"",C],["2026-11-27","c6",1,"",C],
+      ["2026-11-27","note",0,"Absente le 20. Refaire le vidage de masque en petit bain avant le grand bain.",C]
+    ])],
+    ["ex4",mk("Hugo T.","N1 2025-2026","2025-09-26",[
+      ["2025-10-03","c1",2],
+      ["2025-10-10","c2",2],["2025-10-10","c3",1],
+      ["2025-10-17","c3",2],["2025-10-17","c4",2],
+      ["2025-11-07","c5",1],["2025-11-07","note",0,"Bon début, puis longue absence."],
+      ["2026-10-09","c5",2,"",C],["2026-10-09","c8",2,"",C],
+      ["2026-11-13","c6",1],
+      ["2026-11-27","c6",2],["2026-11-27","c7",1],["2026-11-27","note",0,"A repris en octobre après une saison interrompue. Priorité au retour en surface et à la sécurité."]
+    ])]
+  ];
+  const moniteurs=[
+    ["mseb",{nom:"Seb",niveau:"E1",num:"",president:false,actif:true,cree:"2026-11-28T12:00:00.000Z"}],
+    ["mclaire",{nom:"Claire D.",niveau:"E2",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}],
+    ["mpaul",{nom:"Paul T.",niveau:"E3",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}]
+  ];
+  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jour:5}};
+}
+/*EX-END*/
+
+/* ===== État ===== */
+const S={
+  mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
+  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
+  canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
+  route:{name:"eleves"},after:null,dl:false,modal:false,
+  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false}
+};
+let db=null,downloads=null;
+
+const compOf=(e,c)=>(e.comp&&e.comp[c])||{n:0,d:"",m:""};
+const mon=id=>S.moniteurs.get(id)||null;
+const monNom=id=>{const m=mon(id);return m?m.nom:"Encadrant retiré";};
+const monLabel=id=>{const m=mon(id);return m?m.nom+(m.niveau?" ("+m.niveau+")":""):"Encadrant retiré";};
+const initiales=n=>String(n||"").trim().split(/\s+/).map(w=>w.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").charAt(0)).join("").slice(0,3).toUpperCase()||"?";
+const court=n=>{n=String(n||"").trim();return n.length<=10?n:n.split(/\s+/)[0].slice(0,10);};
+function actifM(){const m=S.actif&&mon(S.actif);return m&&m.actif!==false?m:null;}
+function defaultSeance(){
+  const j=S.club.jour;
+  if(typeof j!=="number"||j<0||j>6)return todayISO();
+  const d=new Date();d.setDate(d.getDate()-((d.getDay()-j+7)%7));return toISO(d);
+}
+function autoActif(){if(actifM())return;const ms=Array.from(S.moniteurs).filter(p=>p[1].actif!==false);if(ms.length===1)S.actif=ms[0][0];}
+function roleText(m){return [m.niveau?"Moniteur "+m.niveau:"Pas moniteur",m.president?"préside le club":""].filter(Boolean).join(", ");}
+const readOnly=()=>S.mode==="live"&&!S.canWrite;
+const byNom=(a,b)=>String(a[1].nom||"").localeCompare(String(b[1].nom||""),"fr",{sensitivity:"base"});
+
+/* Où en est un élève : seules les 10 compétences de la fiche comptent. */
+function stats(e){
+  let acq=0,enc=0,first="",last="";
+  COMPS.forEach(c=>{const s=compOf(e,c.id);if(s.n===2){acq++;if(s.d){if(!first||s.d<first)first=s.d;if(!last||s.d>last)last=s.d;}}else if(s.n===1)enc++;});
+  const limite=first?addMonths(first,15):"";
+  const complet=acq===NC;
+  const reste=limite?daysBetween(todayISO(),limite):null;
+  const horsDelai=!!(complet&&limite&&last>limite);
+  const alerte=horsDelai?"depasse":(!complet&&limite)?(reste<0?"depasse":reste<=60?"delai":""):"";
+  return {acq:acq,enc:enc,first:first,last:last,limite:limite,reste:reste,complet:complet,etat:complet?"pret":"formation",alerte:alerte,horsDelai:horsDelai};
+}
+function journal(e){
+  // Par jour, puis par heure d'écriture. Les entrées sans heure (les exemples) passent avant celles du même jour qui en ont une.
+  const t=x=>String(x.ts||"");
+  return Object.keys(e.j||{}).map(k=>Object.assign({key:k},e.j[k])).filter(x=>x&&x.d)
+    .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:t(a)<t(b)?-1:t(a)>t(b)?1:0);
+}
+/* Ce qui compte comme une séance : une compétence notée ou un mot laissé. */
+function seances(e){return journal(e).filter(x=>(x.k==="comp"||x.k==="note")&&(x.n>0||x.txt));}
+function jour(xs,d){const day=xs.filter(x=>x.d===d);return {d:d,xs:day,who:uniq(day.map(x=>x.m))};}
+function derniere(e){const xs=seances(e);return xs.length?jour(xs,xs[xs.length-1].d):null;}
+/* La séance d'avant : tout ce qui précède la séance en cours de saisie, ou ce qu'un autre moniteur a noté le même jour. */
+function precedente(e){const xs=seances(e).filter(x=>x.d<S.seance||(x.d===S.seance&&x.m!==S.actif));return xs.length?jour(xs,xs[xs.length-1].d):null;}
+function parJour(e){const xs=seances(e);return uniq(xs.map(x=>x.d)).sort().reverse().map(d=>jour(xs,d));}
+function myEntry(e,ref){return S.actif&&e.j?e.j[jkey(S.seance,ref,S.actif)]||null:null;}
+/* ===== Écritures ===== */
+function toast(msg,kind){
+  const box=$("#toast"),el=document.createElement("div");
+  el.className="toast"+(kind?" "+kind:"");el.textContent=msg;box.textContent="";box.appendChild(el);
+  setTimeout(()=>el.remove(),kind==="err"?6500:2600);
+}
+function fail(e){
+  const c=e&&e.code;
+  if(c==="invalid_argument"){S.canWrite=false;toast("Enregistrement refusé. Vous consultez cette page en lecture seule.","err");}
+  else if(c==="quota_exceeded")toast("La base est pleine. Archivez ou supprimez d'anciens dossiers.","err");
+  else if(c==="resource_exhausted")toast("Trop d'opérations d'un coup. Réessayez dans quelques secondes.","err");
+  else if(c==="revoked"){S.canWrite=false;toast("Votre accès à cette page a changé. Rechargez-la.","err");}
+  else toast("Enregistrement impossible pour l'instant. Vérifiez la connexion puis réessayez.","err");
+}
+const run=(ref,kind,data)=>kind==="set"?ref.set(data):kind==="update"?ref.update(data):ref.delete();
+const queues=new Map();
+function write(path,kind,data){
+  if(S.mode!=="live")return Promise.resolve(true);
+  S.inflight++;chrome();
+  const prev=queues.get(path)||Promise.resolve();
+  const job=prev.then(async()=>{
+    const ref=db.doc(path);
+    let err=null;
+    try{await run(ref,kind,data);}catch(e){err=e||{};}
+    if(err&&(err.code==="unavailable"||!err.code)){
+      await new Promise(r=>setTimeout(r,500+Math.random()*700));
+      try{await run(ref,kind,data);err=null;}catch(e2){err=e2||{};}
+    }
+    if(err){
+      const seg=path.split("/");let snap=null;
+      try{snap=await ref.get();}catch(x){}
+      if(snap&&(seg[0]==="eleves"||seg[0]==="moniteurs")){if(snap.exists)S[seg[0]].set(seg[1],snap.data());else S[seg[0]].delete(seg[1]);}
+      if(kind==="update"&&snap&&!snap.exists)toast("Ce dossier a été supprimé depuis un autre appareil.","err");
+      else fail(err);
+    }
+    S.inflight--;
+    if(err)render();else chrome();
+    return !err;
+  });
+  queues.set(path,job.catch(()=>{}));
+  return job;
+}
+function setDoc(coll,id,data){S[coll].set(id,clone(data));render();return write(coll+"/"+id,"set",data);}
+function patchDoc(coll,id,patch){const cur=S[coll].get(id);if(!cur)return Promise.resolve(false);S[coll].set(id,merge(clone(cur),patch));render();return write(coll+"/"+id,"update",patch);}
+function delDoc(coll,id){S[coll].delete(id);render();return write(coll+"/"+id,"delete");}
+
