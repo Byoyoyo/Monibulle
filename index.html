@@ -66,6 +66,10 @@ small{font-size:.86rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 .sub{color:var(--muted);margin-top:6px}
+/* Un titre d'écran et, à sa droite, le bouton qui va avec (ajouter, modifier). Il passe dessous si la place manque. */
+.tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.tete h1{min-width:0;overflow-wrap:anywhere}
+.tete .btn{flex:none}
 .empty{color:var(--muted);padding:22px 0}
 .mt8{margin-top:8px}.mt10{margin-top:10px}.mt16{margin-top:16px}
 .center{text-align:center}
@@ -644,7 +648,9 @@ function viewEleves(){
   if(S.ui.arch&&!arch.length)S.ui.arch=false;
   const q=S.ui.q.trim().toLowerCase(),base=S.ui.arch?arch:actifs,ro=readOnly();
   const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0).sort((a,b)=>byNom([0,a.e],[0,b.e]));
-  let h='<h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>';
+  // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
+  let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
+    +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
   else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
@@ -655,7 +661,6 @@ function viewEleves(){
       +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
       +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
   }).join("")+'</ul>';
-  if(!ro&&!S.ui.arch)h+='<button type="button" class="btn wide add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>';
   if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans l\'onglet Club.</p>';
   return h;
 }
@@ -663,13 +668,13 @@ function viewEleves(){
 /* Un élève : le même en-tête pour les deux étapes */
 function enteteEleve(id,e,st,step){
   const a="e-"+esc(id),b="c-"+esc(id);
-  return '<a class="back" href="#eleves" data-go="eleves">Élèves</a><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
+  return '<a class="back" href="#eleves" data-go="eleves">Élèves</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
+    +(readOnly()?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
     +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
     +'<nav class="steps" aria-label="Les deux étapes"><a class="step" id="step-1" href="#'+a+'" data-go="'+a+'"'+(step===1?' aria-current="step"':"")+'><i>1</i>Séance</a>'
     +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="step"':"")+'><i>2</i>Compétences</a></nav>';
 }
-const piedEleve=id=>'<p class="foot"><a class="link" id="go-fiche" href="#d-'+esc(id)+'" data-go="d-'+esc(id)+'">Voir la fiche et les séances passées</a>'
-  +(readOnly()?"":'<button type="button" class="link" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</p>';
+const piedEleve=id=>'<p class="foot"><a class="link" id="go-fiche" href="#d-'+esc(id)+'" data-go="d-'+esc(id)+'">Voir la fiche et les séances passées</a></p>';
 const boiteComplet=st=>st.complet?'<section class="box ok"><p>Les 10 compétences sont acquises. Le président peut valider le Niveau 1.</p></section>':"";
 
 /* Étape 1 : ce que le moniteur d'avant a laissé, puis le mot de la séance */
@@ -750,13 +755,12 @@ function viewFiche(id){
 /* Moniteurs */
 function viewMoniteurs(){
   const ro=readOnly(),ms=moniteursActifs();
-  let h='<h1>Moniteurs</h1><p class="sub">Les personnes qui notent les séances.</p>';
+  let h='<div class="tete"><h1>Moniteurs</h1>'+(ro?"":'<button type="button" class="btn small add" id="add-mon" data-action="ajouter-moniteur">Ajouter un moniteur</button>')+'</div><p class="sub">Les personnes qui notent les séances.</p>';
   h+=ms.length?'<ul class="team">'+ms.map(p=>{
       const id=p[0],m=p[1];
       return '<li id="mon-'+esc(id)+'"><span class="who-l"><span class="av">'+esc(initiales(m.nom))+'</span><span><b>'+esc(m.nom)+chipEx(m)+'</b><small>'+esc(roleText(m))+(S.actif===id?", c'est vous":"")+'</small></span></span>'
         +(ro?"":'<button type="button" class="btn small" data-action="modifier-moniteur" data-id="'+esc(id)+'">Modifier</button>')+'</li>';
     }).join("")+'</ul>':'<p class="empty">Aucun moniteur pour l\'instant.</p>';
-  if(!ro)h+='<button type="button" class="btn wide add" id="add-mon" data-action="ajouter-moniteur">Ajouter un moniteur</button>';
   return h;
 }
 

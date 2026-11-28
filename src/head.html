@@ -68,6 +68,10 @@ small{font-size:.86rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 .sub{color:var(--muted);margin-top:6px}
+/* Un titre d'écran et, à sa droite, le bouton qui va avec (ajouter, modifier). Il passe dessous si la place manque. */
+.tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.tete h1{min-width:0;overflow-wrap:anywhere}
+.tete .btn{flex:none}
 .empty{color:var(--muted);padding:22px 0}
 .mt8{margin-top:8px}.mt10{margin-top:10px}.mt16{margin-top:16px}
 .center{text-align:center}

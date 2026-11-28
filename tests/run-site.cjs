@@ -3,10 +3,9 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
-const { chromium, CHROME, CLOCK, police } = require('./outils.cjs');
+const { chromium, CHROME, CLOCK, police, serveur } = require('./outils.cjs');
 
 const RACINE = path.join(__dirname, '..');
-const PAGE = path.join(RACINE, 'index.html');
 const SHOTS = path.join(__dirname, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -22,6 +21,7 @@ const lire = async dl => fs.readFileSync(await dl.path(), 'utf8');
 const taillePNG = f => { const b = fs.readFileSync(path.join(RACINE, f)); assert.strictEqual(b.toString('ascii', 1, 4), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 
 (async () => {
+  const srv = await serveur(RACINE);
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   ctx.setDefaultTimeout(6000);
@@ -35,7 +35,7 @@ const taillePNG = f => { const b = fs.readFileSync(path.join(RACINE, f)); assert
   console.log('Site public, sur téléphone');
   await step('la démonstration démarre tout de suite, sans attendre de plateforme', async () => {
     const t0 = Date.now();
-    await page.goto('file://' + PAGE);
+    await page.goto(srv.url + '/');
     await page.waitForSelector('#qui-mseb', { timeout: 2500 });
     assert.ok(Date.now() - t0 < 2500, 'trop long : ' + (Date.now() - t0) + ' ms');
     assert.match(await txt(page, '#banner'), /^Démonstration\. Les élèves sont des exemples et rien n'est enregistré\.$/);
@@ -55,14 +55,20 @@ const taillePNG = f => { const b = fs.readFileSync(path.join(RACINE, f)); assert
     assert.deepStrictEqual(taillePNG('icon-512.png'), [512, 512]);
     assert.deepStrictEqual(taillePNG('apple-touch-icon.png'), [180, 180]);
     assert.ok(fs.existsSync(path.join(RACINE, '.nojekyll')));
+    // Les fichiers qu'un téléphone va chercher pour l'écran d'accueil répondent bien depuis la page.
+    assert.deepStrictEqual(await page.evaluate(() => Promise.all(['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].map(f => fetch(f).then(r => r.status)))), [200, 200, 200, 200]);
   });
   await step('une séance complète : nom, élève, mot, compétence, terminé', async () => {
     await page.click('#qui-mseb');
     await page.waitForSelector('#row-ex1');
     assert.strictEqual(await page.locator('.card.el').count(), 4);
+    const bAjout = await page.locator('#add-eleve').boundingBox(), bCarte = await page.locator('.card.el').first().boundingBox();
+    assert.ok(bAjout.y + bAjout.height <= bCarte.y && bAjout.y < 400, 'le bouton d\'ajout se voit en arrivant');
     await page.screenshot({ path: path.join(SHOTS, 'site-1-eleves.png') });
     await page.click('#row-ex1');
     await page.waitForSelector('#continuer');
+    assert.strictEqual((await txt(page, '#edit-eleve')).trim(), 'Modifier');
+    await page.screenshot({ path: path.join(SHOTS, 'site-1b-eleve.png') });
     assert.match(await txt(page, '.mot'), /Vendredi 27\/11 avec Paul T\./);
     await page.fill('#note-seance', 'Remontée contrôlée à deux, bien tenue.');
     await page.click('#continuer');
@@ -115,6 +121,7 @@ const taillePNG = f => { const b = fs.readFileSync(path.join(RACINE, f)); assert
   await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
 
   await browser.close();
+  await srv.fermer();
   console.log('\n' + (failures ? failures + ' échec(s), ' + passed + ' réussite(s)' : 'Tout passe, ' + passed + ' contrôles'));
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error('ARRÊT', e); process.exit(2); });

@@ -6,9 +6,11 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
-const { chromium, CHROME } = require('./outils.cjs');
+const { chromium, CHROME, serveur } = require('./outils.cjs');
 
-const PAGE = process.argv[2] || path.join(__dirname, '..', 'build', 'artefact.html');
+const RACINE = path.join(__dirname, '..');
+const PAGE = path.join(RACINE, 'build', 'artefact.html');
+let URL_PAGE = '';
 const SHOTS = path.join(__dirname, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const html = fs.readFileSync(PAGE, 'utf8');
@@ -53,7 +55,7 @@ async function pageIn(ctx, opts = {}) {
     await page.addInitScript({ content: 'window.__SEED=' + JSON.stringify(opts.seed === undefined ? SEED : opts.seed) + ';window.__OPT=' + JSON.stringify(opts.opt || {}) + ';' });
     await page.addInitScript({ content: MOCK });
   }
-  await page.goto('file://' + PAGE + (opts.hash || ''));
+  await page.goto(URL_PAGE + (opts.hash || ''));
   return { page, errors };
 }
 const docOf = (page, p) => page.evaluate(p => { const v = window.__MOCK.docs.get(p); return v ? JSON.parse(JSON.stringify(v)) : null; }, p);
@@ -69,6 +71,8 @@ const pick = (o, ks) => { const r = {}; ks.forEach(k => { r[k] = o ? o[k] : unde
 const LONGWAIT = { timeout: 12000 };
 
 (async () => {
+  const srv = await serveur(RACINE);
+  URL_PAGE = srv.url + '/build/artefact.html';
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
 
   console.log('Démonstration hors plateforme, sur téléphone');
@@ -98,6 +102,8 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.getAttribute('#tab-eleves', 'aria-current'), 'page');
       assert.strictEqual(await page.getAttribute('#tab-club', 'aria-current'), null);
       assert.strictEqual((await txt(page, '#add-eleve')).trim(), 'Ajouter un élève');
+      const bAjout = await page.locator('#add-eleve').boundingBox(), bCarte = await page.locator('.card.el').first().boundingBox();
+      assert.ok(bAjout.y + bAjout.height <= bCarte.y, 'le bouton d\'ajout est au-dessus de la liste, visible sans faire défiler');
       assert.match(await txt(page, '#note-ex'), /Les élèves marqués «\u00A0exemple\u00A0» servent à essayer\. Ils se suppriment dans l'onglet Club\./);
       assert.strictEqual(await txt(page, '#who-label'), 'Seb');
       await noOverflow(page);
@@ -120,6 +126,9 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.locator('#seance-date').count(), 0, 'la date reste cachée tant qu\'on ne la demande pas');
       assert.strictEqual(await page.locator('#reprendre').count(), 0);
       assert.strictEqual(await page.locator('#tabs').isHidden(), true, 'pas de barre du bas pendant la saisie');
+      assert.strictEqual((await txt(page, '#edit-eleve')).trim(), 'Modifier');
+      assert.ok((await page.locator('#edit-eleve').boundingBox()).y < 330, '« Modifier » est en haut, à côté du nom');
+      assert.strictEqual(await page.locator('.foot #edit-eleve').count(), 0);
       await noOverflow(page);
       await shot(page, 'phone-3-seance');
     });
@@ -200,6 +209,8 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.getAttribute('#tab-moniteurs', 'aria-current'), 'page');
       assert.strictEqual(await page.locator('.team li').count(), 3);
       assert.match(await txt(page, '#mon-mseb'), /Seb\s*Moniteur E1, c'est vous\s*Modifier/);
+      assert.strictEqual((await txt(page, '#add-mon')).trim(), 'Ajouter un moniteur');
+      assert.ok((await page.locator('#add-mon').boundingBox()).y < (await page.locator('.team').boundingBox()).y, 'le bouton d\'ajout est au-dessus de la liste');
       await noOverflow(page);
       await shot(page, 'phone-6-moniteurs', false);
       await page.click('#add-mon');
@@ -777,7 +788,7 @@ const LONGWAIT = { timeout: 12000 };
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/fonts\./, r => r.abort());
     await page.addInitScript({ content: 'window.__SEED=' + JSON.stringify({ 'eleves/z1': SEED['eleves/ex2'], 'moniteurs/mseb': SEED['moniteurs/mseb'] }) + ';window.__OPT={};window.__LATE=function(){' + MOCK + '};setTimeout(window.__LATE,5500);' });
-    await page.goto('file://' + PAGE);
+    await page.goto(URL_PAGE);
     await step('démonstration, puis bascule sur la vraie base', async () => {
       await page.waitForSelector('#qui-mseb', LONGWAIT);
       assert.match(await txt(page, '#banner'), /Démonstration/);
@@ -828,6 +839,7 @@ const LONGWAIT = { timeout: 12000 };
   }
 
   await browser.close();
+  await srv.fermer();
   console.log('\n' + (failures ? failures + ' échec(s), ' + passed + ' réussite(s)' : 'Tout passe, ' + passed + ' contrôles'));
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error('ARRÊT', e); process.exit(2); });
