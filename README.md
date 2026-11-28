@@ -9,7 +9,7 @@ puis dit où en est l'élève sur chaque compétence. Le moniteur suivant retrou
 
 ## Où la voir
 
-Le site est servi par GitHub Pages à l'adresse https://byoyoyo.github.io/suivi-n1/
+Le site est servi par GitHub Pages à l'adresse https://byoyoyo.github.io/Suivi-n1/
 
 Pour l'instant c'est une démonstration. Les élèves sont des exemples et rien n'est enregistré.
 L'étape suivante branche la base du club et un identifiant.
