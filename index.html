@@ -231,6 +231,10 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .field label{font-weight:650;font-size:.97rem}
 .field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);width:100%}
 .field .hint{margin-top:0}
+/* Connexion : la case pour relire le code, et le message quand il est faux */
+.check{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px;font-weight:550;cursor:pointer}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.err{color:var(--alerte);font-weight:650;margin-top:8px}
 .ref{list-style:none;margin:14px 0 0;padding:0;display:grid}
 .ref li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .rules{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
@@ -258,7 +262,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
   </div>
 </header>
 <div id="banner"></div>
-<main class="wrap" id="main"></main>
+<main class="wrap" id="main"><p class="empty">Chargement…</p></main>
 <nav class="tabs" id="tabs" aria-label="Menu" hidden>
   <div class="wrap">
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.2c2.7.4 4.6 2.8 4.6 5.8"/></svg>Élèves</a>
@@ -269,6 +273,9 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="vendor/firebase-13.4.0/firebase-app-compat.js"></script>
+<script src="vendor/firebase-13.4.0/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-13.4.0/firebase-firestore-compat.js"></script>
 <script>
 (function(){
 "use strict";
@@ -450,6 +457,9 @@ function toast(msg,kind){
 }
 function fail(e){
   const c=e&&e.code;
+  if(c==="permission-denied"){toast("Enregistrement refusé par la base. Ses règles d'accès ne laissent pas passer ce compte.","err");return;}
+  if(c==="unauthenticated"){toast("Connexion expirée. Rechargez la page, puis reconnectez-vous.","err");return;}
+  if(c==="resource-exhausted"){toast("La base a atteint sa limite gratuite du jour. Les saisies repartiront demain.","err");return;}
   if(c==="invalid_argument"){S.canWrite=false;toast("Enregistrement refusé. Vous consultez cette page en lecture seule.","err");}
   else if(c==="quota_exceeded")toast("La base est pleine. Archivez ou supprimez d'anciens dossiers.","err");
   else if(c==="resource_exhausted")toast("Trop d'opérations d'un coup. Réessayez dans quelques secondes.","err");
@@ -460,6 +470,7 @@ const run=(ref,kind,data)=>kind==="set"?ref.set(data):kind==="update"?ref.update
 const queues=new Map();
 function write(path,kind,data){
   if(S.mode!=="live")return Promise.resolve(true);
+  return ecrireBase(path,kind,data);
   S.inflight++;chrome();
   const prev=queues.get(path)||Promise.resolve();
   const job=prev.then(async()=>{
@@ -489,7 +500,7 @@ function patchDoc(coll,id,patch){const cur=S[coll].get(id);if(!cur)return Promis
 function delDoc(coll,id){S[coll].delete(id);render();return write(coll+"/"+id,"delete");}
 
 /* ===== Saisies ===== */
-function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode==="live"?"Enregistré":"Noté (démonstration, rien n'est enregistré)");return ok;});}
+function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode!=="live"?"Noté (démonstration, rien n'est enregistré)":ok==="tard"?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":"Enregistré");return ok;});}
 function withActor(fn,opts){
   if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}
   const m=actifM();
@@ -586,15 +597,25 @@ const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.
 function chrome(){
   $("#club-nom").textContent=S.club.nom||"Club";
   const m=actifM(),n=S.route.name;
-  $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m;
+  $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m
+    ||!!S.fatal
+    ;
   $("#who-av").textContent=m?initiales(m.nom):"?";
   $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
   $("#who-sub").textContent=m?"Changer":"Choisir";
-  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche";
+  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"
+    ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
+    ;
   [["tab-eleves",n==="eleves"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   let b="";
+  // Sur le site, une panne a son propre écran. Le bandeau sert à dire que le réseau manque et ce que deviennent les saisies.
+  if(S.fatal||S.mode!=="live")b="";
+  else if(S.sync.hors)b='<div class="banner"><div class="wrap" id="hors-ligne">'+(!S.sync.attente?"Pas de réseau. Ce qui s'affiche date de votre dernière connexion."
+    :S.sync.persist?"Pas de réseau. Vos saisies sont gardées sur cet appareil et partiront toutes seules au retour de la connexion."
+    :"Pas de réseau. Gardez cette page ouverte jusqu'au retour de la connexion, sinon vos dernières saisies seront perdues.")+'</div></div>';
+  else
   if(S.fatal)b='<div class="banner bad"><div class="wrap">Les données ne sont plus accessibles depuis cette page. Rechargez-la, ou vérifiez votre accès.</div></div>';
   else if(S.mode==="demo")b='<div class="banner"><div class="wrap">'+(SITE?"Démonstration. Les élèves sont des exemples et rien n'est enregistré.":S.hors?"Démonstration. Rien n'est enregistré hors de la page publiée.":"Démonstration. Pour enregistrer, ouvrez cette page en étant connecté à Claude.")+'</div></div>';
   else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
@@ -614,6 +635,9 @@ function render(){
   if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
 }
 function view(){
+  if(S.fatal)return viewPanne();
+  if(S.mode==="login")return viewConnexion();
+  if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
   if(porte())return quiEtesVous();
   const r=S.route;
@@ -782,7 +806,10 @@ function viewClub(){
     +'<h2>Données</h2><p class="sub">'+(SITE?"":"Seules les personnes invitées sur cette page voient les élèves. ")+'Un prénom et une initiale suffisent. Ne notez ni date de naissance ni information médicale.</p><div class="actions">'
     +(canExport()?'<button type="button" class="btn" id="exp-csv" data-action="export-csv">Exporter le suivi (CSV)</button><button type="button" class="btn" id="exp-json" data-action="export-json">Sauvegarde complète</button>':"")
     +(!ro&&ex?'<button type="button" class="btn danger" id="del-ex" data-action="supprimer-exemples">Supprimer les exemples</button>':"")+'</div>'
-    +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"");
+    +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"")
+    +'<h2>Connexion</h2><p class="sub">Cet appareil reste connecté au club. Déconnectez-le s\'il ne doit plus servir au suivi.</p>'
+    +'<div class="actions"><button type="button" class="btn" id="deco" data-action="deconnexion">Se déconnecter</button></div>'
+    ;
   return h;
 }
 function viewReferentiel(){
@@ -898,6 +925,176 @@ function ficheHTML(e){
   return h+'</body></html>';
 }
 
+/* ===== La base du club : Firebase (connexion par code, données dans Firestore) =====
+   Ces valeurs ne sont pas un secret. Firebase les prévoit publiques : ce qui protège les données,
+   c'est le code du club et les règles d'accès de la base (fichier firestore.rules). */
+const FB={apiKey:"AIzaSyDcg6lSwZHmk-SgX09mVN-PIwQfWDXxYUk",authDomain:"lpc-suivi-n1.firebaseapp.com",projectId:"lpc-suivi-n1",storageBucket:"lpc-suivi-n1.firebasestorage.app",messagingSenderId:"933811616574",appId:"1:933811616574:web:bbaaf57a6311e19893ca6f"};
+/* Le compte unique du club. Les moniteurs ne tapent que son mot de passe, le « code du club ».
+   Ce n'est pas une vraie boîte mail, seulement un identifiant. Vide, l'écran de connexion demanderait aussi l'adresse. */
+const IDENTIFIANT="moniteurs@lpc-suivi-n1.firebaseapp.com";
+const LS_VU="suivi-n1-vu";
+let auth=null,store=null,arrets=[],enCours=0,tSync=0;
+const metas={e:null,m:null,c:null};
+S.sync={hors:false,attente:false,persist:true};
+S.login={code:"",mail:"",voir:false,busy:false,err:""};
+
+/* Cet appareil a-t-il déjà reçu la liste du club au moins une fois ? */
+function dejaVu(oui){try{if(oui)localStorage.setItem(LS_VU,"1");return localStorage.getItem(LS_VU)==="1";}catch(e){return false;}}
+
+/* Où en est l'envoi. Un court délai évite d'annoncer une coupure à chaque appui : une écriture normale part en moins d'une seconde. */
+function majSync(){
+  const ms=[metas.e,metas.m,metas.c].filter(Boolean);
+  const cache=ms.some(x=>x.fromCache),att=enCours>0||ms.some(x=>x.hasPendingWrites);
+  const avant=S.sync.attente;S.sync.attente=att;
+  if(!cache&&!att){
+    clearTimeout(tSync);tSync=0;
+    if(S.sync.hors){S.sync.hors=false;render();}
+    return;
+  }
+  if(S.sync.hors){if(avant!==att)chrome();return;}
+  if(!tSync)tSync=setTimeout(()=>{tSync=0;S.sync.hors=true;render();},4000);
+}
+
+function ecouter(){
+  const opt={includeMetadataChanges:true};
+  const carte=snap=>{const m=new Map();snap.forEach(d=>{m.set(d.id,d.data());});return m;};
+  const panne=err=>{S.loaded={e:true,m:true};S.fatal=(err&&err.code)||"unavailable";render();};
+  arrets=[
+    store.collection("eleves").onSnapshot(opt,snap=>{S.eleves=carte(snap);S.loaded.e=true;metas.e=snap.metadata;majSync();render();},panne),
+    store.collection("moniteurs").onSnapshot(opt,snap=>{
+      S.moniteurs=carte(snap);
+      if(!snap.metadata.fromCache)dejaVu(true);
+      // Un appareil qui n'a encore jamais reçu la liste ne doit pas croire le club vide parce que le réseau manque.
+      S.loaded.m=!snap.metadata.fromCache||snap.size>0||dejaVu();
+      metas.m=snap.metadata;majSync();render();
+    },panne),
+    store.doc("club/config").onSnapshot(opt,snap=>{
+      if(snap.exists){const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();}
+      metas.c=snap.metadata;majSync();render();
+    },()=>{})
+  ];
+}
+
+/* Une mise à jour partielle. Donné tel quel, un objet remplacerait tout un tiroir (toutes les séances d'un élève) :
+   on donne donc à Firestore le chemin de chaque valeur. Et si le dossier a été supprimé ailleurs, l'écriture échoue au lieu de le recréer. */
+function chemins(obj,pre,out){
+  Object.keys(obj).forEach(k=>{
+    const v=obj[k],p=pre.concat(k);
+    if(isObj(v)){if(Object.keys(v).length)chemins(v,p,out);}
+    else if(v!==undefined)out.push(new firebase.firestore.FieldPath(...p),v);
+  });
+  return out;
+}
+/* Toutes les écritures passent ici. Firestore les garde sur l'appareil et les envoie dans l'ordre, même après une coupure :
+   on n'attend donc pas sa réponse pour rendre la main. Le résultat dit seulement quoi afficher :
+   true, la base a confirmé ; "tard", c'est gardé sur l'appareil en attendant le réseau ; false, c'est refusé. */
+function ecrireBase(path,kind,data){
+  const ref=store.doc(path);
+  let p;
+  try{
+    if(kind==="set")p=ref.set(data);
+    else if(kind==="update"){const a=chemins(data,[],[]);p=a.length?ref.update.apply(ref,a):Promise.resolve();}
+    else p=ref.delete();
+  }catch(e){p=Promise.reject(e);}
+  let etat="";
+  enCours++;majSync();
+  const fin=()=>{enCours--;majSync();};
+  p.then(()=>{etat="ok";fin();},e=>{etat="ko";fin();echecBase(path,kind,e);});
+  const delai=S.sync.hors||navigator.onLine===false?0:1500;
+  return Promise.race([
+    p.then(()=>true,()=>false),
+    new Promise(r=>setTimeout(()=>{if(!etat)etat="tard";r(etat==="tard"?"tard":etat==="ok");},delai))
+  ]);
+}
+function echecBase(path,kind,e){
+  const seg=path.split("/");
+  if(e&&e.code==="not-found"&&kind==="update")toast("Ce dossier a été supprimé depuis un autre appareil.","err");
+  else fail(e);
+  // L'écran avait pris de l'avance : on le remet d'accord avec la base.
+  store.doc(path).get().then(s=>{
+    if(seg[0]==="eleves"||seg[0]==="moniteurs"){if(s.exists)S[seg[0]].set(seg[1],s.data());else S[seg[0]].delete(seg[1]);}
+    render();
+  }).catch(()=>render());
+}
+
+/* Connexion */
+function ouvrir(u){
+  S.uid=u.uid;
+  if(S.mode==="live")return;
+  S.login={code:"",mail:"",voir:false,busy:false,err:""};
+  S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  ecouter();render();
+}
+function fermer(){
+  arrets.forEach(f=>{try{f();}catch(e){}});arrets=[];
+  metas.e=metas.m=metas.c=null;clearTimeout(tSync);tSync=0;
+  S.sync.hors=false;S.sync.attente=false;
+  if(S.modal){closeModal();S.after=null;}
+  S.mode="login";S.fatal="";S.uid="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  S.login.busy=false;
+  render();
+}
+function demarrerBase(){
+  if(!window.firebase||typeof firebase.auth!=="function"||typeof firebase.firestore!=="function"){S.fatal="charge";render();return;}
+  try{
+    firebase.initializeApp(FB);
+    auth=firebase.auth();store=firebase.firestore();
+    store.settings({ignoreUndefinedProperties:true});
+    // Les données restent sur l'appareil : l'appli garde ce qu'on saisit quand le réseau tombe, au bord du bassin par exemple.
+    store.enablePersistence({synchronizeTabs:true}).catch(()=>{S.sync.persist=false;});
+  }catch(e){S.fatal="init";render();return;}
+  auth.onAuthStateChanged(u=>{if(u)ouvrir(u);else fermer();},()=>{S.mode="login";render();});
+}
+function messageConnexion(e){
+  const c=String((e&&e.code)||"");
+  if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-login-credentials"||c==="auth/invalid-email")
+    return IDENTIFIANT?"Ce code n'est pas le bon. Vérifiez les majuscules.":"L'adresse ou le code n'est pas le bon.";
+  if(c==="auth/too-many-requests")return "Trop d'essais. Patientez quelques minutes avant de recommencer.";
+  if(c==="auth/network-request-failed")return "Pas de réseau. Réessayez quand la connexion revient.";
+  if(c==="auth/user-disabled")return "Le compte du club est désactivé. Prévenez le responsable de la formation.";
+  if(c==="auth/operation-not-allowed")return "La connexion par mot de passe n'est pas encore activée dans Firebase.";
+  return "Connexion impossible pour l'instant"+(c?" ("+c+")":"")+". Réessayez dans un instant.";
+}
+function connecter(f){
+  const L=S.login;if(L.busy||!auth)return;
+  const mail=IDENTIFIANT||String(f.elements.identifiant.value||"").trim(),code=f.elements.code.value;
+  L.code=code;L.mail=IDENTIFIANT?"":mail;
+  const viser=id=>{const i=document.getElementById(id);if(i){try{i.focus();}catch(e){}}};
+  if(!mail){L.err="Écrivez l'adresse du compte du club.";render();viser("k-mail");return;}
+  if(!code){L.err="Écrivez le code du club.";render();viser("k-code");return;}
+  L.busy=true;L.err="";render();
+  // En cas de succès, c'est onAuthStateChanged qui prend la suite.
+  auth.signInWithEmailAndPassword(mail,code).catch(e=>{L.busy=false;L.err=messageConnexion(e);render();viser("k-code");});
+}
+function viewConnexion(){
+  const L=S.login;
+  return '<form data-form="connexion" class="inline connexion" novalidate><h1>Connexion</h1>'
+    +'<p class="sub">Entrez le code du club. Cet appareil s\'en souviendra.</p>'
+    +(IDENTIFIANT
+      // Invisible, mais c'est ce qui permet au téléphone d'enregistrer le code et de le reproposer.
+      ?'<input class="sr" type="text" name="identifiant" autocomplete="username" value="'+esc(IDENTIFIANT)+'" readonly tabindex="-1" aria-hidden="true">'
+      :'<div class="field"><label for="k-mail">Adresse du compte du club</label><input id="k-mail" name="identifiant" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(L.mail)+'"></div>')
+    +'<div class="field"><label for="k-code">Code du club</label><input id="k-code" name="code" type="'+(L.voir?"text":"password")+'" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(L.code)+'"'+(L.err?' aria-invalid="true" aria-describedby="k-err"':"")+'></div>'
+    +(L.err?'<p class="err" id="k-err" role="alert">'+esc(L.err)+'</p>':"")
+    +'<label class="check" for="k-voir"><input type="checkbox" id="k-voir"'+(L.voir?" checked":"")+'>Afficher le code</label>'
+    +'<button type="submit" class="btn primary wide" id="k-go"'+(L.busy?" disabled":"")+'>'+(L.busy?"Connexion…":"Se connecter")+'</button>'
+    +'<p class="hint center mt16">Pas de code ? Demandez-le au responsable de la formation Niveau 1.</p></form>';
+}
+/* Quand la base ou l'appli elle-même ne répond pas : on dit quoi faire, sans laisser un écran vide. */
+function viewPanne(){
+  const c=S.fatal;
+  const t=c==="charge"||c==="init"?["L'appli n'a pas pu se charger","Vérifiez la connexion, puis réessayez."]
+    :c==="permission-denied"?["La base refuse l'accès","Les règles d'accès de la base ne laissent pas passer ce compte. Si le club vient d'être installé, elles ne sont peut-être pas encore en place."]
+    :["La base du club ne répond pas","Réessayez dans un instant."];
+  return '<h1>'+t[0]+'</h1><p class="sub">'+t[1]+'</p><div class="actions"><button type="button" class="btn primary" id="recharger" data-action="recharger">Réessayer</button>'
+    +(S.mode==="live"?'<button type="button" class="btn" id="deco-panne" data-action="deconnexion">Se déconnecter</button>':"")+'</div>'
+    +'<p class="hint mt16">Détail technique, '+esc(c)+'.</p>';
+}
+/* Se déconnecter efface aussi les données gardées sur l'appareil : il ne reste rien du club sur un téléphone prêté ou partagé. */
+function deconnecter(){
+  const fin=()=>{try{localStorage.removeItem(LS_VU);}catch(e){}lsSet(null);location.reload();};
+  auth.signOut().then(()=>store.terminate()).then(()=>store.clearPersistence()).then(fin,fin);
+}
 /* ===== Actions ===== */
 const A={
   "choisir-moniteur"(){S.after=null;openChooser();},
@@ -937,6 +1134,12 @@ const A={
   },
   "export-fiche"(){const e=S.eleves.get(S.route.id);if(e)sauver("fiche-n1-"+slug(e.nom)+".html",ficheHTML(e));},
   "fermer-modal"(){closeModal();S.after=null;}
+  ,"recharger"(){location.reload();}
+  ,"deconnexion"(){
+    if(S.sync.attente){toast("Des saisies ne sont pas encore parties. Attendez le retour du réseau avant de vous déconnecter.","err");return;}
+    openConfirm("Se déconnecter ?","Il faudra retaper le code du club pour utiliser l'appli sur cet appareil.","Se déconnecter","confirmer-deconnexion","");
+  }
+  ,"confirmer-deconnexion"(){closeModal();deconnecter();}
 };
 const F={
   eleve(f){
@@ -966,6 +1169,7 @@ const F={
     S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
     render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
   }
+  ,connexion(f){connecter(f);}
 };
 
 document.addEventListener("click",ev=>{
@@ -986,10 +1190,13 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.id==="k-code"){S.login.code=t.value;return;}
+  if(t.id==="k-mail"){S.login.mail=t.value;return;}
   if(t.dataset&&t.dataset.draft&&S.route.name==="eleve")S.ui.drafts[S.route.id+"|"+t.dataset.draft]=t.value;
 });
 document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
+  if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
   if(t.id==="seance-date"){S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;render();}
 });
 document.addEventListener("visibilitychange",()=>{
@@ -1038,8 +1245,8 @@ function connect(c){
 }
 async function init(){
   S.actif=lsGet();S.route=parse(location.hash);render();
-  // Sur le site public, pas de plateforme à attendre : la démonstration démarre tout de suite, tant que la base du club n'est pas branchée.
-  if(SITE){S.dl=true;startDemo(true);return;}
+  // Sur le site du club, pas de plateforme à attendre : on demande le code, puis on ouvre la base.
+  S.dl=true;demarrerBase();return;
   const c=await waitClaude(4000);
   if(c){connect(c);return;}
   startDemo(true);

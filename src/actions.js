@@ -37,6 +37,14 @@ const A={
   },
   "export-fiche"(){const e=S.eleves.get(S.route.id);if(e)sauver("fiche-n1-"+slug(e.nom)+".html",ficheHTML(e));},
   "fermer-modal"(){closeModal();S.after=null;}
+/*SITE*/
+  ,"recharger"(){location.reload();}
+  ,"deconnexion"(){
+    if(S.sync.attente){toast("Des saisies ne sont pas encore parties. Attendez le retour du réseau avant de vous déconnecter.","err");return;}
+    openConfirm("Se déconnecter ?","Il faudra retaper le code du club pour utiliser l'appli sur cet appareil.","Se déconnecter","confirmer-deconnexion","");
+  }
+  ,"confirmer-deconnexion"(){closeModal();deconnecter();}
+/*FIN-SITE*/
 };
 const F={
   eleve(f){
@@ -66,6 +74,9 @@ const F={
     S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
     render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
   }
+/*SITE*/
+  ,connexion(f){connecter(f);}
+/*FIN-SITE*/
 };
 
 document.addEventListener("click",ev=>{
@@ -86,10 +97,17 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
+/*SITE*/
+  if(t.id==="k-code"){S.login.code=t.value;return;}
+  if(t.id==="k-mail"){S.login.mail=t.value;return;}
+/*FIN-SITE*/
   if(t.dataset&&t.dataset.draft&&S.route.name==="eleve")S.ui.drafts[S.route.id+"|"+t.dataset.draft]=t.value;
 });
 document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
+/*SITE*/
+  if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
+/*FIN-SITE*/
   if(t.id==="seance-date"){S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;render();}
 });
 document.addEventListener("visibilitychange",()=>{

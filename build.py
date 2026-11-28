@@ -11,7 +11,7 @@ Les deux viennent des mêmes fichiers. Ce qui n'existe que d'un côté est entou
 import os, re, sys
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-ORDRE = ['head.html', 'logic.js', 'view.js', 'exports.js', 'actions.js', 'startup.js']
+ORDRE = ['head.html', 'logic.js', 'view.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
 src = ''.join(open(os.path.join('src', p), encoding='utf-8').read() for p in ORDRE)
 
 def variante(site):
@@ -33,15 +33,21 @@ print('site', len(site), '| artefact', len(artefact))
 # Garde-fous. La page hébergée par Claude n'a droit ni aux boîtes du navigateur, ni aux téléchargements lancés par la page,
 # ni aux styles en attribut. Le site, lui, doit porter ce qui l'installe sur l'écran d'accueil.
 erreurs = []
-for mot in ['alert(', 'confirm(', 'prompt(', 'window.print', ' style="', 'createObjectURL', '.download=', 'manifest.webmanifest', 'viewport-fit', 'SITE*/', 'ARTEFACT*/', 'SITE-->']:
+for mot in ['alert(', 'confirm(', 'prompt(', 'window.print', ' style="', 'createObjectURL', '.download=', 'manifest.webmanifest', 'viewport-fit', 'SITE*/', 'ARTEFACT*/', 'SITE-->',
+            'firebase', 'IDENTIFIANT', 'ecrireBase', 'location.reload']:
     if mot in artefact:
         erreurs.append('artefact : ' + mot)
 for mot in ['SITE*/', 'ARTEFACT*/', 'SITE-->', 'ARTEFACT-->', 'alert(', 'confirm(']:
     if mot in site:
         erreurs.append('site : ' + mot)
-for mot in ['manifest.webmanifest', 'apple-touch-icon', 'createObjectURL', 'const SITE=true;', 'noindex']:
+for mot in ['manifest.webmanifest', 'apple-touch-icon', 'createObjectURL', 'const SITE=true;', 'noindex',
+            'vendor/firebase-13.4.0/firebase-app-compat.js', 'vendor/firebase-13.4.0/firebase-auth-compat.js', 'vendor/firebase-13.4.0/firebase-firestore-compat.js',
+            'signInWithEmailAndPassword', 'projectId:"lpc-suivi-n1"']:
     if mot not in site:
         erreurs.append('site, manque : ' + mot)
+for f in re.findall(r'<script src="([^"]+)"', site):
+    if not os.path.exists(f):
+        erreurs.append('site, fichier absent : ' + f)
 if 'const SITE=false;' not in artefact:
     erreurs.append('artefact, manque : const SITE=false;')
 if erreurs:

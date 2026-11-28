@@ -233,6 +233,10 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .field label{font-weight:650;font-size:.97rem}
 .field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);width:100%}
 .field .hint{margin-top:0}
+/* Connexion : la case pour relire le code, et le message quand il est faux */
+.check{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px;font-weight:550;cursor:pointer}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.err{color:var(--alerte);font-weight:650;margin-top:8px}
 .ref{list-style:none;margin:14px 0 0;padding:0;display:grid}
 .ref li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .rules{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
@@ -260,7 +264,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
   </div>
 </header>
 <div id="banner"></div>
-<main class="wrap" id="main"></main>
+<main class="wrap" id="main"><p class="empty">Chargement…</p></main>
 <nav class="tabs" id="tabs" aria-label="Menu" hidden>
   <div class="wrap">
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.2c2.7.4 4.6 2.8 4.6 5.8"/></svg>Élèves</a>
@@ -271,6 +275,11 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<!--SITE-->
+<script src="vendor/firebase-13.4.0/firebase-app-compat.js"></script>
+<script src="vendor/firebase-13.4.0/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-13.4.0/firebase-firestore-compat.js"></script>
+<!--FIN-SITE-->
 <script>
 (function(){
 "use strict";

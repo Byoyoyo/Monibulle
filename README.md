@@ -11,26 +11,45 @@ puis dit où en est l'élève sur chaque compétence. Le moniteur suivant retrou
 
 Le site est servi par GitHub Pages à l'adresse https://byoyoyo.github.io/Suivi-n1/
 
-Pour l'instant c'est une démonstration. Les élèves sont des exemples et rien n'est enregistré.
-L'étape suivante branche la base du club et un identifiant.
+Il demande le code du club une fois par appareil, puis chaque moniteur touche son nom.
+Les données sont dans la base Firestore du projet Firebase `lpc-suivi-n1`, hébergée à Paris.
+Ce qu'on saisit quand le réseau tombe reste sur l'appareil et part tout seul au retour de la connexion.
+Il faut en revanche du réseau pour ouvrir l'appli.
+
+## Comment c'est branché
+
+- **Un seul compte pour tout le club.** Dans Firebase Authentication, un utilisateur unique, dont l'adresse
+  (`moniteurs@lpc-suivi-n1.firebaseapp.com`) n'est qu'un identifiant et dont le mot de passe est le code du club.
+  Pour changer le code, supprimer cet utilisateur dans la console Firebase et le recréer avec la même adresse.
+- **Les règles d'accès** de la base ne laissent entrer que ce compte. Elles sont dans `firestore.rules` et se
+  collent dans la console Firebase (Firestore, onglet Règles).
+- **La configuration Firebase** écrite dans `src/base.js` n'est pas un secret, Firebase la prévoit publique.
+  Ce qui protège les données, c'est le code du club et les règles.
+- **Trois collections** : `eleves`, `moniteurs`, et `club` (un seul document, `config`).
 
 ## Ce qu'il y a dans ce dépôt
 
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Le site tel qu'il est servi. Ne pas le modifier à la main, il est assemblé. |
+| `vendor/` | Les trois fichiers du SDK Firebase, servis par le site lui-même. Voir `vendor/LISEZMOI.md`. |
+| `firestore.rules` | La copie de référence des règles d'accès de la base. |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Ce qui permet d'ajouter le site à l'écran d'accueil d'un téléphone. |
-| `src/` | Les sources, en six morceaux (en-tête et styles, données, écrans, exports, actions, démarrage). |
-| `build.py` | Assemble `index.html` (le site) et `build/artefact.html` (la maquette publiée dans Claude). |
+| `src/` | Les sources, en sept morceaux (en-tête et styles, données, écrans, exports, base Firebase, actions, démarrage). |
+| `build.py` | Assemble `index.html` (le site) et `build/artefact.html` (la maquette publiée dans Claude, avec ses élèves d'exemple). |
 | `tests/` | Les tests automatiques, joués dans Chrome sans écran. |
 
 ## Modifier l'appli
 
 1. Changer les fichiers de `src/`.
 2. Lancer `python3 build.py`.
-3. Lancer les tests avec `node tests/run.cjs` puis `node tests/run-site.cjs`
+3. Lancer les tests avec `node tests/run-site.cjs` puis `node tests/run.cjs`
    (une fois `npm ci` fait dans `tests/`, avec Playwright et Chrome installés).
 4. Pousser sur `main`. Le site se met à jour tout seul en une minute ou deux.
+
+Les tests du site jouent le vrai SDK Firebase réseau coupé, puis une base simulée pour les écrans en ligne.
+Ils ne vérifient pas les règles d'accès, qui ne vivent que chez Google : après un changement de règles,
+essayer le site pour de vrai.
 
 ## Données
 

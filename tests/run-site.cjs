@@ -1,13 +1,22 @@
-// Tests du site public (index.html à la racine du dépôt) : la démonstration telle qu'un visiteur la voit sur son téléphone.
+// Tests du site du club (index.html à la racine du dépôt), tel qu'un moniteur le voit sur son téléphone.
 // Lancer « python3 build.py » avant, puis « node tests/run-site.cjs ».
+//
+// Deux parties, parce que les serveurs de Google ne sont pas joignables pendant les tests :
+//   A. le vrai SDK Firebase, réseau coupé. La connexion reçoit des réponses imitées, la base travaille sur l'appareil.
+//      C'est ce qui vérifie nos appels au SDK et la tenue des saisies sans réseau.
+//   B. une fausse base qui confirme tout de suite (tests/faux-firebase.js), pour les écrans « en ligne » et les pannes.
+// Ni l'une ni l'autre ne vérifie les règles d'accès (firestore.rules) : elles ne vivent que chez Google.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
-const { chromium, CHROME, CLOCK, police, serveur } = require('./outils.cjs');
+const { chromium, CHROME, NOW, CLOCK, police, serveur } = require('./outils.cjs');
 
 const RACINE = path.join(__dirname, '..');
 const SHOTS = path.join(__dirname, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
+const IDENT = 'moniteurs@lpc-suivi-n1.firebaseapp.com', UID = 'uid-club-test';
+const CODE = 'palanquee-de-test-42';   // un code inventé pour les tests, il n'ouvre rien de réel
+const VENDOR = 'vendor/firebase-13.4.0/';
 
 let failures = 0, passed = 0;
 async function step(name, fn) {
@@ -19,30 +28,93 @@ const settle = page => page.waitForTimeout(190);
 const noOverflow = async page => { const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]); assert.ok(w[0] <= w[1] + 1, 'défilement horizontal : ' + w[0] + ' > ' + w[1]); };
 const lire = async dl => fs.readFileSync(await dl.path(), 'utf8');
 const taillePNG = f => { const b = fs.readFileSync(path.join(RACINE, f)); assert.strictEqual(b.toString('ascii', 1, 4), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const toastDit = (page, re) => page.waitForFunction(s => new RegExp(s).test(document.getElementById('toast').textContent), re.source);
+const carte = (page, nom) => page.locator('.card.el', { hasText: nom });
+
+// Les réponses du service de comptes de Google, imitées : le bon code ouvre, tout le reste est refusé.
+async function fauxComptes(ctx, essais) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const t = Math.floor(NOW.getTime() / 1000);
+  const jeton = () => b64({ alg: 'RS256', kid: 'test', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/lpc-suivi-n1', aud: 'lpc-suivi-n1', auth_time: t, user_id: UID, sub: UID, iat: t, exp: t + 3600, email: IDENT, email_verified: false, firebase: { identities: { email: [IDENT] }, sign_in_provider: 'password' } }) + '.c2lnbmF0dXJl';
+  const json = (r, status, body) => r.fulfill({ status, headers: Object.assign({ 'content-type': 'application/json; charset=UTF-8' }, cors), body: JSON.stringify(body) });
+  await ctx.route(/identitytoolkit\.googleapis\.com/, r => {
+    const req = r.request(), u = req.url();
+    if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    let b = {}; try { b = req.postDataJSON() || {}; } catch (e) {}
+    if (/accounts:signInWithPassword/.test(u)) {
+      const bon = b.email === IDENT && b.password === CODE;
+      essais.push({ email: b.email, bon });
+      if (bon) return json(r, 200, { kind: 'identitytoolkit#VerifyPasswordResponse', localId: UID, email: IDENT, displayName: '', idToken: jeton(), registered: true, refreshToken: 'rafraichir-1', expiresIn: '3600' });
+      return json(r, 400, { error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS', errors: [{ message: 'INVALID_LOGIN_CREDENTIALS', domain: 'global', reason: 'invalid' }] } });
+    }
+    if (/accounts:lookup/.test(u)) return json(r, 200, { kind: 'identitytoolkit#GetAccountInfoResponse', users: [{ localId: UID, email: IDENT, passwordHash: 'x', emailVerified: false, passwordUpdatedAt: NOW.getTime(), providerUserInfo: [{ providerId: 'password', federatedId: IDENT, email: IDENT, rawId: IDENT }], validSince: String(t - 60), lastLoginAt: String(NOW.getTime()), createdAt: String(NOW.getTime() - 86400000), lastRefreshAt: NOW.toISOString() }] });
+    return json(r, 404, { error: { code: 404, message: 'NOT_FOUND' } });
+  });
+  await ctx.route(/securetoken\.googleapis\.com/, r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: cors })
+    : json(r, 200, { access_token: jeton(), expires_in: '3600', token_type: 'Bearer', refresh_token: 'rafraichir-1', id_token: jeton(), user_id: UID, project_id: '933811616574' }));
+  // La base, elle, est injoignable : c'est le téléphone sans réseau.
+  await ctx.route(/firestore\.googleapis\.com|firebaseapp\.com|firebaseinstallations/, r => r.abort());
+}
+// Le SDK signale lui-même, dans la console, que le réseau manque : c'est attendu ici, ce n'est pas une erreur de l'appli.
+const ATTENDU = /Failed to load resource|net::ERR|Could not reach Cloud Firestore backend|WebChannelConnection RPC|@firebase\/firestore:.*(offline|transport errored)/;
+function surveiller(page, errors) {
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !ATTENDU.test(m.text())) errors.push('console: ' + m.text()); });
+}
+async function connexion(page, code) {
+  await page.fill('#k-code', code);
+  await page.click('#k-go');
+}
+async function ajouterMoniteur(page, nom, niveau) {
+  await page.click('#add-mon');
+  await page.fill('#m-nom', nom);
+  await page.selectOption('#m-niveau', niveau);
+  await page.click('#modal button[type="submit"]');
+}
+async function ajouterEleve(page, nom) {
+  await page.click('#add-eleve');
+  await page.fill('#e-nom', nom);
+  await page.click('#modal button[type="submit"]');
+  await carte(page, nom).waitFor();
+}
+const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).replace(/^row-/, '');
 
 (async () => {
   const srv = await serveur(RACINE);
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
-  ctx.setDefaultTimeout(6000);
+  const tel = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Europe/Paris', locale: 'fr-FR', acceptDownloads: true };
+
+  /* ===================== A. Le vrai SDK, réseau coupé ===================== */
+  console.log('A. Vrai SDK Firebase, sans réseau');
+  const ctx = await browser.newContext(tel);
+  ctx.setDefaultTimeout(9000);
+  const essais = [];
+  await fauxComptes(ctx, essais);
   const page = await ctx.newPage();
   await page.addInitScript({ content: CLOCK });
+  // Ce téléphone a déjà reçu la liste du club une fois : sans réseau, il peut donc travailler sur ce qu'il a gardé.
+  await page.addInitScript(() => { try { localStorage.setItem('suivi-n1-vu', '1'); } catch (e) {} });
   const errors = [];
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text()); });
+  surveiller(page, errors);
   await police(page);
+  let seb = '', camille = '';
 
-  console.log('Site public, sur téléphone');
-  await step('la démonstration démarre tout de suite, sans attendre de plateforme', async () => {
-    const t0 = Date.now();
+  await step('le site demande le code du club et ne montre rien d\'autre', async () => {
     await page.goto(srv.url + '/');
-    await page.waitForSelector('#qui-mseb', { timeout: 2500 });
-    assert.ok(Date.now() - t0 < 2500, 'trop long : ' + (Date.now() - t0) + ' ms');
-    assert.match(await txt(page, '#banner'), /^Démonstration\. Les élèves sont des exemples et rien n'est enregistré\.$/);
-    assert.strictEqual(await page.locator('.big .pick').count(), 3);
+    await page.waitForSelector('#k-code');
+    assert.strictEqual(await txt(page, 'h1'), 'Connexion');
+    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+    assert.strictEqual(await page.locator('#btn-moniteur').isHidden(), true);
+    assert.strictEqual(await page.locator('#banner').innerText(), '');
+    assert.strictEqual(await page.getAttribute('#k-code', 'type'), 'password');
+    assert.strictEqual(await page.getAttribute('#k-code', 'autocomplete'), 'current-password');
+    assert.strictEqual(await page.inputValue('input[autocomplete="username"]'), IDENT);
+    assert.strictEqual(await page.locator('.card.el, .pick').count(), 0);
     await noOverflow(page);
+    await page.screenshot({ path: path.join(SHOTS, 'site-0-connexion.png') });
   });
-  await step('l\'en-tête porte ce qu\'il faut pour l\'écran d\'accueil, et reste hors des moteurs de recherche', async () => {
+  await step('l\'en-tête porte ce qu\'il faut pour l\'écran d\'accueil, et les fichiers du site répondent', async () => {
     assert.strictEqual(await page.getAttribute('link[rel="manifest"]', 'href'), 'manifest.webmanifest');
     assert.strictEqual(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), 'apple-touch-icon.png');
     assert.strictEqual(await page.getAttribute('meta[name="robots"]', 'content'), 'noindex');
@@ -55,70 +127,318 @@ const taillePNG = f => { const b = fs.readFileSync(path.join(RACINE, f)); assert
     assert.deepStrictEqual(taillePNG('icon-512.png'), [512, 512]);
     assert.deepStrictEqual(taillePNG('apple-touch-icon.png'), [180, 180]);
     assert.ok(fs.existsSync(path.join(RACINE, '.nojekyll')));
-    // Les fichiers qu'un téléphone va chercher pour l'écran d'accueil répondent bien depuis la page.
-    assert.deepStrictEqual(await page.evaluate(() => Promise.all(['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].map(f => fetch(f).then(r => r.status)))), [200, 200, 200, 200]);
+    const fichiers = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', VENDOR + 'firebase-app-compat.js', VENDOR + 'firebase-auth-compat.js', VENDOR + 'firebase-firestore-compat.js'];
+    assert.deepStrictEqual(await page.evaluate(fs => Promise.all(fs.map(f => fetch(f).then(r => r.status))), fichiers), fichiers.map(() => 200));
+    assert.strictEqual(await page.evaluate(() => firebase.SDK_VERSION), '13.4.0');
   });
-  await step('une séance complète : nom, élève, mot, compétence, terminé', async () => {
-    await page.click('#qui-mseb');
-    await page.waitForSelector('#row-ex1');
-    assert.strictEqual(await page.locator('.card.el').count(), 4);
-    const bAjout = await page.locator('#add-eleve').boundingBox(), bCarte = await page.locator('.card.el').first().boundingBox();
-    assert.ok(bAjout.y + bAjout.height <= bCarte.y && bAjout.y < 400, 'le bouton d\'ajout se voit en arrivant');
+  await step('un mauvais code est refusé, avec un message clair, et le code tapé reste là', async () => {
+    await connexion(page, 'pas-le-bon');
+    await page.waitForSelector('#k-err');
+    assert.strictEqual(await txt(page, '#k-err'), 'Ce code n\'est pas le bon. Vérifiez les majuscules.');
+    assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
+    assert.strictEqual(await page.locator('#k-go').isEnabled(), true);
+    assert.strictEqual((await txt(page, '#k-go')).trim(), 'Se connecter');
+    assert.deepStrictEqual(essais, [{ email: IDENT, bon: false }]);
+    await page.check('#k-voir');
+    assert.strictEqual(await page.getAttribute('#k-code', 'type'), 'text');
+    assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
+    await page.uncheck('#k-voir');
+    await page.fill('#k-code', '');
+    await page.click('#k-go');
+    await page.waitForFunction(() => /Écrivez le code du club\./.test((document.getElementById('k-err') || {}).textContent || ''));
+    assert.strictEqual(essais.length, 1, 'un code vide ne part pas chez Google');
+  });
+  await step('le bon code ouvre l\'appli, qui propose de s\'ajouter comme premier moniteur', async () => {
+    await connexion(page, CODE);
+    await page.waitForSelector('#add-mon', { timeout: 20000 });
+    assert.strictEqual(await txt(page, 'h1'), 'Qui êtes-vous ?');
+    assert.match(await txt(page, '.sub'), /Aucun moniteur n'est encore enregistré\. Commencez par vous ajouter\./);
+    assert.deepStrictEqual(essais[essais.length - 1], { email: IDENT, bon: true });
+    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+  });
+  await step('sans réseau, un bandeau le dit', async () => {
+    await page.waitForSelector('#hors-ligne', { timeout: 9000 });
+    assert.strictEqual(await txt(page, '#hors-ligne'), 'Pas de réseau. Ce qui s\'affiche date de votre dernière connexion.');
+  });
+  await step('premier lancement : un moniteur, le jour des séances, deux élèves', async () => {
+    await ajouterMoniteur(page, 'Seb', 'E1');
+    await page.waitForSelector('#add-eleve');
+    assert.strictEqual(await txt(page, '#who-label'), 'Seb');
+    assert.match(await txt(page, '#main'), /Aucun élève pour l'instant\. Ajoutez le premier\./);
+    assert.strictEqual(await page.locator('#tabs').isHidden(), false);
+    await page.click('#tab-club');
+    await page.waitForSelector('#club-save');
+    await page.selectOption('#c-jour', '5');
+    await page.click('#club-save');
+    await toastDit(page, /Club mis à jour/);
+    await page.click('#tab-eleves');
+    await ajouterEleve(page, 'Camille R.');
+    await ajouterEleve(page, 'Noa B.');
+    assert.strictEqual(await page.locator('.card.el').count(), 2);
+    assert.strictEqual(await page.locator('.chip-ex').count(), 0, 'aucun exemple dans la vraie base');
+    camille = await idDe(page, 'Camille R.');
+    await page.waitForFunction(() => /Vos saisies sont gardées sur cet appareil/.test((document.getElementById('hors-ligne') || {}).textContent || ''));
+    assert.strictEqual(await txt(page, '#hors-ligne'), 'Pas de réseau. Vos saisies sont gardées sur cet appareil et partiront toutes seules au retour de la connexion.');
+    await noOverflow(page);
     await page.screenshot({ path: path.join(SHOTS, 'site-1-eleves.png') });
-    await page.click('#row-ex1');
+  });
+  await step('une séance complète sans réseau : mot, compétences, terminé', async () => {
+    await carte(page, 'Camille R.').click();
     await page.waitForSelector('#continuer');
-    assert.strictEqual((await txt(page, '#edit-eleve')).trim(), 'Modifier');
-    await page.screenshot({ path: path.join(SHOTS, 'site-1b-eleve.png') });
-    assert.match(await txt(page, '.mot'), /Vendredi 27\/11 avec Paul T\./);
-    await page.fill('#note-seance', 'Remontée contrôlée à deux, bien tenue.');
+    assert.match(await txt(page, '.seance h2'), /^Séance du vendredi 27 novembre$/);
+    await page.fill('#note-seance', 'Vidage de masque et palmage.');
     await page.click('#continuer');
     await page.waitForSelector('.seg');
-    assert.match(await txt(page, '#toast'), /Noté \(démonstration, rien n'est enregistré\)/);
-    await page.click('#lv-ex1-c9-2'); await settle(page);
-    assert.match(await txt(page, '.lead'), /^9 compétences acquises sur 10$/);
+    await toastDit(page, /Gardé sur cet appareil\. L'envoi se fera au retour du réseau\./);
+    await page.click('#lv-' + camille + '-c1-1'); await settle(page);
+    await page.click('#lv-' + camille + '-c1-2'); await settle(page);
+    await page.click('#lv-' + camille + '-c3-1'); await settle(page);
+    assert.match(await txt(page, '.lead'), /^1 compétence acquise sur 10$/);
+    assert.match(await txt(page, '#comp-c1 .trace'), /^Acquise le 27\/11 avec Seb$/);
     await noOverflow(page);
     await page.click('#termine');
-    await page.waitForSelector('#row-ex1');
-    assert.match(await txt(page, '#toast'), /Séance de Camille enregistrée/);
-    assert.match(await txt(page, '#row-ex1'), /9\/10[\s\S]*Vous avez noté la séance du 27\/11\./);
+    await carte(page, 'Camille R.').waitFor();
+    await toastDit(page, /Séance de Camille enregistrée/);
+    assert.match(await carte(page, 'Camille R.').innerText(), /1\/10[\s\S]*Vous avez noté la séance du 27\/11\./);
+    // Le mot se corrige : seule la phrase change, le reste de la ligne du journal ne bouge pas.
+    await carte(page, 'Camille R.').click();
+    await page.waitForSelector('#note-seance');
+    assert.strictEqual(await page.inputValue('#note-seance'), 'Vidage de masque et palmage.');
+    await page.fill('#note-seance', 'Vidage de masque, palmage, remontée à deux.');
+    await page.click('#continuer');
+    await page.waitForSelector('.seg');
+    await page.click('#termine');
+    await carte(page, 'Camille R.').waitFor();
   });
-  await step('la fiche se télécharge comme un fichier ordinaire', async () => {
-    await page.click('#row-ex1');
+  await step('ce que le SDK a réellement gardé a la bonne forme', async () => {
+    const d = await page.evaluate(async () => {
+      const db = firebase.firestore(), src = { source: 'cache' };
+      const [e, m, c] = await Promise.all([db.collection('eleves').get(src), db.collection('moniteurs').get(src), db.doc('club/config').get(src)]);
+      return { eleves: e.docs.map(x => Object.assign({ id: x.id }, x.data())), moniteurs: m.docs.map(x => Object.assign({ id: x.id }, x.data())), club: c.data(), attente: e.metadata.hasPendingWrites };
+    });
+    assert.strictEqual(d.attente, true, 'les écritures attendent le réseau');
+    assert.deepStrictEqual(d.club, { nom: 'LPC', groupe: 'N1 2026-2027', jour: 5 });
+    assert.strictEqual(d.moniteurs.length, 1);
+    seb = d.moniteurs[0].id;
+    assert.deepStrictEqual([d.moniteurs[0].nom, d.moniteurs[0].niveau, d.moniteurs[0].actif], ['Seb', 'E1', true]);
+    const e = d.eleves.find(x => x.id === camille);
+    assert.deepStrictEqual([e.nom, e.groupe, e.debut, e.archive], ['Camille R.', 'N1 2026-2027', '2026-11-27', false]);
+    assert.deepStrictEqual(e.comp, { c1: { n: 2, d: '2026-11-27', m: seb }, c3: { n: 1, d: '2026-11-27', m: seb } });
+    assert.deepStrictEqual(Object.keys(e.j).sort(), ['20261127_c1_' + seb, '20261127_c3_' + seb, '20261127_note_' + seb]);
+    const n = e.j['20261127_note_' + seb];
+    assert.deepStrictEqual([n.k, n.d, n.m, n.n, n.uid, n.txt], ['note', '2026-11-27', seb, 0, UID, 'Vidage de masque, palmage, remontée à deux.']);
+    const c1 = e.j['20261127_c1_' + seb];
+    assert.deepStrictEqual([c1.k, c1.ref, c1.n, c1.d, c1.m], ['comp', 'c1', 2, '2026-11-27', seb]);
+    assert.strictEqual(d.eleves.find(x => x.nom === 'Noa B.').j && Object.keys(d.eleves.find(x => x.nom === 'Noa B.').j).length, 0);
+  });
+  await step('modifier, archiver puis supprimer un élève', async () => {
+    await ajouterEleve(page, 'Zoé T.');
+    await carte(page, 'Zoé T.').click();
+    await page.waitForSelector('#edit-eleve');
+    await page.click('#edit-eleve');
+    await page.fill('#e-nom', 'Zoé Tr.');
+    await page.selectOption('#e-ref', seb);
+    await page.click('#modal button[type="submit"]');
+    await page.waitForFunction(() => /Zoé Tr\./.test(document.querySelector('h1').textContent));
+    await page.click('#edit-eleve');
+    await page.click('#modal [data-action="supprimer-eleve"]');
+    await page.click('#modal [data-action="confirmer-suppression"]');
+    await carte(page, 'Camille R.').waitFor();
+    assert.strictEqual(await page.locator('.card.el').count(), 2);
+    assert.strictEqual(await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).size), 2);
+  });
+  await step('la fiche et l\'export se téléchargent comme des fichiers ordinaires', async () => {
+    await carte(page, 'Camille R.').click();
     await page.waitForSelector('#go-fiche');
     await page.click('#go-fiche');
     await page.waitForSelector('#exp-fiche');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exp-fiche')]);
     assert.strictEqual(dl.suggestedFilename(), 'fiche-n1-camille-r.html');
     const d = await lire(dl);
-    assert.ok(d.includes("FICHE DE SUIVI ET D'ÉVALUATION N1") && d.includes('Remontée contrôlée à deux, bien tenue.') && d.includes('Compétence à valider'));
-    assert.match(await txt(page, '#toast'), /Fichier prêt/);
-  });
-  await step('club : les exports marchent, le texte ne parle plus d\'invités', async () => {
+    assert.ok(d.includes("FICHE DE SUIVI ET D'ÉVALUATION N1") && d.includes('Vidage de masque, palmage, remontée à deux.') && d.includes('Compétence à valider'));
     await page.click('a.back'); await page.waitForSelector('#continuer');
-    await page.click('a.back'); await page.waitForSelector('#row-ex1');
+    await page.click('a.back'); await carte(page, 'Camille R.').waitFor();
     await page.click('#tab-club');
     await page.waitForSelector('#exp-csv');
-    const t = await txt(page, '#main');
-    assert.ok(!/personnes invitées/.test(t));
-    assert.match(t, /Un prénom et une initiale suffisent\. Ne notez ni date de naissance ni information médicale\./);
     const [csv] = await Promise.all([page.waitForEvent('download'), page.click('#exp-csv')]);
     assert.match(csv.suggestedFilename(), /^suivi-n1-2026-11-28\.csv$/);
     const lignes = (await lire(csv)).replace(/^﻿/, '').split('\r\n');
-    assert.strictEqual(lignes.length, 5);
-    assert.match(lignes[1], /^Camille R\..*;9\/10;En formation;/);
+    assert.strictEqual(lignes.length, 3);
+    assert.match(lignes[1], /^Camille R\.;N1 2026-2027;27\/11\/2026;;Acquise 27\/11\/2026;.*;1\/10;En formation;/);
+  });
+  await step('club : pas d\'exemples à supprimer, et on ne se déconnecte pas avec des saisies en attente', async () => {
+    const t = await txt(page, '#main');
+    assert.ok(!/personnes invitées/.test(t) && !/exemples/i.test(t));
+    assert.strictEqual(await page.locator('#del-ex').count(), 0);
+    await page.click('#deco');
+    await toastDit(page, /Des saisies ne sont pas encore parties\. Attendez le retour du réseau avant de vous déconnecter\./);
+    assert.strictEqual(await page.locator('#modal .sheet').count(), 0);
     await noOverflow(page);
     await page.screenshot({ path: path.join(SHOTS, 'site-2-club.png'), fullPage: true });
   });
-  await step('en rechargeant, la démonstration repart des exemples mais se souvient de qui on est', async () => {
+  await step('on ferme, on rouvre : toujours connecté, et rien n\'est perdu', async () => {
     await page.reload();
-    await page.waitForSelector('#club-save', { timeout: 4000 });
+    await page.waitForSelector('#club-save', { timeout: 20000 });
     assert.strictEqual(await page.evaluate(() => location.hash), '#club', 'on retrouve l\'écran où l\'on était');
+    assert.strictEqual(await page.inputValue('#c-jour'), '5');
     await page.click('#tab-eleves');
-    await page.waitForSelector('#row-ex1');
+    await carte(page, 'Camille R.').waitFor();
     assert.strictEqual(await txt(page, '#who-label'), 'Seb');
-    assert.match(await txt(page, '#row-ex1'), /8\/10/);
+    assert.strictEqual(await page.locator('.card.el').count(), 2);
+    assert.match(await carte(page, 'Camille R.').innerText(), /1\/10[\s\S]*Vous avez noté la séance du 27\/11\./);
+    await carte(page, 'Camille R.').click();
+    await page.waitForSelector('#note-seance');
+    assert.strictEqual(await page.inputValue('#note-seance'), 'Vidage de masque, palmage, remontée à deux.');
+    assert.strictEqual(essais.filter(x => x.bon).length, 1, 'le code n\'a été demandé qu\'une fois');
   });
-  await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+  await step('se déconnecter efface vraiment ce que le SDK gardait sur l\'appareil', async () => {
+    // L'appli refuse de se déconnecter tant que des saisies attendent (voir plus haut). Ici on passe outre, exprès,
+    // pour vérifier que la déconnexion du vrai SDK vide bien l'appareil.
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'test-deco'; b.textContent = 'test'; b.setAttribute('data-action', 'confirmer-deconnexion'); document.querySelector('header .wrap').appendChild(b); });
+    await page.click('#test-deco');
+    await page.waitForSelector('#k-code', { timeout: 20000 });
+    await page.waitForFunction(() => localStorage.getItem('suivi-n1-moniteur') === null);
+    await connexion(page, CODE);
+    await page.waitForSelector('#add-mon', { timeout: 20000 });
+    assert.match(await txt(page, '.sub'), /Aucun moniteur n'est encore enregistré/);
+    assert.strictEqual(await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).size), 0);
+    assert.strictEqual(essais.filter(x => x.bon).length, 2);
+  });
+  await step('aucune erreur JavaScript (A)', async () => assert.deepStrictEqual(errors, []));
+  await ctx.close();
+
+  // Un téléphone qui n'a encore jamais reçu la liste : sans réseau, il attend, il n'invente pas un club vide.
+  const ctx2 = await browser.newContext(tel);
+  ctx2.setDefaultTimeout(9000);
+  await fauxComptes(ctx2, []);
+  const neuf = await ctx2.newPage();
+  await neuf.addInitScript({ content: CLOCK });
+  const errors2 = [];
+  surveiller(neuf, errors2);
+  await police(neuf);
+  await step('un appareil jamais synchronisé attend le réseau au lieu de proposer un club vide', async () => {
+    await neuf.goto(srv.url + '/');
+    await neuf.waitForSelector('#k-code');
+    await connexion(neuf, CODE);
+    await neuf.waitForSelector('#attente-reseau', { timeout: 25000 });
+    assert.strictEqual(await txt(neuf, '#attente-reseau'), 'Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.');
+    assert.strictEqual(await neuf.locator('#add-mon').count(), 0);
+    assert.strictEqual(await neuf.locator('#tabs').isHidden(), true);
+    assert.deepStrictEqual(errors2, []);
+  });
+  await ctx2.close();
+
+  /* ===================== B. Une base simulée, en ligne ===================== */
+  console.log('B. Base simulée, en ligne');
+  const FAUX = fs.readFileSync(path.join(__dirname, 'faux-firebase.js'), 'utf8');
+  async function fauxSdk(c) {
+    await c.route(/vendor\/firebase-[^/]+\/firebase-app-compat\.js/, r => r.fulfill({ contentType: 'text/javascript', body: FAUX }));
+    await c.route(/vendor\/firebase-[^/]+\/firebase-(auth|firestore)-compat\.js/, r => r.fulfill({ contentType: 'text/javascript', body: '/* rien, tout est dans le premier fichier */' }));
+  }
+  const ctx3 = await browser.newContext(tel);
+  ctx3.setDefaultTimeout(6000);
+  await fauxSdk(ctx3);
+  const p = await ctx3.newPage();
+  await p.addInitScript({ content: CLOCK });
+  await p.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: {} })); } catch (e) {} }, CODE);
+  const errors3 = [];
+  surveiller(p, errors3);
+  await police(p);
+  const base = () => p.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
+  const forcer = fn => p.evaluate(src => { const st = JSON.parse(localStorage.getItem('__fauxfb')); (new Function('st', src))(st); localStorage.setItem('__fauxfb', JSON.stringify(st)); }, fn);
+  let noa = '';
+
+  await step('en ligne : connexion, premier moniteur, élève, et chaque saisie est confirmée « Enregistré »', async () => {
+    await p.goto(srv.url + '/');
+    await p.waitForSelector('#k-code');
+    await connexion(p, 'faux');
+    await p.waitForSelector('#k-err');
+    await connexion(p, CODE);
+    await p.waitForSelector('#add-mon');
+    await ajouterMoniteur(p, 'Claire D.', 'E2');
+    await p.waitForSelector('#add-eleve');
+    await ajouterEleve(p, 'Noa B.');
+    noa = await idDe(p, 'Noa B.');
+    await carte(p, 'Noa B.').click();
+    await p.waitForSelector('#continuer');
+    await p.fill('#note-seance', 'Première séance.');
+    await p.click('#continuer');
+    await p.waitForSelector('.seg');
+    await toastDit(p, /^Enregistré$/);
+    await p.click('#lv-' + noa + '-c2-2');
+    await toastDit(p, /^Enregistré$/);
+    await p.waitForTimeout(4600);
+    assert.strictEqual(await p.locator('#hors-ligne').count(), 0, 'pas de bandeau quand tout part bien');
+    const st = await base();
+    const e = st.docs['eleves/' + noa], mid = Object.keys(st.docs).find(k => k.indexOf('moniteurs/') === 0).split('/')[1];
+    assert.deepStrictEqual(e.comp, { c2: { n: 2, d: '2026-11-28', m: mid } });
+    assert.strictEqual(e.j['20261128_note_' + mid].txt, 'Première séance.');
+    assert.strictEqual(e.j['20261128_note_' + mid].uid, 'uid-club');
+  });
+  await step('un seul moniteur dans le club : le deuxième appareil demande quand même qui on est', async () => {
+    const q = await ctx3.newPage();
+    await q.addInitScript({ content: CLOCK });
+    await police(q);
+    await q.addInitScript(() => { try { if (!sessionStorage.getItem('une-fois')) { sessionStorage.setItem('une-fois', '1'); localStorage.removeItem('suivi-n1-moniteur'); } } catch (e) {} });
+    await q.goto(srv.url + '/');
+    await q.waitForSelector('.pick');
+    assert.strictEqual(await txt(q, 'h1'), 'Qui êtes-vous ?');
+    assert.strictEqual(await q.locator('.pick').count(), 1);
+    await q.close();
+    // L'essai ci-dessus a effacé le choix sur cet appareil : on le refait, comme un moniteur le ferait.
+    await p.reload();
+    await p.waitForSelector('.pick');
+    await p.click('.pick');
+    await p.waitForSelector('.seg');   // on retrouve l'écran des compétences de Noa, là où l'on était
+  });
+  await step('un dossier supprimé depuis un autre appareil : on le dit, sans le recréer', async () => {
+    await forcer('delete st.docs["eleves/' + noa + '"];');
+    await p.click('#lv-' + noa + '-c1-1');
+    await toastDit(p, /Ce dossier a été supprimé depuis un autre appareil\./);
+    await p.waitForFunction(() => /n'existe pas ou a été supprimé/.test(document.getElementById('main').textContent));
+    assert.strictEqual((await base()).docs['eleves/' + noa], undefined);
+  });
+  await step('se déconnecter : une confirmation, puis retour à l\'écran du code, sans rien garder sur l\'appareil', async () => {
+    await p.click('a.back');
+    await p.click('#tab-club');
+    await p.waitForSelector('#deco');
+    await p.click('#deco');
+    await p.waitForSelector('#modal [data-action="confirmer-deconnexion"]');
+    assert.match(await txt(p, '#modal .sheet'), /Se déconnecter \?[\s\S]*Il faudra retaper le code du club/);
+    await p.click('#modal [data-action="confirmer-deconnexion"]');
+    await p.waitForSelector('#k-code');
+    await p.waitForFunction(() => localStorage.getItem('suivi-n1-moniteur') === null && localStorage.getItem('suivi-n1-vu') === null);
+    assert.strictEqual((await base()).user, null);
+    assert.strictEqual(await p.inputValue('#k-code'), '');
+  });
+  await step('la base refuse l\'accès : un écran qui l\'explique, avec de quoi réessayer ou se déconnecter', async () => {
+    await forcer('st.refus=true;');
+    await connexion(p, CODE);
+    await p.waitForSelector('#recharger');
+    assert.strictEqual(await txt(p, 'h1'), 'La base refuse l\'accès');
+    assert.match(await txt(p, '#main'), /Les règles d'accès de la base ne laissent pas passer ce compte\.[\s\S]*Détail technique, permission-denied\./);
+    assert.strictEqual(await p.locator('#tabs').isHidden(), true);
+    assert.strictEqual(await p.locator('#deco-panne').count(), 1);
+    await forcer('st.refus=false;');
+    await p.click('#recharger');
+    await p.waitForSelector('#add-mon, .pick');
+    await noOverflow(p);
+  });
+  await step('aucune erreur JavaScript (B)', async () => assert.deepStrictEqual(errors3, []));
+  await ctx3.close();
+
+  const ctx4 = await browser.newContext(tel);
+  ctx4.setDefaultTimeout(6000);
+  await ctx4.route(/vendor\/firebase-/, r => r.abort());
+  const sans = await ctx4.newPage();
+  await police(sans);
+  await step('si les fichiers de l\'appli n\'arrivent pas, on le dit et on propose de réessayer', async () => {
+    await sans.goto(srv.url + '/');
+    await sans.waitForSelector('#recharger');
+    assert.strictEqual(await txt(sans, 'h1'), 'L\'appli n\'a pas pu se charger');
+    assert.strictEqual(await sans.locator('#tabs').isHidden(), true);
+  });
+  await ctx4.close();
 
   await browser.close();
   await srv.fermer();

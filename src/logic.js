@@ -175,6 +175,11 @@ function toast(msg,kind){
 }
 function fail(e){
   const c=e&&e.code;
+/*SITE*/
+  if(c==="permission-denied"){toast("Enregistrement refusé par la base. Ses règles d'accès ne laissent pas passer ce compte.","err");return;}
+  if(c==="unauthenticated"){toast("Connexion expirée. Rechargez la page, puis reconnectez-vous.","err");return;}
+  if(c==="resource-exhausted"){toast("La base a atteint sa limite gratuite du jour. Les saisies repartiront demain.","err");return;}
+/*FIN-SITE*/
   if(c==="invalid_argument"){S.canWrite=false;toast("Enregistrement refusé. Vous consultez cette page en lecture seule.","err");}
   else if(c==="quota_exceeded")toast("La base est pleine. Archivez ou supprimez d'anciens dossiers.","err");
   else if(c==="resource_exhausted")toast("Trop d'opérations d'un coup. Réessayez dans quelques secondes.","err");
@@ -185,6 +190,9 @@ const run=(ref,kind,data)=>kind==="set"?ref.set(data):kind==="update"?ref.update
 const queues=new Map();
 function write(path,kind,data){
   if(S.mode!=="live")return Promise.resolve(true);
+/*SITE*/
+  return ecrireBase(path,kind,data);
+/*FIN-SITE*/
   S.inflight++;chrome();
   const prev=queues.get(path)||Promise.resolve();
   const job=prev.then(async()=>{

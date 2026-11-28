@@ -33,8 +33,10 @@ function connect(c){
 }
 async function init(){
   S.actif=lsGet();S.route=parse(location.hash);render();
-  // Sur le site public, pas de plateforme à attendre : la démonstration démarre tout de suite, tant que la base du club n'est pas branchée.
-  if(SITE){S.dl=true;startDemo(true);return;}
+/*SITE*/
+  // Sur le site du club, pas de plateforme à attendre : on demande le code, puis on ouvre la base.
+  S.dl=true;demarrerBase();return;
+/*FIN-SITE*/
   const c=await waitClaude(4000);
   if(c){connect(c);return;}
   startDemo(true);

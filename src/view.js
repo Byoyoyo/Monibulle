@@ -1,5 +1,5 @@
 /* ===== Saisies ===== */
-function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode==="live"?"Enregistré":"Noté (démonstration, rien n'est enregistré)");return ok;});}
+function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode!=="live"?"Noté (démonstration, rien n'est enregistré)":ok==="tard"?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":"Enregistré");return ok;});}
 function withActor(fn,opts){
   if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}
   const m=actifM();
@@ -96,15 +96,31 @@ const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.
 function chrome(){
   $("#club-nom").textContent=S.club.nom||"Club";
   const m=actifM(),n=S.route.name;
-  $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m;
+  $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m
+/*SITE*/
+    ||!!S.fatal
+/*FIN-SITE*/
+    ;
   $("#who-av").textContent=m?initiales(m.nom):"?";
   $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
   $("#who-sub").textContent=m?"Changer":"Choisir";
-  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche";
+  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"
+/*SITE*/
+    ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
+/*FIN-SITE*/
+    ;
   [["tab-eleves",n==="eleves"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   let b="";
+/*SITE*/
+  // Sur le site, une panne a son propre écran. Le bandeau sert à dire que le réseau manque et ce que deviennent les saisies.
+  if(S.fatal||S.mode!=="live")b="";
+  else if(S.sync.hors)b='<div class="banner"><div class="wrap" id="hors-ligne">'+(!S.sync.attente?"Pas de réseau. Ce qui s'affiche date de votre dernière connexion."
+    :S.sync.persist?"Pas de réseau. Vos saisies sont gardées sur cet appareil et partiront toutes seules au retour de la connexion."
+    :"Pas de réseau. Gardez cette page ouverte jusqu'au retour de la connexion, sinon vos dernières saisies seront perdues.")+'</div></div>';
+  else
+/*FIN-SITE*/
   if(S.fatal)b='<div class="banner bad"><div class="wrap">Les données ne sont plus accessibles depuis cette page. Rechargez-la, ou vérifiez votre accès.</div></div>';
   else if(S.mode==="demo")b='<div class="banner"><div class="wrap">'+(SITE?"Démonstration. Les élèves sont des exemples et rien n'est enregistré.":S.hors?"Démonstration. Rien n'est enregistré hors de la page publiée.":"Démonstration. Pour enregistrer, ouvrez cette page en étant connecté à Claude.")+'</div></div>';
   else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
@@ -124,6 +140,11 @@ function render(){
   if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
 }
 function view(){
+/*SITE*/
+  if(S.fatal)return viewPanne();
+  if(S.mode==="login")return viewConnexion();
+  if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
+/*FIN-SITE*/
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
   if(porte())return quiEtesVous();
   const r=S.route;
@@ -292,7 +313,12 @@ function viewClub(){
     +'<h2>Données</h2><p class="sub">'+(SITE?"":"Seules les personnes invitées sur cette page voient les élèves. ")+'Un prénom et une initiale suffisent. Ne notez ni date de naissance ni information médicale.</p><div class="actions">'
     +(canExport()?'<button type="button" class="btn" id="exp-csv" data-action="export-csv">Exporter le suivi (CSV)</button><button type="button" class="btn" id="exp-json" data-action="export-json">Sauvegarde complète</button>':"")
     +(!ro&&ex?'<button type="button" class="btn danger" id="del-ex" data-action="supprimer-exemples">Supprimer les exemples</button>':"")+'</div>'
-    +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"");
+    +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"")
+/*SITE*/
+    +'<h2>Connexion</h2><p class="sub">Cet appareil reste connecté au club. Déconnectez-le s\'il ne doit plus servir au suivi.</p>'
+    +'<div class="actions"><button type="button" class="btn" id="deco" data-action="deconnexion">Se déconnecter</button></div>'
+/*FIN-SITE*/
+    ;
   return h;
 }
 function viewReferentiel(){

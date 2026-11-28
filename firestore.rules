@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Seul le compte du club lit et écrit. Tout le reste est refusé.
+    // Ces règles se collent dans la console Firebase (Firestore, onglet Règles). Ce fichier en est la copie de référence.
+    function club() {
+      return request.auth != null
+        && request.auth.token.email == 'moniteurs@lpc-suivi-n1.firebaseapp.com';
+    }
+    match /eleves/{id} { allow read, write: if club(); }
+    match /moniteurs/{id} { allow read, write: if club(); }
+    match /club/{id} { allow read, write: if club(); }
+  }
+}
