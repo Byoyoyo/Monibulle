@@ -128,7 +128,9 @@ const S={
     /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
     pal:{cle:"",ids:[],choix:false,open:"",mot:null},
     /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
-    prep:""}
+    prep:"",
+    /* Là où l'on en était dans la liste des élèves et dans le tableau, pour y revenir au même endroit. */
+    defil:{eleves:0,tableau:0}}
 };
 let db=null,downloads=null;
 

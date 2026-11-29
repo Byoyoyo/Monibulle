@@ -265,8 +265,9 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(dl.suggestedFilename(), 'fiche-n1-camille-r.html');
     const d = await lire(dl);
     assert.ok(d.includes("FICHE DE SUIVI ET D'ÉVALUATION N1") && d.includes('Vidage de masque, palmage, remontée à deux.') && d.includes('Compétence à valider'));
-    await page.click('a.back'); await page.waitForSelector('#continuer');
-    await page.click('a.back'); await carte(page, 'Camille R.').waitFor();
+    // La barre du bas reste là sur la fiche : on passe au Club sans revenir à la liste.
+    assert.strictEqual(await page.locator('#tabs').isVisible(), true);
+    assert.strictEqual(await page.getAttribute('#go-fiche', 'aria-current'), 'page');
     await page.click('#tab-club');
     await page.waitForSelector('#exp-csv');
     const [csv] = await Promise.all([page.waitForEvent('download'), page.click('#exp-csv')]);
@@ -303,9 +304,8 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('la palanquée et le tableau avec le vrai SDK : un appui pour deux élèves, un mot commun', async () => {
     const noa = await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).docs.find(d => d.data().nom === 'Noa B.').id);
-    await page.click('a.back');
-    await page.waitForSelector('#go-pal');
-    await page.click('#go-pal');
+    assert.strictEqual(await page.locator('#tabs').isVisible(), true, 'la barre reste là dans un élève');
+    await page.click('#tab-palanquee');
     await page.waitForSelector('.pal-choix');
     await page.click('#pal-' + camille); await page.click('#pal-' + noa);
     await page.click('#pal-continuer');

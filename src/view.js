@@ -130,13 +130,18 @@ const same=(a,b)=>a.name===b.name&&(a.id||"")===(b.id||"");
 function resetView(){S.ui.dateOpen=false;}
 /* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
 function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();}
+/* La liste des élèves et le tableau gardent leur place : en revenant d'un élève, on retrouve l'écran là où on l'avait laissé.
+   Partout ailleurs, un nouvel écran s'ouvre en haut. */
+const GARDE=["eleves","tableau"];
+function noterDefil(){const n=S.route.name;if(GARDE.indexOf(n)>=0){try{S.ui.defil[n]=window.scrollY||0;}catch(e){}}}
+function poserDefil(){const n=S.route.name;try{window.scrollTo(0,GARDE.indexOf(n)>=0?S.ui.defil[n]||0:0);}catch(e){}}
+function changerRoute(r){noterDefil();quitter();S.route=r;resetView();}
 function go(h){
   const r=parse(h),ch=!same(r,S.route);
-  if(ch)quitter();
-  S.route=r;if(ch)resetView();
+  if(ch)changerRoute(r);else S.route=r;
   try{if(location.hash!=="#"+h)location.hash=h;}catch(e){}
   render();
-  if(ch){try{window.scrollTo(0,0);}catch(e){}}
+  if(ch)poserDefil();
 }
 /* Tant que personne n'a dit qui il est sur cet appareil, on ne montre que ce choix. */
 const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.loaded.m);
@@ -151,14 +156,20 @@ function chrome(){
   $("#who-av").textContent=m?initiales(m.nom):"?";
   $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
   $("#who-sub").textContent=m?"Changer":"Choisir";
-  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"||n==="palanquee"
+  // La barre du bas ne disparaît jamais une fois qu'on sait qui tient l'appareil : on change d'endroit depuis n'importe quel écran.
+  $("#tabs").hidden=S.mode==="loading"||porte()
 /*SITE*/
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
 /*FIN-SITE*/
     ;
-  [["tab-eleves",n==="eleves"],["tab-tableau",n==="tableau"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
+  // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
+  const ro=readOnly(),np=ro||$("#tabs").hidden?0:palIds().length,pn=$("#tab-pal-n");
+  $("#tab-palanquee").hidden=ro;
+  pn.hidden=!np;pn.textContent=np?String(np):"";
+  $("#tab-pal-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
   let b="";
 /*SITE*/
   // Sur le site, une panne a son propre écran. Le bandeau sert à dire que le réseau manque et ce que deviennent les saisies.
@@ -231,10 +242,8 @@ function viewEleves(){
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
-  const pal=!ro&&!S.ui.arch&&actifs.length>1;
-  if(pal)h+='<a class="card pal-go" id="go-pal" href="#palanquee" data-go="palanquee"><span class="nm">Noter ma palanquée</span><span class="info">Plusieurs élèves d\'un coup, sur un seul écran.</span></a>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
-  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":pal?"Ou touchez un élève pour noter sa séance à lui.":"Touchez un élève pour noter sa séance.")+'</p>';
+  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
   else h+='<ul class="big">'+list.map(x=>{
@@ -247,16 +256,16 @@ function viewEleves(){
   return h;
 }
 
-/* Un élève : le même en-tête pour les deux étapes */
+/* Un élève : le même en-tête et les trois mêmes sous-onglets, quel que soit l'écran */
 function enteteEleve(id,e,st,step){
-  const a="e-"+esc(id),b="c-"+esc(id);
+  const a="e-"+esc(id),b="c-"+esc(id),d="d-"+esc(id);
   return '<a class="back" href="#eleves" data-go="eleves">Élèves</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
     +(readOnly()?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
     +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
-    +'<nav class="steps" aria-label="Les deux étapes"><a class="step" id="step-1" href="#'+a+'" data-go="'+a+'"'+(step===1?' aria-current="step"':"")+'><i>1</i>Séance</a>'
-    +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="step"':"")+'><i>2</i>Compétences</a></nav>';
+    +'<nav class="steps" aria-label="'+esc(e.nom)+'"><a class="step" id="step-1" href="#'+a+'" data-go="'+a+'"'+(step===1?' aria-current="page"':"")+'>Séance</a>'
+    +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="page"':"")+'>Compétences</a>'
+    +'<a class="step" id="go-fiche" href="#'+d+'" data-go="'+d+'"'+(step===3?' aria-current="page"':"")+'>Fiche</a></nav>';
 }
-const piedEleve=id=>'<p class="foot"><a class="link" id="go-fiche" href="#d-'+esc(id)+'" data-go="d-'+esc(id)+'">Voir la fiche et les séances passées</a></p>';
 const boiteComplet=st=>st.complet?'<section class="box ok"><p>Les 10 compétences sont acquises. Le président peut valider le Niveau 1.</p></section>':"";
 
 /* Étape 1 : ce que le moniteur d'avant a laissé, puis le mot de la séance */
@@ -283,7 +292,7 @@ function viewEleve(id){
       +'<button type="button" class="btn primary wide go" id="continuer" data-action="continuer">Continuer</button>'
       +'<p class="hint center">Ensuite, vous direz où en est '+esc(prenom(e))+' sur les compétences.</p>';
   }
-  return h+piedEleve(id);
+  return h;
 }
 
 /* Les trois réponses d'une compétence pour un élève, et la trace de ce qui est déjà noté. */
@@ -318,16 +327,16 @@ function viewComps(id){
   });
   h+='</ol>';
   if(!ro)h+='<p class="hint center mt16">Chaque appui est enregistré tout de suite.</p><button type="button" class="btn primary wide go" id="termine" data-action="termine">Terminé</button>';
-  return h+piedEleve(id);
+  return h;
 }
 
 /* La fiche : la grille du club telle qu'elle est remplie, puis les séances passées */
 function viewFiche(id){
   const e=S.eleves.get(id);
   if(!e)return introuvable();
-  const st=stats(e),g="e-"+esc(id),js=parJour(e);
-  const meta=[e.groupe||"","en formation depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):"",e.archive?"dossier archivé":""].filter(Boolean).join(", ");
-  let h='<a class="back" href="#'+g+'" data-go="'+g+'">'+esc(e.nom)+'</a><h1>Fiche '+esc(de(e.nom))+chipEx(e)+'</h1><p class="lead">'+esc(cap(meta))+'</p>'
+  const st=stats(e),js=parJour(e);
+  const meta=[e.groupe||"","en formation depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
+  let h=enteteEleve(id,e,st,3)+'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>'
     +'<h2>Les 10 compétences</h2><p class="sub">'+st.acq+(st.acq>1?" acquises":" acquise")+' sur '+NC+'.'
     +(st.limite&&!st.complet?" Tout doit être acquis avant le "+fmt(st.limite)+", c'est la règle fédérale des 15 mois.":"")+'</p><ol class="grille">';
   COMPS.forEach((c,i)=>{
@@ -339,18 +348,16 @@ function viewFiche(id){
   h+=js.length?'<ol class="journal">'+js.map(j=>'<li><h3>'+cap(jourDe(j.d))+' '+fmt(j.d)+', '+esc(j.who.map(monNom).join(" et "))+'</h3>'
       +mots(j)+ceJour(j.xs)+'</li>').join("")+'</ol>'
     :'<p class="empty">Aucune séance notée pour l\'instant.</p>';
-  h+='<div class="actions">'+(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")
-    +(readOnly()?"":'<button type="button" class="btn" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</div>';
+  if(canExport())h+='<div class="actions"><button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button></div>';
   return h;
 }
 
 /* Ma palanquée : plusieurs élèves notés sur un seul écran.
    D'abord qui est là, puis, compétence par compétence, où en est chacun. */
 function viewPalanquee(){
-  const retour='<a class="back" href="#eleves" data-go="eleves">Élèves</a>';
-  if(readOnly())return retour+'<p class="empty">En lecture seule, on ne note pas de séance.</p>';
+  if(readOnly())return '<h1>Ma palanquée</h1><p class="empty">En lecture seule, on ne note pas de séance.</p>';
   const ids=palIds(),P=S.ui.pal,tous=enFormation();
-  let h=retour+'<h1>Ma palanquée</h1>'
+  let h='<h1>Ma palanquée</h1>'
     +'<div class="seance pal-date"><p class="lead">Séance du '+longDate(S.seance)+'</p><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
   if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
   // Tant que personne n'est choisi, on reste sur le choix : il ne se referme qu'avec « Continuer ».
@@ -432,7 +439,8 @@ function viewTableau(){
 /* Moniteurs */
 function viewMoniteurs(){
   const ro=readOnly(),ms=moniteursActifs();
-  let h='<div class="tete"><h1>Moniteurs</h1>'+(ro?"":'<button type="button" class="btn small add" id="add-mon" data-action="ajouter-moniteur">Ajouter un moniteur</button>')+'</div><p class="sub">Les personnes qui notent les séances.</p>';
+  // À la porte (« Qui êtes-vous ? ») il n'y a pas encore de Club où revenir : le lien de retour n'apparaît qu'ensuite.
+  let h=(porte()?"":'<a class="back" href="#club" data-go="club">Club</a>')+'<div class="tete"><h1>Moniteurs</h1>'+(ro?"":'<button type="button" class="btn small add" id="add-mon" data-action="ajouter-moniteur">Ajouter un moniteur</button>')+'</div><p class="sub">Les personnes qui notent les séances.</p>';
   h+=ms.length?'<ul class="team">'+ms.map(p=>{
       const id=p[0],m=p[1];
       return '<li id="mon-'+esc(id)+'"><span class="who-l"><span class="av">'+esc(initiales(m.nom))+'</span><span><b>'+esc(m.nom)+chipEx(m)+'</b><small>'+esc(roleText(m))+(S.actif===id?", c'est vous":"")+'</small></span></span>'
@@ -445,9 +453,11 @@ function viewMoniteurs(){
 function viewClub(){
   const ro=readOnly(),arch=Array.from(S.eleves).filter(p=>p[1].archive).length;
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
-  let h='<h1>Club</h1>';
+  const nm=moniteursActifs().length;
+  let h='<h1>Club</h1>'
+    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
-    h+='<form data-form="club" class="inline" novalidate>'
+    h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
       +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
       +'<div class="field"><label for="c-jour">Jour des séances</label><select id="c-jour" name="jour"><option value="">Variable</option>'

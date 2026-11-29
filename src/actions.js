@@ -9,7 +9,7 @@ const A={
   "modifier-eleve"(){openEleve(S.route.id);},
   "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,{archive:!was,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
   "supprimer-eleve"(b){openConfirm("Supprimer cet élève ?","Toutes ses séances et ses compétences notées seront effacées, sans retour possible.","Supprimer l'élève","confirmer-suppression",b.dataset.id);},
-  "confirmer-suppression"(b){const id=b.dataset.id;closeModal();delete S.ui.drafts[draftKey(id)];S.route={name:"eleves"};go("eleves");delDoc("eleves",id);toast("Élève supprimé");},
+  "confirmer-suppression"(b){const id=b.dataset.id;closeModal();delete S.ui.drafts[draftKey(id)];S.route={name:"eleves"};go("eleves");poserDefil();delDoc("eleves",id);toast("Élève supprimé");},
   "supprimer-exemples"(){openConfirm("Supprimer les exemples ?","Les élèves et les moniteurs marqués « exemple » seront effacés. Vos vrais élèves ne bougent pas.","Supprimer les exemples","confirmer-exemples","");},
   "confirmer-exemples"(){
     closeModal();
@@ -56,8 +56,8 @@ const A={
     palGarder();go("palanquee");
   },
   "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
-  "voir-archives"(){S.ui.arch=!S.ui.arch;render();},
-  "aller-archives"(){S.ui.arch=true;go("eleves");},
+  "voir-archives"(){S.ui.arch=!S.ui.arch;render();try{window.scrollTo(0,0);}catch(e){}},
+  "aller-archives"(){S.ui.arch=true;S.ui.defil.eleves=0;go("eleves");},
   "export-csv"(){sauver("suivi-n1-"+todayISO()+".csv",csvGroupe());},
   "export-json"(){
     const o={exporte:now(),club:S.club,moniteurs:Array.from(S.moniteurs).map(p=>Object.assign({id:p[0]},p[1])),eleves:Array.from(S.eleves).map(p=>Object.assign({id:p[0]},p[1]))};
@@ -111,7 +111,14 @@ document.addEventListener("click",ev=>{
   const t=ev.target;if(!t||!t.closest)return;
   if(t.hasAttribute&&t.hasAttribute("data-overlay")){closeModal();S.after=null;return;}
   const a=t.closest("[data-go]");
-  if(a){ev.preventDefault();go(a.getAttribute("data-go"));return;}
+  if(a){
+    ev.preventDefault();
+    const h=a.getAttribute("data-go"),dejaLa=same(parse(h),S.route);
+    go(h);
+    // Toucher l'onglet de l'écran où l'on est déjà remonte en haut, comme dans les applis du téléphone.
+    if(dejaLa&&a.closest("#tabs")){try{window.scrollTo(0,0);}catch(e){}}
+    return;
+  }
   const b=t.closest("[data-action]");
   if(!b||b.disabled)return;
   const h=A[b.getAttribute("data-action")];
@@ -158,6 +165,6 @@ document.addEventListener("visibilitychange",()=>{
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});
 window.addEventListener("hashchange",()=>{
   const r=parse(location.hash);
-  if(!same(r,S.route)){quitter();S.route=r;resetView();render();try{window.scrollTo(0,0);}catch(e){}}
+  if(!same(r,S.route)){changerRoute(r);render();poserDefil();}
 });
 
