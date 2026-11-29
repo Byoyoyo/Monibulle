@@ -575,7 +575,11 @@ function planHTML(P){
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
   return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
     +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
-    +'<p class="center"><button type="button" class="link" id="sea-effacer" data-action="sea-effacer">Effacer cette proposition</button></p></section>';
+    +'<p class="center"><button type="button" class="link" id="sea-effacer" data-action="sea-effacer">Effacer cette proposition</button></p>'
+    // Après la plongée, on revient ici relire la séance : le débrief est à un appui.
+    +(NAV2?'<button type="button" class="btn primary wide go" id="sea-noter" data-action="sea-noter">Noter la séance</button>'
+      +'<p class="hint center" id="sea-noter-aide">Après la plongée. Vous arrivez au débrief, pour dire où en est chaque élève.</p>':"")
+    +'</section>';
 }
 function viewSeance(){
   if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';

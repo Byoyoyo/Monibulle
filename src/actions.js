@@ -13,6 +13,12 @@ const A={
     go("seance");
   },
   "sea-gestes"(){const Z=soir();Z.etape=2;soirGarder();go("soir");},
+  "sea-noter"(){
+    // Après la plongée : le débrief s'ouvre sur les gestes de la séance proposée.
+    const Z=soir(),P=sea().plan;
+    if(!Z.gestes.length&&P&&Array.isArray(P.themes))Z.gestes=P.themes.filter(t=>{const th=themeDe(t);return !!(th&&th.comp);});
+    Z.etape=3;Z.plus="";soirGarder();go("soir");
+  },
   "soir-termine"(){
     const ids=palIds();
     soirNotes();
