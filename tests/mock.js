@@ -78,7 +78,28 @@
     me: async () => ({ id: 'u_test', name: '' }), profiles: async () => ({})
   });
   const downloads = Object.freeze({ save: async r => { cfg.saved.push({ filename: r.filename, data: typeof r.data === 'string' ? r.data : '[binaire]' }); return { status: 'saved' }; } });
+  // Claude imité pour la mise au propre : il corrige deux ou trois choses, sans toucher aux repères [E1].
+  // OPT.sample : 'absent' (pas de capacité), 'refuse' (accord refusé), 'occupe' (trop de demandes), 'lent' (répond en 2 s).
+  cfg.sampleCalls = [];
+  cfg.sampleMode = OPT.sample || 'ok';
+  cfg.sampleReply = t => {
+    let r = t.replace(/poumon[ -]?bal+ast/gi, 'poumon-ballast').replace(/\s+/g, ' ').trim();
+    r = r.charAt(0).toUpperCase() + r.slice(1);
+    return /[.!?]$/.test(r) ? r : r + '.';
+  };
+  const sample = Object.freeze(Object.assign(async (input, opts) => {
+    cfg.sampleCalls.push({ input, opts: { modelTier: opts && opts.modelTier, cache: opts && opts.cache } });
+    if (cfg.sampleMode === 'refuse') throw { code: 'not_granted', message: 'refusé' };
+    if (cfg.sampleMode === 'occupe') throw { code: 'rate_limited', message: 'trop' };
+    await new Promise((res, rej) => {
+      const t = setTimeout(res, cfg.sampleMode === 'lent' ? 2000 : 60);
+      const sig = opts && opts.signal;
+      if (sig) sig.addEventListener('abort', () => { clearTimeout(t); const e = new Error('abandon'); e.name = 'AbortError'; rej(e); });
+    });
+    const m = /<note>\n([\s\S]*)\n<\/note>/.exec(String(input));
+    return { text: cfg.sampleReply(m ? m[1] : ''), truncated: false };
+  }, { limits: async () => ({ images: false }) }));
   window.claude = Object.freeze({
-    use: name => new Promise(res => setTimeout(() => res(name === 'db' ? (cfg.noDb ? null : db) : name === 'user' ? user : name === 'downloads' ? downloads : null), 30))
+    use: name => new Promise(res => setTimeout(() => res(name === 'db' ? (cfg.noDb ? null : db) : name === 'user' ? user : name === 'downloads' ? downloads : name === 'sample' ? (cfg.sampleMode === 'absent' ? null : sample) : null), 30))
   });
 })();

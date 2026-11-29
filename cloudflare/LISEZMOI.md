@@ -1,0 +1,38 @@
+# Le relais IA de la mise au propre
+
+Le bouton « Mettre au propre » du site envoie le mot de la séance à ce relais, qui le fait corriger par un modèle
+d'IA hébergé chez Cloudflare (Workers AI) et renvoie le texte.
+
+- **Gratuit.** Le plan gratuit de Workers AI donne chaque jour une part de calcul, largement assez pour un club.
+  Rien ne peut être facturé sur ce plan. Une fois la part du jour épuisée, le bouton dit de réessayer le lendemain.
+- **Discret.** Le site remplace les prénoms des élèves par des repères [E1], [E2]… avant l'envoi et les remet au retour.
+  Cloudflare ne garde pas les textes et ne s'en sert pas pour entraîner de modèle.
+- **Fermé.** Le relais n'accepte que le site `lpc-moniteurs.fr` et les appareils connectés avec le code du club.
+  Il ne fait rien d'autre que mettre au propre une note : la consigne est dans le relais, pas dans la demande.
+- **Aucune clé secrète.** Le relais parle au modèle par une liaison interne de Cloudflare.
+
+## Mise en place (une fois, une dizaine de minutes, plus simple depuis un ordinateur)
+
+1. Créer un compte gratuit sur https://dash.cloudflare.com/sign-up (une adresse mail et un mot de passe).
+2. Dans le menu, ouvrir **Workers & Pages** (parfois rangé sous « Compute »), puis **Create**,
+   puis **Start with Hello World!**. Nommer le Worker `lpc-ia` et cliquer **Deploy**.
+3. Cliquer **Edit code**. Tout effacer dans l'éditeur, coller à la place le contenu de `relais-ia.js`, puis **Deploy**.
+4. Revenir au Worker, onglet **Settings**, rubrique **Bindings**, **Add**, choisir **Workers AI**.
+   Nom de la variable `AI` (en majuscules). Enregistrer.
+5. Ouvrir l'adresse du Worker dans un navigateur, de la forme `https://lpc-ia.<votre-sous-domaine>.workers.dev`.
+   La page doit afficher `{"erreur":"origine"}`. C'est normal : le relais refuse tout ce qui ne vient pas du site.
+6. Mettre cette adresse dans `IA_URL`, au début de `src/base.js`, lancer `python3 build.py` et les tests, pousser.
+   L'adresse n'est pas un secret.
+
+Les noms des menus de Cloudflare changent parfois un peu. L'essentiel tient en trois choses, un Worker avec
+ce code, une liaison Workers AI nommée `AI`, et son adresse dans `IA_URL`.
+
+## Modifier la consigne
+
+La consigne vit dans `src/logic.js` (entre `/*CONSIGNE-IA*/` et `/*FIN-CONSIGNE-IA*/`). `build.py` la recopie
+dans `relais-ia.js`. Après un changement, recoller `relais-ia.js` dans le Worker (étape 3).
+
+## Modèles
+
+Gemma 4 (Google, modèle ouvert) en premier, Mistral Small 3.1 en secours si Gemma ne répond pas.
+Pour en changer, modifier la liste `MODELES` au début de `relais-ia.js`.

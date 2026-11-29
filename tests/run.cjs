@@ -946,6 +946,150 @@ const LONGWAIT = { timeout: 12000 };
     await ctx.close();
   }
 
+  console.log('Mettre au propre avec l\'IA (fausse plateforme), sur téléphone');
+  {
+    const { ctx, page, errors } = await open(browser, { viewport: { width: 390, height: 780 }, dsf: 2 });
+    const M = () => page.evaluate(() => window.__MOCK);
+    const mode = m => page.evaluate(m => { window.__MOCK.sampleMode = m; }, m);
+    const appels = () => page.evaluate(() => window.__MOCK.sampleCalls.length);
+    const toastDit = async re => { await page.waitForFunction(src => [...document.querySelectorAll('#toast .toast')].some(t => new RegExp(src).test(t.textContent)), re.source); };
+    const DICTE = 'camille a bien travaillé le poumon balast avec Noa';
+    const PROPRE = 'camille a bien travaillé le poumon-ballast avec Noa.';
+    await step('le bouton est sous le mot de la séance, et ne part pas sans quelques mots', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await page.click('#row-ex1');
+      await page.waitForSelector('#ia-note');
+      assert.strictEqual((await txt(page, '#ia-note')).trim(), 'Mettre au propre');
+      const bChamp = await page.locator('#note-seance').boundingBox(), bBouton = await page.locator('#ia-note').boundingBox(), bSuite = await page.locator('#continuer').boundingBox();
+      assert.ok(bChamp.y + bChamp.height < bBouton.y && bBouton.y + bBouton.height < bSuite.y, 'entre le champ et « Continuer »');
+      await page.click('#ia-note');
+      await toastDit(/^Écrivez ou dictez d'abord quelques mots\.$/);
+      await page.fill('#note-seance', 'Bien.');
+      await page.click('#ia-note');
+      assert.strictEqual(await appels(), 0);
+      await noOverflow(page);
+      await shot(page, 'ia-1-bouton', false);
+    });
+    await step('un appui : le texte est mis au propre, et les prénoms ne partent pas', async () => {
+      await page.fill('#note-seance', DICTE);
+      await page.click('#ia-note');
+      await page.waitForSelector('#ia-fait');
+      assert.strictEqual(await page.inputValue('#note-seance'), PROPRE, 'les prénoms reviennent à leur place');
+      const m = await M();
+      assert.strictEqual(m.sampleCalls.length, 1);
+      const envoi = m.sampleCalls[0].input;
+      assert.match(envoi, /^Tu mets au propre la note qu'un moniteur de plongée/);
+      assert.ok(envoi.endsWith('<note>\n[E1] a bien travaillé le poumon balast avec [E2]\n</note>'), envoi.slice(-90));
+      assert.ok(!/amille|Noa/.test(envoi), 'aucun prénom dans ce qui part');
+      assert.deepStrictEqual(m.sampleCalls[0].opts, { modelTier: 'quick', cache: false });
+      assert.match(await txt(page, '#ia-fait'), /^Texte mis au propre par l'IA\. Relisez-le, vous pouvez encore le modifier\.\s*Garder\s*Revenir à mon texte$/);
+      assert.strictEqual(await page.locator('#ia-note').count(), 0, 'le bouton laisse la place au choix');
+      await noOverflow(page);
+      await shot(page, 'ia-2-propose', false);
+    });
+    await step('« Revenir à mon texte » remet le texte dicté, « Garder » garde la mise au propre', async () => {
+      await page.click('#ia-revenir');
+      assert.strictEqual(await page.inputValue('#note-seance'), DICTE);
+      assert.strictEqual(await page.locator('#ia-fait').count(), 0);
+      await page.click('#ia-note');
+      await page.waitForSelector('#ia-garder');
+      await page.click('#ia-garder');
+      assert.strictEqual(await page.locator('#ia-fait').count(), 0);
+      assert.strictEqual(await page.inputValue('#note-seance'), PROPRE);
+      assert.strictEqual(await page.locator('#ia-note').count(), 1, 'on peut recommencer');
+      // On retouche à la main, puis on continue : c'est ce qui est à l'écran qui est enregistré.
+      await page.fill('#note-seance', PROPRE + ' À revoir.');
+      await page.click('#continuer');
+      await page.waitForSelector('.seg'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex1')).j[S8 + '_note_mseb'].txt, PROPRE + ' À revoir.');
+    });
+    await step('pendant la mise au propre : le champ attend, et « Annuler » rend la main sans rien changer', async () => {
+      await mode('lent');
+      await page.click('#tab-eleves');
+      await page.click('#row-ex4');
+      await page.waitForSelector('#ia-note');
+      await page.fill('#note-seance', 'vidage de masque et palmage en surface');
+      await page.click('#ia-note');
+      await page.waitForSelector('#ia-annuler');
+      assert.strictEqual((await txt(page, '#ia-note')).trim(), 'Mise au propre…');
+      assert.strictEqual(await page.locator('#ia-note').isDisabled(), true);
+      assert.strictEqual(await page.getAttribute('#note-seance', 'readonly'), '');
+      await shot(page, 'ia-3-attente', false);
+      await page.click('#ia-annuler');
+      assert.strictEqual(await page.getAttribute('#note-seance', 'readonly'), null);
+      assert.strictEqual((await txt(page, '#ia-note')).trim(), 'Mettre au propre');
+      await page.waitForTimeout(2300);
+      assert.strictEqual(await page.locator('#ia-fait').count(), 0, 'la réponse arrivée après coup est ignorée');
+      assert.strictEqual(await page.inputValue('#note-seance'), 'vidage de masque et palmage en surface');
+    });
+    await step('quitter l\'écran pendant la mise au propre : le mot part tel quel, la réponse tardive est ignorée', async () => {
+      await page.click('#ia-note');
+      await page.waitForSelector('#ia-annuler');
+      await page.click('#tab-tableau');
+      await page.waitForSelector('.tableau'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex4')).j[S8 + '_note_mseb'].txt, 'vidage de masque et palmage en surface');
+      await page.waitForTimeout(2300);
+      await page.click('#tab-eleves');
+      await page.click('#row-ex4');
+      await page.waitForSelector('#ia-note');
+      assert.strictEqual(await page.inputValue('#note-seance'), 'vidage de masque et palmage en surface');
+      assert.strictEqual(await page.locator('#ia-fait').count(), 0);
+      assert.strictEqual((await txt(page, '#ia-note')).trim(), 'Mettre au propre');
+    });
+    await step('rien à corriger, trop de demandes : on le dit, le texte ne bouge pas', async () => {
+      await mode('ok');
+      await page.fill('#note-seance', 'Bonne séance en grand bain.');
+      await page.click('#ia-note');
+      await toastDit(/^Rien à corriger, votre texte est déjà propre\.$/);
+      assert.strictEqual(await page.locator('#ia-fait').count(), 0);
+      await mode('occupe');
+      await page.fill('#note-seance', 'palmage a revoir en surface');
+      await page.click('#ia-note');
+      await toastDit(/^Trop de demandes d'un coup\. Réessayez dans une minute\.$/);
+      assert.strictEqual(await page.inputValue('#note-seance'), 'palmage a revoir en surface');
+      assert.strictEqual(await page.locator('#ia-note').count(), 1);
+    });
+    await step('le mot de la palanquée se met au propre aussi', async () => {
+      await mode('ok');
+      await page.click('#tab-palanquee');
+      await page.waitForSelector('.pal-choix');
+      await page.click('#pal-ex3'); await page.click('#pal-ex2');
+      await page.click('#pal-continuer');
+      await page.waitForSelector('#ia-pal');
+      await page.fill('#pal-mot', 'tour d horizon et poumon balast pour Inès et Hugo');
+      await page.click('#ia-pal');
+      await page.waitForSelector('#ia-fait');
+      assert.strictEqual(await page.inputValue('#pal-mot'), 'Tour d horizon et poumon-ballast pour Inès et Hugo.');
+      assert.ok((await M()).sampleCalls.pop().input.endsWith('<note>\ntour d horizon et poumon balast pour [E1] et [E2]\n</note>'));
+      await page.click('#pal-termine');
+      await page.waitForSelector('#row-ex1'); await settle(page);
+      for (const id of ['ex3', 'ex2']) assert.strictEqual((await docOf(page, 'eleves/' + id)).j[S8 + '_note_mseb'].txt, 'Tour d horizon et poumon-ballast pour Inès et Hugo.', id);
+    });
+    await step('l\'accord refusé dans Claude : le bouton s\'efface', async () => {
+      await mode('refuse');
+      await page.click('#row-ex1');
+      await page.waitForSelector('#ia-note');
+      await page.fill('#note-seance', 'remontée controlée à revoir');
+      await page.click('#ia-note');
+      await toastDit(/^La mise au propre n'est pas autorisée ici\.$/);
+      assert.strictEqual(await page.locator('#ia-note').count(), 0);
+      assert.strictEqual(await page.inputValue('#note-seance'), 'remontée controlée à revoir');
+      assert.deepStrictEqual(errors, []);
+    });
+    await ctx.close();
+    const sans = await open(browser, { viewport: { width: 390, height: 780 }, opt: { sample: 'absent' } });
+    await step('sans IA disponible, pas de bouton', async () => {
+      await sans.page.waitForSelector('#qui-mseb', LONGWAIT);
+      await sans.page.click('#qui-mseb');
+      await sans.page.click('#row-ex1');
+      await sans.page.waitForSelector('#continuer');
+      assert.strictEqual(await sans.page.locator('#ia-note').count(), 0);
+      assert.strictEqual(await sans.page.locator('.dictee').count(), 1);
+    });
+    await sans.ctx.close();
+  }
+
   console.log('La navigation garde sa place (fausse plateforme), sur petit téléphone');
   {
     const { ctx, page, errors } = await open(browser, { viewport: { width: 360, height: 480 }, dsf: 2 });

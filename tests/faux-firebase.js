@@ -51,6 +51,7 @@
   const firestore = () => store;
   firestore.FieldPath = FieldPath;
   const auth = {
+    get currentUser() { const u = lire().user; return u ? { ...u, getIdToken: async () => 'jeton-faux-' + u.uid } : null; },
     onAuthStateChanged(cb) { comptes.add(cb); setTimeout(() => cb(lire().user || null), 20); return () => comptes.delete(cb); },
     signInWithEmailAndPassword(mail, code) {
       return new Promise((ok, ko) => setTimeout(() => {

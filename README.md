@@ -31,6 +31,10 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 - **La configuration Firebase** écrite dans `src/base.js` n'est pas un secret, Firebase la prévoit publique.
   Ce qui protège les données, c'est le code du club et les règles.
 - **Trois collections** : `eleves`, `moniteurs`, et `club` (un seul document, `config`).
+- **La mise au propre par l'IA** passe par un petit relais Cloudflare (`cloudflare/relais-ia.js`), sur le plan
+  gratuit de Workers AI. Le site remplace les prénoms des élèves par des repères avant l'envoi. Le relais n'accepte
+  que le site et le compte du club, garde la consigne, et ne conserve rien. Tant que `IA_URL` est vide dans
+  `src/base.js`, le bouton « Mettre au propre » n'apparaît pas. Mise en place dans `cloudflare/LISEZMOI.md`.
 
 ## Ce qu'il y a dans ce dépôt
 
@@ -43,13 +47,14 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Ce qui permet d'ajouter le site à l'écran d'accueil d'un téléphone. |
 | `src/` | Les sources, en sept morceaux (en-tête et styles, données, écrans, exports, base Firebase, actions, démarrage). |
 | `build.py` | Assemble `index.html` (le site) et `build/artefact.html` (la maquette publiée dans Claude, avec ses élèves d'exemple). |
-| `tests/` | Les tests automatiques, joués dans Chrome sans écran. |
+| `cloudflare/` | Le relais de la mise au propre par l'IA, à coller dans un Worker Cloudflare. Voir `cloudflare/LISEZMOI.md`. |
+| `tests/` | Les tests automatiques, joués dans Chrome sans écran, et ceux du relais (`node tests/run-relais.mjs`). |
 
 ## Modifier l'appli
 
 1. Changer les fichiers de `src/`.
 2. Lancer `python3 build.py`.
-3. Lancer les tests avec `node tests/run-site.cjs` puis `node tests/run.cjs`
+3. Lancer les tests avec `node tests/run-site.cjs`, `node tests/run.cjs` et `node tests/run-relais.mjs`
    (une fois `npm ci` fait dans `tests/`, avec Playwright et Chrome installés).
 4. Pousser sur `main`. Le site se met à jour tout seul en une minute ou deux.
 
@@ -60,3 +65,4 @@ essayer le site pour de vrai.
 ## Données
 
 Un prénom et une initiale suffisent pour un élève. Ni date de naissance, ni information médicale.
+Cela vaut aussi pour les mots de séance, qui passent par l'IA quand on les met au propre.

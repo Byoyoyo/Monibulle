@@ -403,6 +403,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     noa = await idDe(p, 'Noa B.');
     await carte(p, 'Noa B.').click();
     await p.waitForSelector('#continuer');
+    assert.strictEqual(await p.locator('#ia-note').count(), 0, 'pas de bouton IA tant que le relais n\'est pas branché');
     await p.fill('#note-seance', 'Première séance.');
     await p.click('#continuer');
     await p.waitForSelector('.seg');
@@ -468,6 +469,67 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('aucune erreur JavaScript (B)', async () => assert.deepStrictEqual(errors3, []));
   await ctx3.close();
+
+  console.log('C. Mise au propre par le relais Cloudflare (relais imité)');
+  // Le site tel qu'il sera une fois l'adresse du relais renseignée : on la pose dans la page servie, le relais est imité.
+  const RELAIS = 'https://relais-ia.exemple.workers.dev/';
+  const ctx5 = await browser.newContext(tel);
+  ctx5.setDefaultTimeout(6000);
+  await fauxSdk(ctx5);
+  await ctx5.route(u => u.href === srv.url + '/' || u.href === srv.url + '/index.html', async r => {
+    const corps = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
+    assert.ok(corps.includes('const IA_URL="";'));
+    await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace('const IA_URL="";', 'const IA_URL=' + JSON.stringify(RELAIS) + ';') });
+  });
+  const recus = [];
+  let reponse = { status: 200, body: { texte: '[E1] a bien travaillé le poumon-ballast.' } };
+  await ctx5.route(RELAIS, async r => {
+    const q = r.request();
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': srv.url, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
+    recus.push({ auth: q.headers()['authorization'], corps: q.postDataJSON() });
+    await r.fulfill({ status: reponse.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': srv.url }, body: JSON.stringify(reponse.body) });
+  });
+  const pi = await ctx5.newPage();
+  await pi.addInitScript({ content: CLOCK });
+  await pi.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: {} })); } catch (e) {} }, CODE);
+  const errors5 = [];
+  surveiller(pi, errors5);
+  await police(pi);
+  await step('le bouton envoie la note sans prénom, avec le jeton du club, et pose la réponse', async () => {
+    await pi.goto(srv.url + '/');
+    await pi.waitForSelector('#k-code');
+    await connexion(pi, CODE);
+    await pi.waitForSelector('#add-mon');
+    await ajouterMoniteur(pi, 'Seb', 'E1');
+    await pi.waitForSelector('#add-eleve');
+    await ajouterEleve(pi, 'Camille R.');
+    await carte(pi, 'Camille R.').click();
+    await pi.waitForSelector('#ia-note');
+    await pi.fill('#note-seance', 'Camille a bien travaillé le poumon balast');
+    await pi.click('#ia-note');
+    await pi.waitForSelector('#ia-fait');
+    assert.strictEqual(await pi.inputValue('#note-seance'), 'Camille a bien travaillé le poumon-ballast.');
+    assert.deepStrictEqual(recus, [{ auth: 'Bearer jeton-faux-uid-club', corps: { texte: '[E1] a bien travaillé le poumon balast' } }]);
+    await pi.click('#ia-garder');
+  });
+  await step('la part gratuite épuisée, la connexion refusée : on le dit, le texte ne bouge pas', async () => {
+    reponse = { status: 429, body: { erreur: 'quota' } };
+    await pi.fill('#note-seance', 'palmage a revoir en surface');
+    await pi.click('#ia-note');
+    await toastDit(pi, /L'IA a assez travaillé pour aujourd'hui\. Réessayez demain, votre texte n'a pas bougé\./);
+    assert.strictEqual(await pi.inputValue('#note-seance'), 'palmage a revoir en surface');
+    assert.strictEqual(await pi.locator('#ia-note').count(), 1);
+    reponse = { status: 502, body: { erreur: 'ia' } };
+    await pi.click('#ia-note');
+    await toastDit(pi, /La mise au propre n'a pas marché\. Votre texte n'a pas bougé\./);
+    reponse = { status: 401, body: { erreur: 'connexion' } };
+    await pi.click('#ia-note');
+    await toastDit(pi, /La mise au propre n'est pas autorisée ici\./);
+    assert.strictEqual(await pi.locator('#ia-note').count(), 0, 'le bouton s\'efface');
+    assert.strictEqual(await pi.inputValue('#note-seance'), 'palmage a revoir en surface');
+  });
+  await step('aucune erreur JavaScript (C)', async () => assert.deepStrictEqual(errors5, []));
+  await ctx5.close();
 
   const ctx4 = await browser.newContext(tel);
   ctx4.setDefaultTimeout(6000);

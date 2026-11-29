@@ -25,6 +25,15 @@ def variante(site):
     return s.replace('/*@SITE*/false', 'true' if site else 'false')
 
 site, artefact = variante(True), variante(False)
+
+# La consigne de la mise au propre vit dans src/logic.js. Le relais Cloudflare en garde une copie : on la recopie à chaque construction.
+RE_CONSIGNE = re.compile(r'/\*CONSIGNE-IA\*/.*?/\*FIN-CONSIGNE-IA\*/', re.S)
+consigne = RE_CONSIGNE.search(src).group(0)
+relais_f = os.path.join('cloudflare', 'relais-ia.js')
+relais = open(relais_f, encoding='utf-8').read()
+nouveau = RE_CONSIGNE.sub(lambda m: consigne, relais)
+if nouveau != relais:
+    open(relais_f, 'w', encoding='utf-8').write(nouveau)
 os.makedirs('build', exist_ok=True)
 open('index.html', 'w', encoding='utf-8').write(site)
 open(os.path.join('build', 'artefact.html'), 'w', encoding='utf-8').write(artefact)
@@ -48,6 +57,10 @@ for mot in ['manifest.webmanifest', 'apple-touch-icon', 'createObjectURL', 'cons
 for f in re.findall(r'<script src="([^"]+)"', site):
     if not os.path.exists(f):
         erreurs.append('site, fichier absent : ' + f)
+if 'const IA_URL=' not in site or 'CONSIGNE_IA' not in artefact:
+    erreurs.append('mise au propre : IA_URL ou CONSIGNE_IA absent')
+if RE_CONSIGNE.search(open(relais_f, encoding='utf-8').read()).group(0) != consigne:
+    erreurs.append('relais : la consigne diffère de src/logic.js')
 if 'const SITE=false;' not in artefact:
     erreurs.append('artefact, manque : const SITE=false;')
 if erreurs:

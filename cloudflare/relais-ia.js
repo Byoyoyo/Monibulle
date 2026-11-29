@@ -1,0 +1,135 @@
+// Relais IA du site https://lpc-moniteurs.fr
+// Il met au propre le mot d'une séance avec Workers AI, sur le plan gratuit de Cloudflare.
+//
+// À coller tel quel dans un Worker Cloudflare qui a une liaison Workers AI nommée AI (voir LISEZMOI.md).
+// Il ne garde rien. Il vérifie que l'appel vient du site et d'un appareil connecté avec le code du club,
+// envoie la note au modèle (le site a déjà remplacé les prénoms des élèves par des repères [E1], [E2]…)
+// et renvoie le texte mis au propre.
+//
+// La consigne ci-dessous est recopiée depuis src/logic.js par build.py : la modifier là-bas, pas ici.
+
+const PROJET = "lpc-suivi-n1";
+const COMPTE = "moniteurs@lpc-suivi-n1.firebaseapp.com";
+const ORIGINES = ["https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr"];
+// Le premier modèle qui répond gagne. Gemma 4 est ouvert au plan gratuit, Mistral Small sert de secours.
+const MODELES = [
+  { id: "@cf/google/gemma-4-26b-a4b-it", options: { chat_template_kwargs: { enable_thinking: false } } },
+  { id: "@cf/google/gemma-4-26b-a4b-it", options: {} },
+  { id: "@cf/mistralai/mistral-small-3.1-24b-instruct", options: {} },
+];
+const CLES_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const MAX = 1000;
+
+/*CONSIGNE-IA*/const CONSIGNE_IA=`Tu mets au propre la note qu'un moniteur de plongée a écrite ou dictée après une séance de formation Niveau 1 (FFESSM). La note est entre les balises <note> et </note>.
+- Corrige l'orthographe, la grammaire et la ponctuation.
+- Corrige les mots que la dictée vocale a mal compris quand le bon mot est évident, surtout le vocabulaire de la plongée (palmage, poumon-ballast, gilet, stab, détendeur, embout, vidage de masque, lâcher et reprise d'embout, remontée contrôlée, tour d'horizon, signes, palier, bloc, lestage, canard, flottabilité).
+- Garde le sens, les faits, le ton et la personne grammaticale du moniteur. Fais des phrases courtes.
+- N'ajoute aucune information, aucune appréciation et aucun conseil absents de la note. Ne retire aucun fait.
+- Si la note est longue ou se répète, resserre-la sans perdre de fait.
+- Les repères entre crochets comme [E1] remplacent des prénoms d'élèves. Recopie-les tels quels.
+- Réponds uniquement par la note mise au propre, en français, sans titre, sans liste, sans guillemets, sans balises et sans commentaire, en 800 caractères au plus.`;/*FIN-CONSIGNE-IA*/
+
+export default {
+  async fetch(req, env) {
+    const origine = req.headers.get("Origin") || "";
+    const permise = ORIGINES.includes(origine);
+    const base = permise ? { "Access-Control-Allow-Origin": origine, "Vary": "Origin" } : { "Vary": "Origin" };
+    const json = (o, status) => new Response(JSON.stringify(o), { status, headers: { ...base, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+
+    if (req.method === "OPTIONS") {
+      if (!permise) return new Response(null, { status: 403, headers: base });
+      return new Response(null, { status: 204, headers: { ...base, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } });
+    }
+    if (!permise) return json({ erreur: "origine" }, 403);
+    if (req.method !== "POST") return json({ erreur: "methode" }, 405);
+
+    const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!(await jetonValide(jeton))) return json({ erreur: "connexion" }, 401);
+
+    let texte = "";
+    try { const b = await req.json(); texte = b && typeof b.texte === "string" ? b.texte.trim() : ""; } catch (e) {}
+    if (!texte || texte.length > MAX) return json({ erreur: "texte" }, 400);
+    if (!env || !env.AI || typeof env.AI.run !== "function") return json({ erreur: "liaison" }, 500);
+
+    for (const m of MODELES) {
+      try {
+        const r = await env.AI.run(m.id, {
+          messages: [{ role: "system", content: CONSIGNE_IA }, { role: "user", content: "<note>\n" + texte + "\n</note>" }],
+          max_tokens: 700, temperature: 0.2, ...m.options,
+        });
+        const t = texteDe(r).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+        if (t) return json({ texte: t.slice(0, MAX) }, 200);
+      } catch (e) {
+        if (quotaEpuise(e)) return json({ erreur: "quota" }, 429);
+      }
+    }
+    return json({ erreur: "ia" }, 502);
+  },
+};
+
+// Le texte de la réponse, quelle que soit sa forme (Workers AI classique ou format OpenAI).
+function texteDe(r) {
+  if (!r) return "";
+  if (typeof r === "string") return r;
+  if (typeof r.response === "string") return r.response;
+  const c = Array.isArray(r.choices) && r.choices[0];
+  if (c) {
+    if (c.message && typeof c.message.content === "string") return c.message.content;
+    if (typeof c.text === "string") return c.text;
+  }
+  if (r.result) return texteDe(r.result);
+  return "";
+}
+
+// La part gratuite du jour est épuisée : inutile d'essayer un autre modèle, elle est commune à tous.
+function quotaEpuise(e) {
+  return /4006|daily free allocation|neurons/i.test(String((e && (e.message || e)) || ""));
+}
+
+// ===== Vérification du jeton de connexion Firebase (celui du compte unique du club) =====
+let cles = null, clesExpire = 0, clesLues = 0;
+
+const b64url = s => {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+};
+const lireJSON = s => JSON.parse(new TextDecoder().decode(b64url(s)));
+
+async function cle(kid) {
+  const n = Date.now();
+  const connue = cles && cles.some(k => k.kid === kid);
+  // On relit les clés publiques de Google quand elles ont expiré, ou pour une clé inconnue (au plus une fois par minute).
+  if (!cles || n > clesExpire || (!connue && n - clesLues > 60000)) {
+    clesLues = n;
+    const r = await fetch(CLES_URL);
+    if (r.ok) {
+      const j = await r.json();
+      const m = /max-age=(\d+)/.exec(r.headers.get("Cache-Control") || "");
+      cles = Array.isArray(j.keys) ? j.keys : [];
+      clesExpire = n + (m ? +m[1] : 3600) * 1000;
+    }
+  }
+  return (cles && cles.find(k => k.kid === kid)) || null;
+}
+
+async function jetonValide(jeton) {
+  try {
+    const p = String(jeton || "").split(".");
+    if (p.length !== 3) return false;
+    const h = lireJSON(p[0]), c = lireJSON(p[1]);
+    if (h.alg !== "RS256" || !h.kid) return false;
+    const n = Math.floor(Date.now() / 1000);
+    if (c.aud !== PROJET || c.iss !== "https://securetoken.google.com/" + PROJET) return false;
+    if (typeof c.exp !== "number" || c.exp <= n) return false;
+    if (typeof c.iat !== "number" || c.iat > n + 300) return false;
+    if (typeof c.auth_time === "number" && c.auth_time > n + 300) return false;
+    if (!c.sub || c.email !== COMPTE) return false;
+    const jwk = await cle(h.kid);
+    if (!jwk) return false;
+    const k = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", k, b64url(p[2]), new TextEncoder().encode(p[0] + "." + p[1]));
+  } catch (e) {
+    return false;
+  }
+}

@@ -12,6 +12,23 @@ const metas={e:null,m:null,c:null};
 S.sync={hors:false,attente:false,persist:true};
 S.login={code:"",mail:"",voir:false,busy:false,err:""};
 
+/* ===== La mise au propre par l'IA passe par un petit relais Cloudflare (cloudflare/relais-ia.js) =====
+   Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
+   Tant que l'adresse est vide, le bouton « Mettre au propre » n'apparaît pas. */
+const IA_URL="";
+async function iaRelais(t,signal){
+  const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
+  let tok;
+  try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
+  let r;
+  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({texte:t}),signal:signal});}
+  catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:{code:"reseau"};}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(r.ok&&j&&typeof j.texte==="string")return j.texte;
+  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":"panne"};
+}
+if(IA_URL){iaFn=iaRelais;S.ia=true;}
+
 /* Cet appareil a-t-il déjà reçu la liste du club au moins une fois ? */
 function dejaVu(oui){try{if(oui)localStorage.setItem(LS_VU,"1");return localStorage.getItem(LS_VU)==="1";}catch(e){return false;}}
 

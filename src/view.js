@@ -117,6 +117,23 @@ const chipEx=x=>x.exemple?'<span class="chip-ex">exemple</span>':"";
 const canExport=()=>S.dl;
 const nomCourt=id=>{const c=compById(id);return c?c.s:"Compétence";};
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>';
+const PLUME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1.1L19.4 7.7a2 2 0 0 0 0-2.8l-.3-.3a2 2 0 0 0-2.8 0L5.1 15.8z"/><path d="M14.6 6.3l3.1 3.1"/><path d="M19 14.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/></svg>';
+/* Sous le mot de la séance : la dictée, puis la mise au propre par l'IA quand elle est possible. */
+function outilsMot(cible,dictee){
+  const I=S.ui.ia,moi=I.cible===cible;
+  let h='<div class="mot-outils">'+(dictee?'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>':"");
+  if(S.ia&&!(moi&&I.etat==="fait")){
+    const att=moi&&I.etat==="attente";
+    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Mise au propre…":"Mettre au propre")+'</span></button>'
+      +(att?'<button type="button" class="link" id="ia-annuler" data-action="ia-annuler">Annuler</button>':"")+'</p>';
+  }
+  h+='</div>';
+  if(moi&&I.etat==="fait")h+='<div class="ia-fait" id="ia-fait" role="status"><p>Texte mis au propre par l\'IA. Relisez-le, vous pouvez encore le modifier.</p>'
+    +'<p class="ia-choix"><button type="button" class="btn small primary" id="ia-garder" data-action="ia-garder">Garder</button>'
+    +'<button type="button" class="btn small" id="ia-revenir" data-action="ia-revenir">Revenir à mon texte</button></p></div>';
+  return h;
+}
+const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
 function parse(h){
   h=String(h||"").replace(/^#/,"");
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
@@ -127,7 +144,43 @@ function parse(h){
   return {name:"eleves"};
 }
 const same=(a,b)=>a.name===b.name&&(a.id||"")===(b.id||"");
-function resetView(){S.ui.dateOpen=false;}
+function resetView(){S.ui.dateOpen=false;arreterIA();}
+function arreterIA(){const c=S.ui.ia.ctl;S.ui.ia=iaVide();if(c){try{c.abort();}catch(e){}}}
+/* Le texte du champ visé, tel qu'il est à l'écran, et la façon d'y poser le nouveau. */
+function texteCible(c){
+  const t=$(c==="pal"?"#pal-mot":"#note-seance");if(t)return t.value;
+  if(c==="pal")return S.ui.pal.mot!=null?S.ui.pal.mot:motCommun();
+  const e=S.eleves.get(S.route.id);return e?noteValue(S.route.id,e):"";
+}
+function poserCible(c,v){if(c==="pal")S.ui.pal.mot=v;else S.ui.drafts[draftKey(S.route.id)]=v;}
+async function lancerIA(c){
+  if(!iaFn||S.ui.ia.etat==="attente")return;
+  const avant=texteCible(c);
+  if(avant.trim().split(/\s+/).filter(Boolean).length<3){toast("Écrivez ou dictez d'abord quelques mots.","err");return;}
+/*SITE*/
+  if(S.sync.hors){toast(messageIA({code:"reseau"}),"err");return;}
+/*FIN-SITE*/
+  poserCible(c,avant);
+  const n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
+  S.ui.ia={cible:c,etat:"attente",avant:avant,n:n,ctl:ctl,delai:false};render();
+  const minuterie=setTimeout(()=>{const I=S.ui.ia;if(I.n===n&&I.etat==="attente"){I.delai=true;if(ctl){try{ctl.abort();}catch(e){}}}},30000);
+  let res=null,err=null;
+  try{res=await iaMettreAuPropre(avant,ctl?ctl.signal:undefined);}catch(e){err=e;}
+  clearTimeout(minuterie);
+  const I=S.ui.ia;
+  // Annulée, ou l'écran a changé entre-temps : la réponse arrive trop tard, on la laisse de côté.
+  if(I.n!==n||I.etat!=="attente")return;
+  if(err||!res){
+    const code=I.delai?"delai":err&&err.code;
+    S.ui.ia=iaVide();
+    if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
+    render();toast(messageIA({code:code}),"err");return;
+  }
+  if(res.trim()===avant.trim()){S.ui.ia=iaVide();render();toast("Rien à corriger, votre texte est déjà propre.");return;}
+  poserCible(c,res);
+  S.ui.ia={cible:c,etat:"fait",avant:avant,n:n,ctl:null,delai:false};render();
+}
+function revenirIA(){const I=S.ui.ia;if(I.etat!=="fait")return;poserCible(I.cible,I.avant);S.ui.ia=iaVide();render();}
 /* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
 function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();}
 /* La liste des élèves et le tableau gardent leur place : en revenant d'un élève, on retrouve l'écran là où on l'avait laissé.
@@ -286,8 +339,8 @@ function viewEleve(id){
     h+='<div class="seance"><h2>Séance du '+longDate(S.seance)+'</h2><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
     if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
     h+='<label class="lbl" for="note-seance">Qu\'avez-vous fait pendant cette séance ?</label>'
-      +'<textarea class="mot-in" id="note-seance" data-draft="note" maxlength="800" placeholder="Par exemple, vidage de masque, palmage, remontée à deux.">'+esc(val)+'</textarea>'
-      +'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>'
+      +'<textarea class="mot-in" id="note-seance" data-draft="note" maxlength="800" placeholder="Par exemple, vidage de masque, palmage, remontée à deux."'+(iaOccupe("note")?' readonly aria-busy="true"':"")+'>'+esc(val)+'</textarea>'
+      +outilsMot("note",true)
       +(rep?'<p class="reprise"><button type="button" class="btn" id="reprendre" data-action="reprendre-mot">Reprendre mon mot écrit pour '+esc(prenom(rep.e))+'</button></p>':"")
       +'<button type="button" class="btn primary wide go" id="continuer" data-action="continuer">Continuer</button>'
       +'<p class="hint center">Ensuite, vous direz où en est '+esc(prenom(e))+' sur les compétences.</p>';
@@ -394,8 +447,9 @@ function viewPalanquee(){
   });
   return h+'</ol>'
     +'<label class="lbl" for="pal-mot">Un mot pour la séance</label>'
-    +'<textarea class="mot-in court" id="pal-mot" maxlength="800" placeholder="Par exemple, vidage de masque et palmage.">'+esc(P.mot!=null?P.mot:motCommun())+'</textarea>'
+    +'<textarea class="mot-in court" id="pal-mot" maxlength="800" placeholder="Par exemple, vidage de masque et palmage."'+(iaOccupe("pal")?' readonly aria-busy="true"':"")+'>'+esc(P.mot!=null?P.mot:motCommun())+'</textarea>'
     +'<p class="hint">Facultatif. Il sera noté sur la fiche de chacun.</p>'
+    +outilsMot("pal",false)
     +'<button type="button" class="btn primary wide go" id="pal-termine" data-action="pal-termine">Terminé</button>'
     +'<p class="hint center">Chaque appui sur une compétence est enregistré tout de suite.</p>';
 }

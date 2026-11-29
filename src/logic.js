@@ -130,9 +130,68 @@ const S={
     /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
     prep:"",
     /* Là où l'on en était dans la liste des élèves et dans le tableau, pour y revenir au même endroit. */
-    defil:{eleves:0,tableau:0}}
+    defil:{eleves:0,tableau:0},
+    /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
+    ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false}},
+  /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
+  ia:false
 };
 let db=null,downloads=null;
+
+/* ===== Mise au propre par l'IA =====
+   La même consigne sert à la maquette (Claude) et au relais Cloudflare du site (cloudflare/relais-ia.js) :
+   les tests vérifient que les deux restent identiques. */
+/*CONSIGNE-IA*/const CONSIGNE_IA=`Tu mets au propre la note qu'un moniteur de plongée a écrite ou dictée après une séance de formation Niveau 1 (FFESSM). La note est entre les balises <note> et </note>.
+- Corrige l'orthographe, la grammaire et la ponctuation.
+- Corrige les mots que la dictée vocale a mal compris quand le bon mot est évident, surtout le vocabulaire de la plongée (palmage, poumon-ballast, gilet, stab, détendeur, embout, vidage de masque, lâcher et reprise d'embout, remontée contrôlée, tour d'horizon, signes, palier, bloc, lestage, canard, flottabilité).
+- Garde le sens, les faits, le ton et la personne grammaticale du moniteur. Fais des phrases courtes.
+- N'ajoute aucune information, aucune appréciation et aucun conseil absents de la note. Ne retire aucun fait.
+- Si la note est longue ou se répète, resserre-la sans perdre de fait.
+- Les repères entre crochets comme [E1] remplacent des prénoms d'élèves. Recopie-les tels quels.
+- Réponds uniquement par la note mise au propre, en français, sans titre, sans liste, sans guillemets, sans balises et sans commentaire, en 800 caractères au plus.`;/*FIN-CONSIGNE-IA*/
+/* Branchée par la plateforme : reçoit le texte sans prénoms, renvoie la note mise au propre. */
+let iaFn=null,iaSeq=0;
+const iaVide=()=>({cible:"",etat:"",avant:"",n:0,ctl:null,delai:false});
+const regEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+/* Les prénoms des élèves ne partent pas : chacun devient un repère [E1], [E2]… remis à sa place au retour. */
+function anonymiser(txt){
+  const vus=new Set();
+  S.eleves.forEach(e=>{const nom=String(e.nom||"").trim();if(!nom)return;vus.add(nom);const p=nom.split(/\s+/)[0];if(p.length>1)vus.add(p);});
+  const noms=Array.from(vus).sort((a,b)=>b.length-a.length);
+  if(!noms.length)return {t:txt,trouves:[]};
+  const trouves=[];
+  let re;
+  try{re=new RegExp("(^|[^\\p{L}\\p{N}])("+noms.map(regEsc).join("|")+")(?![\\p{L}\\p{N}])","giu");}catch(e){return {t:txt,trouves:[]};}
+  const t=String(txt).replace(re,(m,av,nom)=>{let i=trouves.findIndex(x=>x.toLowerCase()===nom.toLowerCase());if(i<0){trouves.push(nom);i=trouves.length-1;}return av+"[E"+(i+1)+"]";});
+  return {t:t,trouves:trouves};
+}
+const restaurer=(txt,trouves)=>String(txt).replace(/\[\s*E(\d+)\s*\]/g,(m,i)=>trouves[+i-1]||m);
+/* Ce que renvoie l'IA, débarrassé de ce qui ne fait pas partie de la note. */
+function nettoyerIA(r){
+  let t=String(r==null?"":r);
+  t=t.replace(/<think>[\s\S]*?<\/think>/gi,"").replace(/<\/?note>/gi,"").trim();
+  if(/^(["«“])[\s\S]*(["»”])$/.test(t))t=t.slice(1,-1).trim();
+  return t.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n");
+}
+async function iaMettreAuPropre(txt,signal){
+  if(!iaFn)throw {code:"refuse"};
+  const a=anonymiser(txt);
+  let brut;
+  try{brut=await iaFn(a.t,signal);}
+  catch(e){throw (e&&typeof e==="object"&&e.code)?e:(e&&e.name==="AbortError")?{code:"annule"}:{code:"panne"};}
+  const net=nettoyerIA(brut);
+  if(!net)throw {code:"vide"};
+  return restaurer(net,a.trouves).slice(0,800);
+}
+function messageIA(e){
+  const c=e&&e.code;
+  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, votre texte n'a pas bougé.";
+  if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
+  if(c==="reseau")return "Pas de réseau pour l'instant. Votre texte n'a pas bougé.";
+  if(c==="delai")return "L'IA met trop de temps à répondre. Votre texte n'a pas bougé.";
+  if(c==="refuse"||c==="not_granted")return "La mise au propre n'est pas autorisée ici.";
+  return "La mise au propre n'a pas marché. Votre texte n'a pas bougé.";
+}
 
 const compOf=(e,c)=>(e.comp&&e.comp[c])||{n:0,d:"",m:""};
 const mon=id=>S.moniteurs.get(id)||null;

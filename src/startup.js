@@ -18,8 +18,15 @@ function subscribe(){
 function waitClaude(ms){
   return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});
 }
+/* Dans la maquette, la mise au propre passe par Claude, avec la même consigne que le relais du site. */
+const iaErr=e=>(e&&e.code==="not_granted")?{code:"refuse"}:(e&&e.code==="rate_limited")?{code:"occupe"}:(e&&e.name==="AbortError")?{code:"annule"}:{code:"panne"};
 function connect(c){
   Promise.resolve(c.use("downloads")).then(d=>{downloads=d||null;S.dl=!!d;render();}).catch(()=>{});
+  Promise.resolve(c.use("sample")).then(s=>{
+    if(!s)return;
+    iaFn=(t,signal)=>Promise.resolve(s(CONSIGNE_IA+"\n\n<note>\n"+t+"\n</note>",{modelTier:"quick",cache:false,signal:signal})).then(r=>r&&r.text,e=>{throw iaErr(e);});
+    S.ia=true;render();
+  }).catch(()=>{});
   return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{
     if(!ns){startDemo(false);return;}
     db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};

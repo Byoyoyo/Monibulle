@@ -25,6 +25,10 @@ const A={
     go("eleves");
     if(fait)toast("Séance "+de(prenom(e))+" enregistrée");
   },
+  "ia-mettre"(b){lancerIA(b.getAttribute("data-cible")==="pal"?"pal":"note");},
+  "ia-annuler"(){arreterIA();render();},
+  "ia-garder"(){S.ui.ia=iaVide();render();},
+  "ia-revenir"(){revenirIA();},
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
   /* Ma palanquée */
