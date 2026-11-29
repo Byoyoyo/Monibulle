@@ -197,6 +197,20 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .ia-fait p{font-size:.98rem}
 .ia-choix{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .ia-choix .btn{min-height:48px}
+/* L'assistant de séance : le choix du thème, la fiche du club, la séance proposée. */
+.themes{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.theme{width:100%;height:100%;min-height:60px;padding:8px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:85%;font-weight:720;font-size:1.08rem;text-align:left;cursor:pointer}
+.theme[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.fiche-club{margin-top:10px;padding:2px 16px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.fiche-club h3,.plan h3{font-size:1.14rem;font-weight:740;margin-top:18px}
+.fiche-club h4{font-size:.98rem;font-weight:700;margin-top:14px;color:var(--muted)}
+.fiche-club p{margin-top:6px}
+.fiche-club ul,.plan ul{margin:6px 0 0;padding-left:20px;display:grid;gap:5px}
+.plan{margin-top:8px}
+.plan .by{color:var(--muted);margin-top:4px}
+.plan ul.rappels{color:var(--muted)}
+.prep-actions{display:flex;flex-wrap:wrap;gap:8px}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}

@@ -528,6 +528,35 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pi.locator('#ia-note').count(), 0, 'le bouton s\'efface');
     assert.strictEqual(await pi.inputValue('#note-seance'), 'palmage a revoir en surface');
   });
+  await step('l\'assistant de séance passe par le même relais, et dit quand le relais n\'est pas à jour', async () => {
+    recus.length = 0;
+    reponse = { status: 200, body: { texte: '## Objectif\n- [E1] vide son masque.\n## Dans l\'eau\n- Masque à moitié rempli (5 min)' } };
+    // L'étape d'avant a fini sur une connexion refusée, qui retire l'IA : on rouvre l'appli.
+    await pi.reload();
+    await pi.waitForSelector('#tab-palanquee');
+    await pi.click('#tab-palanquee');
+    await pi.waitForSelector('.pal-choix');
+    await pi.locator('.pal-el').first().click();
+    await pi.click('#pal-continuer');
+    await pi.click('#go-seance');
+    await pi.waitForSelector('#sea-go');
+    await pi.click('#th-vdm');
+    await pi.click('#sea-go');
+    await pi.waitForSelector('#sea-plan');
+    assert.strictEqual(recus.length, 1);
+    assert.strictEqual(recus[0].auth, 'Bearer jeton-faux-uid-club');
+    assert.deepStrictEqual(Object.keys(recus[0].corps).sort(), ['demande', 'fiche', 'tache']);
+    assert.strictEqual(recus[0].corps.tache, 'seance');
+    assert.match(recus[0].corps.demande, /^Thème : Vidage de masque \(compétence « Se ventiler » du Niveau 1\)\nLieu : Grand bain, profondeur maximale 3 m\nTemps dans l'eau : 20 minutes\nNiveau du moniteur : E1\nÉlèves : 1\n- \[E1\] : /);
+    assert.ok(!/Camille/.test(JSON.stringify(recus[0].corps)));
+    assert.match(recus[0].corps.fiche, /^Thème : Vidage de masque\nObjectif : /);
+    assert.deepStrictEqual(await pi.evaluate(() => [...document.querySelectorAll('#sea-plan li')].slice(0, 2).map(x => x.textContent)), ['Camille vide son masque.', 'Masque à moitié rempli (5 min)']);
+    // Le relais déployé avant l'assistant ne connaît pas cette tâche : il répond 400.
+    reponse = { status: 400, body: { erreur: 'texte' } };
+    await pi.click('#sea-go');
+    await toastDit(pi, /L'assistant de séance n'est pas encore branché sur ce site\./);
+    assert.strictEqual(await pi.locator('#sea-plan').count(), 1, 'la proposition d\'avant reste');
+  });
   await step('aucune erreur JavaScript (C)', async () => assert.deepStrictEqual(errors5, []));
   await ctx5.close();
 

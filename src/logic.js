@@ -132,7 +132,9 @@ const S={
     /* Là où l'on en était dans la liste des élèves et dans le tableau, pour y revenir au même endroit. */
     defil:{eleves:0,tableau:0},
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
-    ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false}},
+    ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
+    /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
+    sea:{cle:"",theme:"",libre:"",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null}},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
   ia:false
 };
@@ -149,7 +151,41 @@ let db=null,downloads=null;
 - Si la note est longue ou se répète, resserre-la sans perdre de fait.
 - Les repères entre crochets comme [E1] remplacent des prénoms d'élèves. Recopie-les tels quels.
 - Réponds uniquement par la note mise au propre, en français, sans titre, sans liste, sans guillemets, sans balises et sans commentaire, en 800 caractères au plus.`;/*FIN-CONSIGNE-IA*/
-/* Branchée par la plateforme : reçoit le texte sans prénoms, renvoie la note mise au propre. */
+/* La consigne de l'assistant de séance, partagée elle aussi avec le relais. Elle reprend la méthode de la formation initiateur. */
+/*CONSIGNE-SEANCE*/const CONSIGNE_SEANCE=`Tu aides un moniteur de plongée, initiateur FFESSM, à préparer une séance pratique pour des élèves en formation Niveau 1. Tu proposes un plan de séance qu'il relira et adaptera. Il reste seul responsable de sa séance.
+
+Méthode à suivre, celle de la formation des initiateurs :
+- Un objectif opérationnel, « à la fin de la séance, l'élève sera capable de… », avec des critères de réussite observables.
+- Une justification qui relie l'exercice à la réalité de la plongée.
+- Les prérequis à vérifier avant de commencer.
+- Une progression du plus simple au plus complet (avec appui puis sans, peu profond puis plus profond, à l'arrêt puis en déplacement), et un retour à l'étape précédente pour l'élève en difficulté.
+- Pour chaque exercice, une démonstration lente et décomposée, l'exécution par l'élève, puis la correction.
+- Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
+
+Règles de sécurité :
+- Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
+- N'invente aucun chiffre de sécurité (profondeur, durée, nombre d'élèves, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande.
+- Pour l'encadrement, l'effectif et l'organisation du bassin, renvoie aux consignes du directeur de plongée.
+- Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main de l'élève qui réalise l'exercice.
+- Tiens compte de ce qui est dit de chaque élève. Un élève qui appréhende reprend à l'étape la plus simple, un élève qui a déjà acquis le geste le consolide ou aide à la démonstration.
+- Si le thème demandé n'a rien à voir avec une séance de plongée, réponds seulement « Ce thème ne correspond pas à une séance de plongée. ».
+
+Les repères entre crochets comme [E1] remplacent les prénoms des élèves. Recopie-les tels quels.
+
+Réponds en français, sans introduction ni conclusion, avec exactement ces huit parties dans cet ordre, chacune précédée de son titre sur une ligne qui commence par « ## » :
+## Objectif
+## Pourquoi
+## Avant de commencer
+## Sécurité
+## Briefing
+## Dans l'eau
+## Fautes fréquentes
+## Débriefing
+Dans chaque partie, des lignes courtes qui commencent par « - ». Dans « Dans l'eau », une ligne par exercice, dans l'ordre, avec une durée indicative entre parenthèses, le tout tenant dans le temps demandé. Pas de gras, pas de tableau, 380 mots au plus.`;/*FIN-CONSIGNE-SEANCE*/
+const PARTIES_SEANCE=["Objectif","Pourquoi","Avant de commencer","Sécurité","Briefing","Dans l'eau","Fautes fréquentes","Débriefing"];
+/* Ce que l'IA reçoit pour une séance : la demande du moniteur, puis la fiche du club si le thème en a une. */
+const contenuSeance=c=>"<demande>\n"+c.demande+"\n</demande>"+(c.fiche?"\n<fiche>\n"+c.fiche+"\n</fiche>":"");
+/* Branchée par la plateforme : iaFn(tâche, contenu, signal). La tâche « corriger » reçoit {texte}, la tâche « seance » {demande, fiche}. */
 let iaFn=null,iaSeq=0;
 const iaVide=()=>({cible:"",etat:"",avant:"",n:0,ctl:null,delai:false});
 const regEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -177,11 +213,53 @@ async function iaMettreAuPropre(txt,signal){
   if(!iaFn)throw {code:"refuse"};
   const a=anonymiser(txt);
   let brut;
-  try{brut=await iaFn(a.t,signal);}
+  try{brut=await iaFn("corriger",{texte:a.t},signal);}
   catch(e){throw (e&&typeof e==="object"&&e.code)?e:(e&&e.name==="AbortError")?{code:"annule"}:{code:"panne"};}
   const net=nettoyerIA(brut);
   if(!net)throw {code:"vide"};
   return restaurer(net,a.trouves).slice(0,800);
+}
+/* Pour une séance, les élèves du soir deviennent [E1], [E2]… dans l'ordre donné, et les autres élèves du club prennent les numéros suivants.
+   Au retour, chaque repère redevient un prénom. */
+function masqueNoms(ids){
+  const liste=[];
+  const ajoute=e=>{const nom=String((e&&e.nom)||"").trim();if(nom)liste.push({nom:nom,p:nom.split(/\s+/)[0]});};
+  ids.forEach(id=>ajoute(S.eleves.get(id)));
+  S.eleves.forEach((e,id)=>{if(ids.indexOf(id)<0)ajoute(e);});
+  const mots=[];
+  liste.forEach((x,i)=>{mots.push([x.nom,i]);if(x.p.length>1&&x.p!==x.nom)mots.push([x.p,i]);});
+  mots.sort((a,b)=>b[0].length-a[0].length);
+  const rang=new Map();
+  mots.forEach(m=>{const k=m[0].toLowerCase();if(!rang.has(k))rang.set(k,m[1]);});
+  let re=null;
+  try{if(mots.length)re=new RegExp("(^|[^\\p{L}\\p{N}])("+mots.map(m=>regEsc(m[0])).join("|")+")(?![\\p{L}\\p{N}])","giu");}catch(e){}
+  return {
+    cacher:t=>re?String(t).replace(re,(m,av,nom)=>av+"[E"+(rang.get(nom.toLowerCase())+1)+"]"):String(t),
+    montrer:t=>String(t).replace(/\[\s*E(\d+)\s*\]/g,(m,i)=>liste[+i-1]?liste[+i-1].p:m)
+  };
+}
+/* La réponse de l'IA découpée en parties : un titre « ## … », puis des lignes. Sans titres reconnus, tout va dans une seule partie. */
+function planSections(txt){
+  const out=[];let cur=null;
+  String(txt||"").split(/\r?\n/).forEach(l=>{
+    const t=l.trim();if(!t)return;
+    const m=/^#{1,4}\s*(.+?)\s*:?$/.exec(t)||/^\*\*(.+?)\*\*\s*:?$/.exec(t);
+    if(m){cur={titre:m[1].replace(/\*+/g,"").trim(),lignes:[]};out.push(cur);return;}
+    if(!cur){cur={titre:"",lignes:[]};out.push(cur);}
+    cur.lignes.push(t.replace(/^([-*•–]|\d+[.)])\s+/,"").replace(/\*\*/g,""));
+  });
+  return out.filter(s=>s.lignes.length);
+}
+function messageSeance(e){
+  const c=e&&e.code;
+  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
+  if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
+  if(c==="reseau")return "Pas de réseau pour l'instant. La fiche du club reste lisible.";
+  if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
+  if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";
+  if(c==="indispo")return "L'assistant de séance n'est pas encore branché sur ce site.";
+  if(c==="horsSujet")return "Ce thème ne ressemble pas à une séance de plongée. Reformulez-le.";
+  return "L'assistant n'a pas pu préparer la séance. Réessayez.";
 }
 function messageIA(e){
   const c=e&&e.code;

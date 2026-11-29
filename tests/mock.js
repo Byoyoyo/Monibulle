@@ -87,6 +87,10 @@
     r = r.charAt(0).toUpperCase() + r.slice(1);
     return /[.!?]$/.test(r) ? r : r + '.';
   };
+  // La séance que « propose » le faux Claude : les huit parties attendues, avec des repères d'élèves.
+  cfg.sampleSeance = ['## Objectif', "- À la fin de la séance, l'élève sera capable de vider son masque à moitié rempli.", '## Pourquoi', '- Une entrée d\'eau ne doit pas provoquer de remontée.',
+    '## Avant de commencer', '- Vérifier le lâcher et la reprise d\'embout de [E1].', '## Sécurité', '- À la remontée, ne jamais bloquer sa respiration.', '## Briefing', '- Présenter le geste et le faire répéter à sec.',
+    '## Dans l\'eau', '- Masque à moitié rempli, à l\'arrêt (5 min)', '- [E2] reprend à l\'étape la plus simple (5 min)', '- [E3] aide à la démonstration (5 min)', '## Fautes fréquentes', '- Souffler par la bouche.', '## Débriefing', '- Terminer sur une réussite.'].join('\n');
   const sample = Object.freeze(Object.assign(async (input, opts) => {
     cfg.sampleCalls.push({ input, opts: { modelTier: opts && opts.modelTier, cache: opts && opts.cache } });
     if (cfg.sampleMode === 'refuse') throw { code: 'not_granted', message: 'refusé' };
@@ -96,6 +100,7 @@
       const sig = opts && opts.signal;
       if (sig) sig.addEventListener('abort', () => { clearTimeout(t); const e = new Error('abandon'); e.name = 'AbortError'; rej(e); });
     });
+    if (String(input).includes('<demande>')) return { text: cfg.sampleSeance, truncated: false };
     const m = /<note>\n([\s\S]*)\n<\/note>/.exec(String(input));
     return { text: cfg.sampleReply(m ? m[1] : ''), truncated: false };
   }, { limits: async () => ({ images: false }) }));

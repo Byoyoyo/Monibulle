@@ -1,12 +1,13 @@
 // Relais IA du site https://lpc-moniteurs.fr
-// Il met au propre le mot d'une séance avec Workers AI, sur le plan gratuit de Cloudflare.
+// Il fait deux choses avec Workers AI, sur le plan gratuit de Cloudflare : corriger le mot d'une séance,
+// et proposer un déroulé de séance à partir d'une fiche du club.
 //
 // À coller tel quel dans un Worker Cloudflare qui a une liaison Workers AI nommée AI (voir LISEZMOI.md).
 // Il ne garde rien. Il vérifie que l'appel vient du site et d'un appareil connecté avec le code du club,
 // envoie la note au modèle (le site a déjà remplacé les prénoms des élèves par des repères [E1], [E2]…)
 // et renvoie le texte mis au propre.
 //
-// La consigne ci-dessous est recopiée depuis src/logic.js par build.py : la modifier là-bas, pas ici.
+// Les deux consignes ci-dessous sont recopiées depuis src/logic.js par build.py : les modifier là-bas, pas ici.
 
 const PROJET = "lpc-suivi-n1";
 const COMPTE = "moniteurs@lpc-suivi-n1.firebaseapp.com";
@@ -18,7 +19,9 @@ const MODELES = [
   { id: "@cf/mistralai/mistral-small-3.1-24b-instruct", options: {} },
 ];
 const CLES_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-const MAX = 1000;
+const MAX = 1000;          // longueur d'une note à corriger
+const MAX_DEMANDE = 3000;  // la demande de séance : thème, conditions, élèves
+const MAX_FICHE = 6000;    // la fiche du club jointe à la demande
 
 /*CONSIGNE-IA*/const CONSIGNE_IA=`Tu mets au propre la note qu'un moniteur de plongée a écrite ou dictée après une séance de formation Niveau 1 (FFESSM). La note est entre les balises <note> et </note>.
 - Corrige l'orthographe, la grammaire et la ponctuation.
@@ -28,6 +31,37 @@ const MAX = 1000;
 - Si la note est longue ou se répète, resserre-la sans perdre de fait.
 - Les repères entre crochets comme [E1] remplacent des prénoms d'élèves. Recopie-les tels quels.
 - Réponds uniquement par la note mise au propre, en français, sans titre, sans liste, sans guillemets, sans balises et sans commentaire, en 800 caractères au plus.`;/*FIN-CONSIGNE-IA*/
+
+/*CONSIGNE-SEANCE*/const CONSIGNE_SEANCE=`Tu aides un moniteur de plongée, initiateur FFESSM, à préparer une séance pratique pour des élèves en formation Niveau 1. Tu proposes un plan de séance qu'il relira et adaptera. Il reste seul responsable de sa séance.
+
+Méthode à suivre, celle de la formation des initiateurs :
+- Un objectif opérationnel, « à la fin de la séance, l'élève sera capable de… », avec des critères de réussite observables.
+- Une justification qui relie l'exercice à la réalité de la plongée.
+- Les prérequis à vérifier avant de commencer.
+- Une progression du plus simple au plus complet (avec appui puis sans, peu profond puis plus profond, à l'arrêt puis en déplacement), et un retour à l'étape précédente pour l'élève en difficulté.
+- Pour chaque exercice, une démonstration lente et décomposée, l'exécution par l'élève, puis la correction.
+- Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
+
+Règles de sécurité :
+- Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
+- N'invente aucun chiffre de sécurité (profondeur, durée, nombre d'élèves, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande.
+- Pour l'encadrement, l'effectif et l'organisation du bassin, renvoie aux consignes du directeur de plongée.
+- Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main de l'élève qui réalise l'exercice.
+- Tiens compte de ce qui est dit de chaque élève. Un élève qui appréhende reprend à l'étape la plus simple, un élève qui a déjà acquis le geste le consolide ou aide à la démonstration.
+- Si le thème demandé n'a rien à voir avec une séance de plongée, réponds seulement « Ce thème ne correspond pas à une séance de plongée. ».
+
+Les repères entre crochets comme [E1] remplacent les prénoms des élèves. Recopie-les tels quels.
+
+Réponds en français, sans introduction ni conclusion, avec exactement ces huit parties dans cet ordre, chacune précédée de son titre sur une ligne qui commence par « ## » :
+## Objectif
+## Pourquoi
+## Avant de commencer
+## Sécurité
+## Briefing
+## Dans l'eau
+## Fautes fréquentes
+## Débriefing
+Dans chaque partie, des lignes courtes qui commencent par « - ». Dans « Dans l'eau », une ligne par exercice, dans l'ordre, avec une durée indicative entre parenthèses, le tout tenant dans le temps demandé. Pas de gras, pas de tableau, 380 mots au plus.`;/*FIN-CONSIGNE-SEANCE*/
 
 export default {
   async fetch(req, env) {
@@ -46,19 +80,35 @@ export default {
     const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!(await jetonValide(jeton))) return json({ erreur: "connexion" }, 401);
 
-    let texte = "";
-    try { const b = await req.json(); texte = b && typeof b.texte === "string" ? b.texte.trim() : ""; } catch (e) {}
-    if (!texte || texte.length > MAX) return json({ erreur: "texte" }, 400);
+    let b = null;
+    try { b = await req.json(); } catch (e) {}
+    const chaine = v => (typeof v === "string" ? v.trim() : "");
+    let consigne, contenu, jetons, limite;
+    if (b && b.tache === "seance") {
+      // Proposer une séance : la demande du moniteur, et la fiche du club si le thème en a une.
+      const demande = chaine(b.demande), fiche = chaine(b.fiche);
+      if (!demande || demande.length > MAX_DEMANDE || fiche.length > MAX_FICHE) return json({ erreur: "texte" }, 400);
+      consigne = CONSIGNE_SEANCE;
+      contenu = "<demande>\n" + demande + "\n</demande>" + (fiche ? "\n<fiche>\n" + fiche + "\n</fiche>" : "");
+      jetons = 1300; limite = 6000;
+    } else {
+      // Corriger une note.
+      const texte = chaine(b && b.texte);
+      if (!texte || texte.length > MAX) return json({ erreur: "texte" }, 400);
+      consigne = CONSIGNE_IA;
+      contenu = "<note>\n" + texte + "\n</note>";
+      jetons = 700; limite = MAX;
+    }
     if (!env || !env.AI || typeof env.AI.run !== "function") return json({ erreur: "liaison" }, 500);
 
     for (const m of MODELES) {
       try {
         const r = await env.AI.run(m.id, {
-          messages: [{ role: "system", content: CONSIGNE_IA }, { role: "user", content: "<note>\n" + texte + "\n</note>" }],
-          max_tokens: 700, temperature: 0.2, ...m.options,
+          messages: [{ role: "system", content: consigne }, { role: "user", content: contenu }],
+          max_tokens: jetons, temperature: 0.2, ...m.options,
         });
         const t = texteDe(r).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-        if (t) return json({ texte: t.slice(0, MAX) }, 200);
+        if (t) return json({ texte: t.slice(0, limite) }, 200);
       } catch (e) {
         if (quotaEpuise(e)) return json({ erreur: "quota" }, 429);
       }

@@ -139,7 +139,7 @@ function parse(h){
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
-  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau")return {name:h};
+  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau"||h==="seance")return {name:h};
   if(h==="reglages")return {name:"club"};
   return {name:"eleves"};
 }
@@ -215,7 +215,7 @@ function chrome(){
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
 /*FIN-SITE*/
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -266,6 +266,7 @@ function view(){
   if(r.name==="club")return viewClub();
   if(r.name==="referentiel")return viewReferentiel();
   if(r.name==="palanquee")return viewPalanquee();
+  if(r.name==="seance")return viewSeance();
   if(r.name==="tableau")return viewTableau();
   return viewEleves();
 }
@@ -418,7 +419,7 @@ function viewPalanquee(){
   if(P.choix){
     h+='<h2>Qui est avec vous ?</h2>';
     if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
-    return h+'<p class="sub">Touchez les élèves de votre palanquée.</p><ul class="pal-choix">'+tous.map(p=>{
+    return h+'<p class="sub">Touchez les élèves que vous avez avec vous ce soir. Vous préparez leur séance, puis vous les notez tous sur un seul écran.</p><ul class="pal-choix">'+tous.map(p=>{
         const on=ids.indexOf(p[0])>=0;
         return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
       }).join("")+'</ul>'
@@ -427,6 +428,7 @@ function viewPalanquee(){
   const els=ids.map(id=>[id,S.eleves.get(id)]);
   h+='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>'
     +'<button type="button" class="link" id="pal-changer" data-action="pal-changer">Changer les élèves</button></div>'
+    +carteSeance()
     +'<h2>Qu\'avez-vous travaillé ?</h2><p class="sub">Ouvrez une compétence, puis dites où en est chacun.</p><ol class="pal-comps">';
   COMPS.forEach((c,i)=>{
     const ouvert=P.open===c.id,ns=els.map(p=>compOf(p[1],c.id).n),acq=ns.filter(n=>n===2).length;
@@ -482,12 +484,139 @@ function viewTableau(){
         +(at.length?'<p class="grp">En cours</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +(pv.length?'<p class="grp">Non acquise</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +'<p class="hint">'+(reste?(n-reste)+" sur "+n+" l'ont déjà acquise.":"Tous les élèves l'ont acquise.")+'</p>'
-        +(reste&&!readOnly()?'<p><button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
+        +(reste&&!readOnly()?'<p class="prep-actions"><button type="button" class="btn small" id="prep-sea-'+c.id+'" data-action="prep-seance" data-c="'+c.id+'">'+(reste>1?"Préparer leur séance":"Préparer sa séance")+'</button>'
+          +'<button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
         +'</div>';
     }
     h+='</li>';
   });
   return h+'</ol>';
+}
+
+/* ===== L'assistant de séance ===== */
+const LS_SEA="suivi-n1-seance";
+const LIEUX=[["petit","Petit bain"],["grand","Grand bain"],["fosse","Fosse"],["naturel","Milieu naturel"]];
+const PROFS=["1,5","2","3","5","6","10","20"];
+const DUREES=["15","20","30","45"];
+const lieuNom=v=>(LIEUX.find(l=>l[0]===v)||LIEUX[1])[1];
+/* Un initiateur E1 enseigne jusqu'à 6 mètres. Au-delà, la profondeur n'est proposée qu'aux moniteurs E2 et plus. */
+function profsPermises(){const m=actifM(),niv=(m&&m.niveau)||"";return PROFS.filter(p=>parseFloat(p.replace(",","."))<=6||niv==="E2"||niv==="E3"||niv==="E4");}
+/* L'état de l'assistant suit la séance et le moniteur. La dernière proposition reste sur l'appareil pour être relue au bord du bassin, même sans réseau. */
+function sea(){
+  const A=S.ui.sea,cle=palCle();
+  if(A.cle!==cle){
+    let plan=null;
+    try{const o=JSON.parse(localStorage.getItem(LS_SEA)||"null");if(o&&o.cle===cle&&o.plan&&typeof o.plan.txt==="string")plan=o.plan;}catch(e){}
+    A.cle=cle;A.plan=plan;A.etat="";A.n=0;A.ctl=null;A.fiche=false;
+    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
+  }
+  return A;
+}
+function seaGarder(){try{const A=S.ui.sea;if(A.plan)localStorage.setItem(LS_SEA,JSON.stringify({cle:A.cle,plan:A.plan}));else localStorage.removeItem(LS_SEA);}catch(e){}}
+function arreterSeance(){const A=S.ui.sea,c=A.ctl;if(A.etat!=="attente")return;A.etat="";A.n=0;A.ctl=null;if(c){try{c.abort();}catch(e){}}}
+/* Sur l'écran de la palanquée : l'entrée vers l'assistant, ou la séance déjà préparée pour ce soir. */
+function carteSeance(){
+  const A=sea(),P=A.plan;
+  return '<a class="card lien" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
+    +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant propose un déroulé adapté à ces élèves.")+'</span></a>';
+}
+function ficheClubHTML(f){
+  return '<section class="fiche-club" id="fiche-'+f.id+'"><h3>'+esc(f.titre)+'</h3><p>'+esc(f.objectif)+'</p>'
+    +(f.aRevoir?'<p class="box warn">Fiche à compléter et à valider par un moniteur du club.</p>':"")
+    +FICHE_PARTIES.map(p=>'<h4>'+p[1]+'</h4><ul>'+f[p[0]].map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>').join("")
+    +'<h4>Fautes fréquentes</h4><ul>'+f.fautes.map(x=>'<li><b>'+esc(x[0])+'.</b> '+esc(x[1])+'</li>').join("")+'</ul>'
+    +'<h4>Pour la suite</h4><p>'+esc(f.suite)+'</p></section>';
+}
+function planHTML(P){
+  const secs=planSections(P.txt);
+  let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
+    +'<p class="by">'+esc(P.titre)+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
+    +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
+  secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
+  return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
+    +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
+    +'<p class="center"><button type="button" class="link" id="sea-effacer" data-action="sea-effacer">Effacer cette proposition</button></p></section>';
+}
+function viewSeance(){
+  if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
+  const A=sea(),ids=palIds(),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
+  const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
+  let h='<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a><h1>Préparer une séance</h1>'
+    +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
+    +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
+    +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
+    +'<h2>Thème</h2><ul class="themes">'
+    +FICHES.map(x=>'<li><button type="button" class="theme" id="th-'+x.id+'" data-action="sea-theme" data-t="'+x.id+'" aria-pressed="'+(A.theme===x.id)+'">'+esc(x.titre)+'</button></li>').join("")
+    +'<li><button type="button" class="theme" id="th-autre" data-action="sea-theme" data-t="autre" aria-pressed="'+(A.theme==="autre")+'">Autre thème</button></li></ul>';
+  if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, lâcher et reprise d\'embout" value="'+esc(A.libre)+'">'
+    +'<p class="hint">Ce thème n\'a pas encore de fiche du club. La proposition suivra la méthode générale, relisez-la d\'autant plus.</p></div>';
+  if(f){
+    h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
+    if(A.fiche)h+=ficheClubHTML(f);
+  }
+  h+='<h2>Conditions</h2><div class="duo">'
+    +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
+    +'<div class="field"><label for="sea-prof">Profondeur maximale</label><select id="sea-prof">'+profs.map(p=>opt(p,p+" m",A.prof)).join("")+'</select></div></div>'
+    +'<div class="field"><label for="sea-duree">Temps dans l\'eau</label><select id="sea-duree">'+DUREES.map(d=>opt(d,d+" minutes",A.duree)).join("")+'</select></div>'
+    +'<div class="field"><label for="sea-info">À savoir sur le groupe</label><textarea id="sea-info" rows="3" maxlength="300" placeholder="Par exemple, un élève appréhende d\'enlever son masque.">'+esc(A.info)+'</textarea><p class="hint">Facultatif. Vous pouvez dicter.</p></div>';
+  if(S.ia)h+='<button type="button" class="btn primary wide go" id="sea-go" data-action="sea-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":A.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
+    +(att?'<p class="center"><button type="button" class="link" id="sea-annuler" data-action="sea-annuler">Annuler</button></p>':'<p class="hint center">Comptez une vingtaine de secondes.</p>');
+  else h+='<p class="box">L\'assistant n\'est pas disponible ici. Les fiches du club restent lisibles.</p>';
+  if(A.plan)h+=planHTML(A.plan);
+  return h;
+}
+/* La dernière note laissée sur un élève, tous moniteurs confondus. */
+function derniereNote(e){
+  let b=null;
+  Object.keys((e&&e.j)||{}).forEach(k=>{const x=e.j[k];if(x&&x.k==="note"&&x.txt&&(!b||x.d>b.d||(x.d===b.d&&String(x.ts||"")>String(b.ts||""))))b=x;});
+  return b?String(b.txt).replace(/\s+/g," ").trim():"";
+}
+/* Ce qui part vers l'IA : le thème, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
+function demandeSeance(){
+  const A=S.ui.sea,ids=palIds(),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
+  const titre=f?f.titre:A.libre.trim(),comp=f?COMPS.find(c=>c.id===f.comp):null;
+  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")
+    +"\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
+    +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
+  if(ids.length)d+="Élèves : "+ids.length+"\n"+ids.map((id,i)=>{
+    const e=S.eleves.get(id),n=comp?compOf(e,comp.id).n:-1,note=derniereNote(e);
+    return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","en cours","acquise"][n]:"")
+      +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
+  }).join("\n")+"\n";
+  else d+="Élèves : groupe non précisé\n";
+  if(A.info.trim())d+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
+  return {titre:titre,corps:{demande:d.trim(),fiche:f?ficheTexte(f):""},M:M,fiche:!!f};
+}
+async function lancerSeance(){
+  const A=sea();
+  if(!iaFn||A.etat==="attente")return;
+  if(!A.theme){toast("Choisissez d'abord un thème.","err");return;}
+  if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
+/*SITE*/
+  if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
+/*FIN-SITE*/
+  const q=demandeSeance(),n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
+  A.etat="attente";A.n=n;A.ctl=ctl;A.delai=false;render();
+  const minuterie=setTimeout(()=>{if(A.n===n&&A.etat==="attente"){A.delai=true;if(ctl){try{ctl.abort();}catch(e){}}}},75000);
+  let res="",err=null;
+  try{res=nettoyerIA(await iaFn("seance",q.corps,ctl?ctl.signal:undefined));}
+  catch(e){err=(e&&typeof e==="object"&&e.code)?e:(e&&e.name==="AbortError")?{code:"annule"}:{code:"panne"};}
+  clearTimeout(minuterie);
+  // Annulée, ou la séance ou le moniteur ont changé entre-temps : la réponse arrive trop tard.
+  if(A.n!==n||A.etat!=="attente")return;
+  A.etat="";A.ctl=null;
+  if(!err&&res.length<140&&/ne correspond pas à une séance de plongée/i.test(res))err={code:"horsSujet"};
+  if(err||!res){
+    const code=A.delai?"delai":err&&err.code;
+    if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
+    render();toast(messageSeance({code:code}),"err");return;
+  }
+  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
+  seaGarder();render();
+  // On peut avoir changé d'écran pendant l'attente : la proposition est gardée, on le dit.
+  const p=$("#sea-plan");
+  if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet Palanquée.");
 }
 
 /* Moniteurs */

@@ -24,7 +24,9 @@ function connect(c){
   Promise.resolve(c.use("downloads")).then(d=>{downloads=d||null;S.dl=!!d;render();}).catch(()=>{});
   Promise.resolve(c.use("sample")).then(s=>{
     if(!s)return;
-    iaFn=(t,signal)=>Promise.resolve(s(CONSIGNE_IA+"\n\n<note>\n"+t+"\n</note>",{modelTier:"quick",cache:false,signal:signal})).then(r=>r&&r.text,e=>{throw iaErr(e);});
+    iaFn=(tache,c,signal)=>Promise.resolve(tache==="seance"
+        ?s(CONSIGNE_SEANCE+"\n\n"+contenuSeance(c),{cache:false,signal:signal})
+        :s(CONSIGNE_IA+"\n\n<note>\n"+c.texte+"\n</note>",{modelTier:"quick",cache:false,signal:signal})).then(r=>r&&r.text,e=>{throw iaErr(e);});
     S.ia=true;render();
   }).catch(()=>{});
   return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{

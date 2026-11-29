@@ -1,7 +1,8 @@
 # Le relais IA de la mise au propre
 
-Le bouton « Corriger avec l'IA » du site envoie le mot de la séance à ce relais, qui le fait corriger par un modèle
-d'IA hébergé chez Cloudflare (Workers AI) et renvoie le texte.
+Le site s'en sert pour deux choses. Le bouton « Corriger avec l'IA » lui envoie le mot d'une séance à corriger.
+L'assistant de séance lui envoie un thème, des conditions et une fiche du club, et reçoit un déroulé de séance.
+Dans les deux cas, le texte est traité par un modèle d'IA hébergé chez Cloudflare (Workers AI).
 
 - **Gratuit.** Le plan gratuit de Workers AI donne chaque jour une part de calcul, largement assez pour un club.
   Rien ne peut être facturé sur ce plan. Une fois la part du jour épuisée, le bouton dit de réessayer le lendemain.
@@ -27,10 +28,12 @@ d'IA hébergé chez Cloudflare (Workers AI) et renvoie le texte.
 Les noms des menus de Cloudflare changent parfois un peu. L'essentiel tient en trois choses, un Worker avec
 ce code, une liaison Workers AI nommée `AI`, et son adresse dans `IA_URL`.
 
-## Modifier la consigne
+## Modifier les consignes
 
-La consigne vit dans `src/logic.js` (entre `/*CONSIGNE-IA*/` et `/*FIN-CONSIGNE-IA*/`). `build.py` la recopie
-dans `relais-ia.js`. Après un changement, recoller `relais-ia.js` dans le Worker (étape 3).
+Les deux consignes vivent dans `src/logic.js` (entre `/*CONSIGNE-IA*/` et `/*FIN-CONSIGNE-IA*/` pour la correction,
+entre `/*CONSIGNE-SEANCE*/` et `/*FIN-CONSIGNE-SEANCE*/` pour l'assistant). `build.py` les recopie dans `relais-ia.js`.
+Après un changement, recoller `relais-ia.js` dans le Worker (étape 3). Un relais resté à l'ancienne version continue
+de corriger les notes, mais l'assistant de séance répond qu'il n'est pas encore branché.
 
 ## Modèles
 

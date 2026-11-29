@@ -11,7 +11,7 @@ Les deux viennent des mêmes fichiers. Ce qui n'existe que d'un côté est entou
 import os, re, sys
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-ORDRE = ['head.html', 'logic.js', 'view.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
+ORDRE = ['head.html', 'logic.js', 'fiches.js', 'view.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
 src = ''.join(open(os.path.join('src', p), encoding='utf-8').read() for p in ORDRE)
 
 def variante(site):
@@ -26,12 +26,14 @@ def variante(site):
 
 site, artefact = variante(True), variante(False)
 
-# La consigne de la mise au propre vit dans src/logic.js. Le relais Cloudflare en garde une copie : on la recopie à chaque construction.
-RE_CONSIGNE = re.compile(r'/\*CONSIGNE-IA\*/.*?/\*FIN-CONSIGNE-IA\*/', re.S)
-consigne = RE_CONSIGNE.search(src).group(0)
+# Les consignes données à l'IA vivent dans src/logic.js. Le relais Cloudflare en garde une copie : on les recopie à chaque construction.
+RE_CONSIGNES = [re.compile(r'/\*%s\*/.*?/\*FIN-%s\*/' % (n, n), re.S) for n in ('CONSIGNE-IA', 'CONSIGNE-SEANCE')]
+consignes = [r.search(src).group(0) for r in RE_CONSIGNES]
 relais_f = os.path.join('cloudflare', 'relais-ia.js')
 relais = open(relais_f, encoding='utf-8').read()
-nouveau = RE_CONSIGNE.sub(lambda m: consigne, relais)
+nouveau = relais
+for r, c in zip(RE_CONSIGNES, consignes):
+    nouveau = r.sub(lambda m, c=c: c, nouveau)
 if nouveau != relais:
     open(relais_f, 'w', encoding='utf-8').write(nouveau)
 os.makedirs('build', exist_ok=True)
@@ -59,8 +61,12 @@ for f in re.findall(r'<script src="([^"]+)"', site):
         erreurs.append('site, fichier absent : ' + f)
 if 'const IA_URL=' not in site or 'CONSIGNE_IA' not in artefact:
     erreurs.append('mise au propre : IA_URL ou CONSIGNE_IA absent')
-if RE_CONSIGNE.search(open(relais_f, encoding='utf-8').read()).group(0) != consigne:
-    erreurs.append('relais : la consigne diffère de src/logic.js')
+for r, c in zip(RE_CONSIGNES, consignes):
+    m = r.search(open(relais_f, encoding='utf-8').read())
+    if not m or m.group(0) != c:
+        erreurs.append('relais : une consigne diffère de src/logic.js')
+if 'CONSIGNE_SEANCE' not in artefact or 'const FICHES=' not in site:
+    erreurs.append('assistant de séance : consigne ou fiches absentes')
 if 'const SITE=false;' not in artefact:
     erreurs.append('artefact, manque : const SITE=false;')
 if erreurs:

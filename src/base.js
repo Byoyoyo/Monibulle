@@ -16,16 +16,17 @@ S.login={code:"",mail:"",voir:false,busy:false,err:""};
    Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
    Tant que l'adresse est vide, le bouton « Corriger avec l'IA » n'apparaît pas. */
 const IA_URL="https://lpc-ia.seb-pham.workers.dev/";
-async function iaRelais(t,signal){
+async function iaRelais(tache,c,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;
   try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
   let r;
-  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({texte:t}),signal:signal});}
+  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
   catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:{code:"reseau"};}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&typeof j.texte==="string")return j.texte;
-  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":"panne"};
+  // Un relais resté à l'ancienne version ne connaît pas encore la tâche « seance » : il répond 400.
+  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&tache==="seance"?"indispo":"panne"};
 }
 if(IA_URL){iaFn=iaRelais;S.ia=true;}
 

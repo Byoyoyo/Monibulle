@@ -52,6 +52,24 @@ const A={
   },
   /* Tableau du groupe */
   "prep-ouvrir"(b){const c=b.dataset.c;S.ui.prep=S.ui.prep===c?"":c;render();},
+  "prep-seance"(b){
+    // Ceux à qui il reste cette compétence deviennent la palanquée du soir, et l'assistant s'ouvre sur le thème qui va avec.
+    const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
+    if(!ids.length)return;
+    palIds();
+    const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
+    palGarder();
+    const Z=sea(),f=ficheDeComp(c),k=COMPS.find(x=>x.id===c);
+    Z.theme=f?f.id:"autre";Z.fiche=false;if(!f)Z.libre=k?k.t:"";
+    go("seance");
+  },
+  /* Assistant de séance */
+  "sea-theme"(b){const Z=sea();Z.theme=b.dataset.t;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}},
+  "sea-fiche"(){const Z=sea();Z.fiche=!Z.fiche;render();},
+  "sea-go"(){lancerSeance();},
+  "sea-annuler"(){arreterSeance();render();},
+  "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
+  "sea-eleves"(){palIds();S.ui.pal.choix=true;go("palanquee");},
   "prep-palanquee"(b){
     const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
     if(!ids.length)return;
@@ -137,6 +155,8 @@ document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
+  if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
+  if(t.id==="sea-info"){S.ui.sea.info=t.value;return;}
 /*SITE*/
   if(t.id==="k-code"){S.login.code=t.value;return;}
   if(t.id==="k-mail"){S.login.mail=t.value;return;}
@@ -148,6 +168,9 @@ document.addEventListener("change",ev=>{
 /*SITE*/
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
 /*FIN-SITE*/
+  if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
+  if(t.id==="sea-prof"){S.ui.sea.prof=t.value;return;}
+  if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
   if(t.id==="seance-date"){
     // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
     const pal=S.route.name==="palanquee";

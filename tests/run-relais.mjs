@@ -71,10 +71,34 @@ await cas('un appareil connecté au club obtient la note mise au propre', async 
   assert.strictEqual(m[1].content, '<note>\ntravail du poumon balast avec [E1]\n</note>');
   assert.strictEqual(appels[0].entree.temperature, 0.2);
 });
-await cas('la consigne est la même que celle de la page', async () => {
+await cas('les deux consignes sont les mêmes que celles de la page', async () => {
   const page = fs.readFileSync(path.join(ICI, '..', 'src', 'logic.js'), 'utf8');
-  const re = /\/\*CONSIGNE-IA\*\/[\s\S]*?\/\*FIN-CONSIGNE-IA\*\//;
-  assert.strictEqual(fs.readFileSync(SRC, 'utf8').match(re)[0], page.match(re)[0]);
+  for (const nom of ['CONSIGNE-IA', 'CONSIGNE-SEANCE']) {
+    const re = new RegExp('/\\*' + nom + '\\*/[\\s\\S]*?/\\*FIN-' + nom + '\\*/');
+    assert.ok(page.match(re)[0].length > 400, nom);
+    assert.strictEqual(fs.readFileSync(SRC, 'utf8').match(re)[0], page.match(re)[0], nom);
+  }
+});
+await cas('proposer une séance : la demande et la fiche partent avec la consigne de l\'assistant', async () => {
+  appels.length = 0;
+  const e = env(() => ({ response: '## Objectif\n- Vider son masque.' }));
+  const corps = { tache: 'seance', demande: 'Thème : Vidage de masque\nÉlèves : 1\n- [E1] : 4 compétences acquises sur 10', fiche: 'Thème : Vidage de masque\nObjectif : …' };
+  const r = await lire(await relais.fetch(req({ jeton: await jeton(), corps }), e));
+  assert.deepStrictEqual([r.status, r.corps], [200, { texte: '## Objectif\n- Vider son masque.' }]);
+  const m = appels[0].entree.messages;
+  assert.match(m[0].content, /^Tu aides un moniteur de plongée, initiateur FFESSM/);
+  assert.strictEqual(m[1].content, '<demande>\n' + corps.demande + '\n</demande>\n<fiche>\n' + corps.fiche + '\n</fiche>');
+  assert.strictEqual(appels[0].entree.max_tokens, 1300);
+  // Sans fiche, pour un thème libre.
+  appels.length = 0;
+  await relais.fetch(req({ jeton: await jeton(), corps: { tache: 'seance', demande: 'Thème : Palmage' } }), e);
+  assert.strictEqual(appels[0].entree.messages[1].content, '<demande>\nThème : Palmage\n</demande>');
+});
+await cas('séance : demande vide ou trop longue, fiche trop longue, connexion absente : refusé', async () => {
+  for (const corps of [{ tache: 'seance' }, { tache: 'seance', demande: '  ' }, { tache: 'seance', demande: 'x'.repeat(3001) }, { tache: 'seance', demande: 'ok', fiche: 'x'.repeat(6001) }]) {
+    assert.strictEqual((await relais.fetch(req({ jeton: await jeton(), corps }), OK)).status, 400, JSON.stringify(corps).slice(0, 40));
+  }
+  assert.strictEqual((await relais.fetch(req({ corps: { tache: 'seance', demande: 'ok' } }), OK)).status, 401);
 });
 await cas('la réponse au format classique de Workers AI marche aussi, et les clés de Google ne sont lues qu\'une fois', async () => {
   const e = env(() => ({ response: '  Palmage correct.  ' }));

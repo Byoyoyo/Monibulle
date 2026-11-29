@@ -195,6 +195,20 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .ia-fait p{font-size:.98rem}
 .ia-choix{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .ia-choix .btn{min-height:48px}
+/* L'assistant de séance : le choix du thème, la fiche du club, la séance proposée. */
+.themes{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.theme{width:100%;height:100%;min-height:60px;padding:8px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:85%;font-weight:720;font-size:1.08rem;text-align:left;cursor:pointer}
+.theme[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.fiche-club{margin-top:10px;padding:2px 16px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.fiche-club h3,.plan h3{font-size:1.14rem;font-weight:740;margin-top:18px}
+.fiche-club h4{font-size:.98rem;font-weight:700;margin-top:14px;color:var(--muted)}
+.fiche-club p{margin-top:6px}
+.fiche-club ul,.plan ul{margin:6px 0 0;padding-left:20px;display:grid;gap:5px}
+.plan{margin-top:8px}
+.plan .by{color:var(--muted);margin-top:4px}
+.plan ul.rappels{color:var(--muted)}
+.prep-actions{display:flex;flex-wrap:wrap;gap:8px}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}
@@ -496,7 +510,9 @@ const S={
     /* Là où l'on en était dans la liste des élèves et dans le tableau, pour y revenir au même endroit. */
     defil:{eleves:0,tableau:0},
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
-    ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false}},
+    ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
+    /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
+    sea:{cle:"",theme:"",libre:"",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null}},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
   ia:false
 };
@@ -513,7 +529,41 @@ let db=null,downloads=null;
 - Si la note est longue ou se répète, resserre-la sans perdre de fait.
 - Les repères entre crochets comme [E1] remplacent des prénoms d'élèves. Recopie-les tels quels.
 - Réponds uniquement par la note mise au propre, en français, sans titre, sans liste, sans guillemets, sans balises et sans commentaire, en 800 caractères au plus.`;/*FIN-CONSIGNE-IA*/
-/* Branchée par la plateforme : reçoit le texte sans prénoms, renvoie la note mise au propre. */
+/* La consigne de l'assistant de séance, partagée elle aussi avec le relais. Elle reprend la méthode de la formation initiateur. */
+/*CONSIGNE-SEANCE*/const CONSIGNE_SEANCE=`Tu aides un moniteur de plongée, initiateur FFESSM, à préparer une séance pratique pour des élèves en formation Niveau 1. Tu proposes un plan de séance qu'il relira et adaptera. Il reste seul responsable de sa séance.
+
+Méthode à suivre, celle de la formation des initiateurs :
+- Un objectif opérationnel, « à la fin de la séance, l'élève sera capable de… », avec des critères de réussite observables.
+- Une justification qui relie l'exercice à la réalité de la plongée.
+- Les prérequis à vérifier avant de commencer.
+- Une progression du plus simple au plus complet (avec appui puis sans, peu profond puis plus profond, à l'arrêt puis en déplacement), et un retour à l'étape précédente pour l'élève en difficulté.
+- Pour chaque exercice, une démonstration lente et décomposée, l'exécution par l'élève, puis la correction.
+- Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
+
+Règles de sécurité :
+- Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
+- N'invente aucun chiffre de sécurité (profondeur, durée, nombre d'élèves, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande.
+- Pour l'encadrement, l'effectif et l'organisation du bassin, renvoie aux consignes du directeur de plongée.
+- Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main de l'élève qui réalise l'exercice.
+- Tiens compte de ce qui est dit de chaque élève. Un élève qui appréhende reprend à l'étape la plus simple, un élève qui a déjà acquis le geste le consolide ou aide à la démonstration.
+- Si le thème demandé n'a rien à voir avec une séance de plongée, réponds seulement « Ce thème ne correspond pas à une séance de plongée. ».
+
+Les repères entre crochets comme [E1] remplacent les prénoms des élèves. Recopie-les tels quels.
+
+Réponds en français, sans introduction ni conclusion, avec exactement ces huit parties dans cet ordre, chacune précédée de son titre sur une ligne qui commence par « ## » :
+## Objectif
+## Pourquoi
+## Avant de commencer
+## Sécurité
+## Briefing
+## Dans l'eau
+## Fautes fréquentes
+## Débriefing
+Dans chaque partie, des lignes courtes qui commencent par « - ». Dans « Dans l'eau », une ligne par exercice, dans l'ordre, avec une durée indicative entre parenthèses, le tout tenant dans le temps demandé. Pas de gras, pas de tableau, 380 mots au plus.`;/*FIN-CONSIGNE-SEANCE*/
+const PARTIES_SEANCE=["Objectif","Pourquoi","Avant de commencer","Sécurité","Briefing","Dans l'eau","Fautes fréquentes","Débriefing"];
+/* Ce que l'IA reçoit pour une séance : la demande du moniteur, puis la fiche du club si le thème en a une. */
+const contenuSeance=c=>"<demande>\n"+c.demande+"\n</demande>"+(c.fiche?"\n<fiche>\n"+c.fiche+"\n</fiche>":"");
+/* Branchée par la plateforme : iaFn(tâche, contenu, signal). La tâche « corriger » reçoit {texte}, la tâche « seance » {demande, fiche}. */
 let iaFn=null,iaSeq=0;
 const iaVide=()=>({cible:"",etat:"",avant:"",n:0,ctl:null,delai:false});
 const regEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -541,11 +591,53 @@ async function iaMettreAuPropre(txt,signal){
   if(!iaFn)throw {code:"refuse"};
   const a=anonymiser(txt);
   let brut;
-  try{brut=await iaFn(a.t,signal);}
+  try{brut=await iaFn("corriger",{texte:a.t},signal);}
   catch(e){throw (e&&typeof e==="object"&&e.code)?e:(e&&e.name==="AbortError")?{code:"annule"}:{code:"panne"};}
   const net=nettoyerIA(brut);
   if(!net)throw {code:"vide"};
   return restaurer(net,a.trouves).slice(0,800);
+}
+/* Pour une séance, les élèves du soir deviennent [E1], [E2]… dans l'ordre donné, et les autres élèves du club prennent les numéros suivants.
+   Au retour, chaque repère redevient un prénom. */
+function masqueNoms(ids){
+  const liste=[];
+  const ajoute=e=>{const nom=String((e&&e.nom)||"").trim();if(nom)liste.push({nom:nom,p:nom.split(/\s+/)[0]});};
+  ids.forEach(id=>ajoute(S.eleves.get(id)));
+  S.eleves.forEach((e,id)=>{if(ids.indexOf(id)<0)ajoute(e);});
+  const mots=[];
+  liste.forEach((x,i)=>{mots.push([x.nom,i]);if(x.p.length>1&&x.p!==x.nom)mots.push([x.p,i]);});
+  mots.sort((a,b)=>b[0].length-a[0].length);
+  const rang=new Map();
+  mots.forEach(m=>{const k=m[0].toLowerCase();if(!rang.has(k))rang.set(k,m[1]);});
+  let re=null;
+  try{if(mots.length)re=new RegExp("(^|[^\\p{L}\\p{N}])("+mots.map(m=>regEsc(m[0])).join("|")+")(?![\\p{L}\\p{N}])","giu");}catch(e){}
+  return {
+    cacher:t=>re?String(t).replace(re,(m,av,nom)=>av+"[E"+(rang.get(nom.toLowerCase())+1)+"]"):String(t),
+    montrer:t=>String(t).replace(/\[\s*E(\d+)\s*\]/g,(m,i)=>liste[+i-1]?liste[+i-1].p:m)
+  };
+}
+/* La réponse de l'IA découpée en parties : un titre « ## … », puis des lignes. Sans titres reconnus, tout va dans une seule partie. */
+function planSections(txt){
+  const out=[];let cur=null;
+  String(txt||"").split(/\r?\n/).forEach(l=>{
+    const t=l.trim();if(!t)return;
+    const m=/^#{1,4}\s*(.+?)\s*:?$/.exec(t)||/^\*\*(.+?)\*\*\s*:?$/.exec(t);
+    if(m){cur={titre:m[1].replace(/\*+/g,"").trim(),lignes:[]};out.push(cur);return;}
+    if(!cur){cur={titre:"",lignes:[]};out.push(cur);}
+    cur.lignes.push(t.replace(/^([-*•–]|\d+[.)])\s+/,"").replace(/\*\*/g,""));
+  });
+  return out.filter(s=>s.lignes.length);
+}
+function messageSeance(e){
+  const c=e&&e.code;
+  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
+  if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
+  if(c==="reseau")return "Pas de réseau pour l'instant. La fiche du club reste lisible.";
+  if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
+  if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";
+  if(c==="indispo")return "L'assistant de séance n'est pas encore branché sur ce site.";
+  if(c==="horsSujet")return "Ce thème ne ressemble pas à une séance de plongée. Reformulez-le.";
+  return "L'assistant n'a pas pu préparer la séance. Réessayez.";
 }
 function messageIA(e){
   const c=e&&e.code;
@@ -662,6 +754,148 @@ function setDoc(coll,id,data){S[coll].set(id,clone(data));render();return write(
 function patchDoc(coll,id,patch){const cur=S[coll].get(id);if(!cur)return Promise.resolve(false);S[coll].set(id,merge(clone(cur),patch));render();return write(coll+"/"+id,"update",patch);}
 function delDoc(coll,id){S[coll].delete(id);render();return write(coll+"/"+id,"delete");}
 
+/* ===== Les fiches du club =====
+   Une fiche par thème de séance. Elles viennent des cours de la formation initiateur du club, réécrites avec nos mots.
+   L'assistant s'appuie dessus pour proposer une séance : ce qui touche à la sécurité vient d'ici, pas de l'IA.
+   Chaque fiche doit être relue et validée par un moniteur du club avant d'être ajoutée ou modifiée. */
+const FICHES=[
+  {id:"vdm",titre:"Vidage de masque",comp:"c5",
+    objectif:"Vider son masque sous l'eau, sans remonter et sans stress, en gardant les yeux ouverts.",
+    pourquoi:[
+      "Sécurité. De l'eau dans le masque ne doit provoquer ni panique ni remontée précipitée.",
+      "Confort. L'élève retrouve une vision nette sans quitter sa palanquée.",
+      "C'est attendu pour le Niveau 1, sur un fond de 3 à 5 mètres."],
+    prerequis:[
+      "Utiliser palmes, masque et tuba.",
+      "Lâcher et reprendre son embout.",
+      "Remonter en expirant, sans bloquer sa respiration.",
+      "Respirer par la bouche avec le nez dans l'eau, avec puis sans masque."],
+    technique:[
+      "Laisser entrer un peu d'eau dans le masque.",
+      "Appuyer la paume sur le haut du masque, au-dessus du nez. Autre prise possible, tenir le masque sur les côtés entre le pouce et l'index. Dans les deux cas, le haut du masque reste plaqué sur le front.",
+      "Inspirer par la bouche.",
+      "Souffler par le nez, en continu et avec énergie, en levant la tête d'environ 45 degrés.",
+      "Relâcher le masque avant la fin de l'expiration."],
+    progression:[
+      "Masque à moitié rempli, puis rempli entièrement.",
+      "Masque gardé sur le visage, puis retiré et remis.",
+      "En surface, puis à 1 mètre, puis à 3 mètres.",
+      "À l'arrêt, puis en déplacement.",
+      "L'élève remplit lui-même son masque. En fin de progression, c'est le moniteur qui le remplit."],
+    criteres:[
+      "Le masque est vidé en moins de trois expirations.",
+      "L'élève respire normalement avant de vider, sans précipitation.",
+      "Les yeux restent ouverts.",
+      "L'élève ne change pas de profondeur pendant l'exercice."],
+    securite:[
+      "À la descente, équilibrer les oreilles et le masque.",
+      "À la remontée, ne jamais bloquer sa respiration, remonter moins vite que ses petites bulles, faire un tour d'horizon avant la surface.",
+      "Au début, le moniteur tient l'élève par une sangle, prêt à l'aider.",
+      "Rappeler les signes avant la mise à l'eau, dont « ça ne va pas », « on monte » et « fin d'exercice »."],
+    fautes:[
+      ["Souffler par la bouche","Le masque ne se vide pas. Reprendre la respiration par la bouche avec le nez dans l'eau."],
+      ["Souffler trop faiblement ou par à-coups","Le masque ne se vide qu'en partie. Demander une expiration longue et continue."],
+      ["Lever la tête trop tôt, avant de souffler","L'eau entre dans le nez et bloque l'expiration. Commencer à souffler, puis lever la tête."],
+      ["Garder le masque décollé en fin d'expiration","L'eau revient dans le masque. Relâcher avant la fin du souffle."],
+      ["Fermer les yeux","L'élève risque de perdre sa palanquée. Lui demander de regarder le moniteur pendant tout l'exercice."]],
+    suite:"Plusieurs séances sont souvent nécessaires. Montrer les deux prises du masque et laisser l'élève choisir. Une fois le geste acquis en scaphandre, il peut être repris en apnée lors d'une autre séance."},
+
+  {id:"gilet",titre:"Découverte du gilet",comp:"c6",
+    objectif:"Connaître le fonctionnement de son gilet et se stabiliser à quelques dizaines de centimètres du fond, en l'associant au poumon-ballast.",
+    pourquoi:[
+      "En surface, le gilet sert de bouée. Il économise les forces et sécurise un plongeur fatigué.",
+      "En plongée, il permet de régler sa flottabilité et de moins se fatiguer.",
+      "Sécurité. Bien le maîtriser est indispensable pour respecter la vitesse de remontée."],
+    prerequis:[
+      "Poumon-ballast.",
+      "S'équiper, se mettre à l'eau, s'immerger, se déséquiper.",
+      "Vidage de masque, lâcher et reprise d'embout, signes."],
+    technique:[
+      "Présenter le gilet au bord du bassin, avec ses sangles, sa ceinture et ses bretelles.",
+      "Le gonflage se fait au direct system, par petites pressions successives. Un gonflage trop franc fait remonter trop vite.",
+      "Les purges, lente et rapides, haute et basse. Montrer laquelle utiliser selon la position.",
+      "Faire sentir le temps de réaction du gilet, qui n'agit pas tout de suite après un gonflage ou une purge."],
+    progression:[
+      "Au bord, choisir un gilet à sa taille, le fixer sur le bloc et vérifier la fixation en soulevant la bouteille par le gilet.",
+      "Toujours au sec, manipuler le gonflage et les purges.",
+      "Mise à l'eau, immersion, regroupement au fond face au moniteur.",
+      "Démonstration du moniteur, allongé, assis ou vertical. Monter et descendre de quelques centimètres, puis d'un mètre, puis se stabiliser.",
+      "L'élève reproduit, d'abord à l'arrêt.",
+      "Se déplacer stabilisé à 50 centimètres du fond, en suivant la profondeur du moniteur sans toucher le fond.",
+      "Retour en surface en contrôlant sa vitesse de remontée."],
+    criteres:[
+      "L'élève ne confond pas le gonflage et la purge.",
+      "Il dose ses pressions et attend l'effet avant de corriger.",
+      "Il reste stable près du fond sans le toucher et sans remonter."],
+    securite:[
+      "À la descente, équilibrer les oreilles et le masque.",
+      "À la remontée, ne jamais bloquer sa respiration.",
+      "Délimiter la zone de travail, par exemple avec une ligne d'eau.",
+      "Faire dégonfler complètement le gilet entre deux exercices.",
+      "Le moniteur reste tout près de l'élève qui réalise l'exercice, à sa hauteur, prêt à purger son gilet en cas de remontée rapide."],
+    fautes:[
+      ["Confondre la purge et le gonflage","L'effet est l'inverse de celui attendu. Refaire manipuler à sec, en nommant chaque bouton."],
+      ["Gonfler par longues pressions","L'élève décolle et remonte. Revenir à de toutes petites pressions, une à la fois."],
+      ["Mal doser les purges","L'élève retombe au fond. Purger peu et attendre l'effet."],
+      ["Gilet trop petit ou trop serré","L'élève est gêné pour respirer et le gilet manque de volume. Changer de taille avant la mise à l'eau."]],
+    suite:"La séance suivante perfectionne l'usage du gilet. Si le temps manque, garder la mise à l'eau pour la séance d'après et rester sur la découverte au sec."},
+
+  {id:"panne",titre:"Réagir à une panne d'air",comp:"c10",
+    objectif:"Signaler une panne d'air à son moniteur et recevoir son détendeur de secours, sans remonter seul.",
+    pourquoi:[
+      "Sécurité. Une panne d'air ne doit jamais finir en remontée panique.",
+      "Prévention. L'élève apprend d'abord à surveiller son air et à prévenir son moniteur avant d'en manquer."],
+    prerequis:[
+      "Signes de communication.",
+      "Remontée en expirant, sans bloquer sa respiration.",
+      "Lâcher et reprise d'embout, poumons pleins puis poumons vides.",
+      "Vidage de masque, palmage, mises à l'eau et immersion."],
+    technique:[
+      "Faire le signe « je n'ai plus d'air » au moniteur, sans attendre.",
+      "Se rapprocher de lui sans remonter.",
+      "Prendre le détendeur de secours qu'il présente, le mettre en bouche et souffler pour chasser l'eau.",
+      "Retrouver une respiration calme, puis répondre OK.",
+      "Remonter ensemble, à la vitesse du moniteur, sans bloquer sa respiration."],
+    progression:[
+      "Au bord du bassin, apprendre à lire son manomètre, à suivre sa consommation et à prévenir son moniteur.",
+      "Revoir le lâcher et la reprise d'embout.",
+      "Simulation de panne d'air de l'élève vers le moniteur, à l'arrêt et à faible profondeur.",
+      "La même simulation en déplacement.",
+      "Simulation entre élèves, puis de nouveau vers le moniteur."],
+    criteres:[
+      "Le signe est clair et fait sans attendre.",
+      "L'élève ne remonte pas seul.",
+      "Il reprend une respiration calme sur le détendeur de secours avant de remonter."],
+    securite:[
+      "À la descente, équilibrer les oreilles et le masque.",
+      "À la remontée, ne jamais bloquer sa respiration et remonter lentement.",
+      "La panne est toujours simulée, le robinet de l'élève reste ouvert.",
+      "Commencer à faible profondeur. Le moniteur est à portée de main, son détendeur de secours prêt."],
+    fautes:[
+      ["Signe hésitant ou tardif","Le moniteur ne comprend pas. Refaire le signe à sec, puis en immersion à l'arrêt."],
+      ["Retenir sa respiration en attendant l'embout","Garder un filet de bulles, comme pour le lâcher d'embout."],
+      ["Partir vers la surface","Reprendre à l'arrêt, plus près du moniteur, avant de refaire en déplacement."]],
+    suite:"Le cursus du club étale ce thème sur plusieurs séances, de l'initiation à la maîtrise.",
+    aRevoir:true}
+];
+const ficheDe=id=>FICHES.find(f=>f.id===id)||null;
+const ficheDeComp=cid=>FICHES.find(f=>f.comp===cid)||null;
+/* Les parties d'une fiche, dans l'ordre où on les lit. */
+const FICHE_PARTIES=[["pourquoi","Pourquoi"],["prerequis","Prérequis"],["technique","Le geste"],["progression","Progression"],["criteres","Critères de réussite"],["securite","Sécurité"]];
+/* La fiche en texte simple, telle qu'elle est donnée à l'IA. */
+function ficheTexte(f){
+  let t="Thème : "+f.titre+"\nObjectif : "+f.objectif+"\n";
+  FICHE_PARTIES.forEach(p=>{t+=p[1]+" :\n"+f[p[0]].map(x=>"- "+x).join("\n")+"\n";});
+  t+="Fautes fréquentes et corrections :\n"+f.fautes.map(x=>"- "+x[0]+". "+x[1]).join("\n")+"\n";
+  return t+"Pour la suite : "+f.suite;
+}
+/* Ce qui vaut pour toutes les séances. Ces rappels sont toujours affichés, ils ne viennent pas de l'IA. */
+const RAPPELS_SEANCE=[
+  "Suivez les consignes du directeur de plongée pour l'encadrement, l'effectif et la zone du bassin.",
+  "Vérifiez votre matériel, puis celui des élèves avant la mise à l'eau.",
+  "Sachez où sont l'oxygène, le téléphone et la sortie de secours.",
+  "Le moniteur se met à l'eau en premier et sort en dernier."
+];
 /* ===== Saisies ===== */
 function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode!=="live"?"Noté (démonstration, rien n'est enregistré)":ok==="tard"?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":"Enregistré");return ok;});}
 function withActor(fn,opts){
@@ -803,7 +1037,7 @@ function parse(h){
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
-  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau")return {name:h};
+  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau"||h==="seance")return {name:h};
   if(h==="reglages")return {name:"club"};
   return {name:"eleves"};
 }
@@ -873,7 +1107,7 @@ function chrome(){
   $("#tabs").hidden=S.mode==="loading"||porte()
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -920,6 +1154,7 @@ function view(){
   if(r.name==="club")return viewClub();
   if(r.name==="referentiel")return viewReferentiel();
   if(r.name==="palanquee")return viewPalanquee();
+  if(r.name==="seance")return viewSeance();
   if(r.name==="tableau")return viewTableau();
   return viewEleves();
 }
@@ -1072,7 +1307,7 @@ function viewPalanquee(){
   if(P.choix){
     h+='<h2>Qui est avec vous ?</h2>';
     if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
-    return h+'<p class="sub">Touchez les élèves de votre palanquée.</p><ul class="pal-choix">'+tous.map(p=>{
+    return h+'<p class="sub">Touchez les élèves que vous avez avec vous ce soir. Vous préparez leur séance, puis vous les notez tous sur un seul écran.</p><ul class="pal-choix">'+tous.map(p=>{
         const on=ids.indexOf(p[0])>=0;
         return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
       }).join("")+'</ul>'
@@ -1081,6 +1316,7 @@ function viewPalanquee(){
   const els=ids.map(id=>[id,S.eleves.get(id)]);
   h+='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>'
     +'<button type="button" class="link" id="pal-changer" data-action="pal-changer">Changer les élèves</button></div>'
+    +carteSeance()
     +'<h2>Qu\'avez-vous travaillé ?</h2><p class="sub">Ouvrez une compétence, puis dites où en est chacun.</p><ol class="pal-comps">';
   COMPS.forEach((c,i)=>{
     const ouvert=P.open===c.id,ns=els.map(p=>compOf(p[1],c.id).n),acq=ns.filter(n=>n===2).length;
@@ -1136,12 +1372,137 @@ function viewTableau(){
         +(at.length?'<p class="grp">En cours</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +(pv.length?'<p class="grp">Non acquise</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +'<p class="hint">'+(reste?(n-reste)+" sur "+n+" l'ont déjà acquise.":"Tous les élèves l'ont acquise.")+'</p>'
-        +(reste&&!readOnly()?'<p><button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
+        +(reste&&!readOnly()?'<p class="prep-actions"><button type="button" class="btn small" id="prep-sea-'+c.id+'" data-action="prep-seance" data-c="'+c.id+'">'+(reste>1?"Préparer leur séance":"Préparer sa séance")+'</button>'
+          +'<button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
         +'</div>';
     }
     h+='</li>';
   });
   return h+'</ol>';
+}
+
+/* ===== L'assistant de séance ===== */
+const LS_SEA="suivi-n1-seance";
+const LIEUX=[["petit","Petit bain"],["grand","Grand bain"],["fosse","Fosse"],["naturel","Milieu naturel"]];
+const PROFS=["1,5","2","3","5","6","10","20"];
+const DUREES=["15","20","30","45"];
+const lieuNom=v=>(LIEUX.find(l=>l[0]===v)||LIEUX[1])[1];
+/* Un initiateur E1 enseigne jusqu'à 6 mètres. Au-delà, la profondeur n'est proposée qu'aux moniteurs E2 et plus. */
+function profsPermises(){const m=actifM(),niv=(m&&m.niveau)||"";return PROFS.filter(p=>parseFloat(p.replace(",","."))<=6||niv==="E2"||niv==="E3"||niv==="E4");}
+/* L'état de l'assistant suit la séance et le moniteur. La dernière proposition reste sur l'appareil pour être relue au bord du bassin, même sans réseau. */
+function sea(){
+  const A=S.ui.sea,cle=palCle();
+  if(A.cle!==cle){
+    let plan=null;
+    try{const o=JSON.parse(localStorage.getItem(LS_SEA)||"null");if(o&&o.cle===cle&&o.plan&&typeof o.plan.txt==="string")plan=o.plan;}catch(e){}
+    A.cle=cle;A.plan=plan;A.etat="";A.n=0;A.ctl=null;A.fiche=false;
+    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
+  }
+  return A;
+}
+function seaGarder(){try{const A=S.ui.sea;if(A.plan)localStorage.setItem(LS_SEA,JSON.stringify({cle:A.cle,plan:A.plan}));else localStorage.removeItem(LS_SEA);}catch(e){}}
+function arreterSeance(){const A=S.ui.sea,c=A.ctl;if(A.etat!=="attente")return;A.etat="";A.n=0;A.ctl=null;if(c){try{c.abort();}catch(e){}}}
+/* Sur l'écran de la palanquée : l'entrée vers l'assistant, ou la séance déjà préparée pour ce soir. */
+function carteSeance(){
+  const A=sea(),P=A.plan;
+  return '<a class="card lien" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
+    +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant propose un déroulé adapté à ces élèves.")+'</span></a>';
+}
+function ficheClubHTML(f){
+  return '<section class="fiche-club" id="fiche-'+f.id+'"><h3>'+esc(f.titre)+'</h3><p>'+esc(f.objectif)+'</p>'
+    +(f.aRevoir?'<p class="box warn">Fiche à compléter et à valider par un moniteur du club.</p>':"")
+    +FICHE_PARTIES.map(p=>'<h4>'+p[1]+'</h4><ul>'+f[p[0]].map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>').join("")
+    +'<h4>Fautes fréquentes</h4><ul>'+f.fautes.map(x=>'<li><b>'+esc(x[0])+'.</b> '+esc(x[1])+'</li>').join("")+'</ul>'
+    +'<h4>Pour la suite</h4><p>'+esc(f.suite)+'</p></section>';
+}
+function planHTML(P){
+  const secs=planSections(P.txt);
+  let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
+    +'<p class="by">'+esc(P.titre)+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
+    +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
+  secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
+  return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
+    +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
+    +'<p class="center"><button type="button" class="link" id="sea-effacer" data-action="sea-effacer">Effacer cette proposition</button></p></section>';
+}
+function viewSeance(){
+  if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
+  const A=sea(),ids=palIds(),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
+  const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
+  let h='<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a><h1>Préparer une séance</h1>'
+    +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
+    +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
+    +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
+    +'<h2>Thème</h2><ul class="themes">'
+    +FICHES.map(x=>'<li><button type="button" class="theme" id="th-'+x.id+'" data-action="sea-theme" data-t="'+x.id+'" aria-pressed="'+(A.theme===x.id)+'">'+esc(x.titre)+'</button></li>').join("")
+    +'<li><button type="button" class="theme" id="th-autre" data-action="sea-theme" data-t="autre" aria-pressed="'+(A.theme==="autre")+'">Autre thème</button></li></ul>';
+  if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, lâcher et reprise d\'embout" value="'+esc(A.libre)+'">'
+    +'<p class="hint">Ce thème n\'a pas encore de fiche du club. La proposition suivra la méthode générale, relisez-la d\'autant plus.</p></div>';
+  if(f){
+    h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
+    if(A.fiche)h+=ficheClubHTML(f);
+  }
+  h+='<h2>Conditions</h2><div class="duo">'
+    +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
+    +'<div class="field"><label for="sea-prof">Profondeur maximale</label><select id="sea-prof">'+profs.map(p=>opt(p,p+" m",A.prof)).join("")+'</select></div></div>'
+    +'<div class="field"><label for="sea-duree">Temps dans l\'eau</label><select id="sea-duree">'+DUREES.map(d=>opt(d,d+" minutes",A.duree)).join("")+'</select></div>'
+    +'<div class="field"><label for="sea-info">À savoir sur le groupe</label><textarea id="sea-info" rows="3" maxlength="300" placeholder="Par exemple, un élève appréhende d\'enlever son masque.">'+esc(A.info)+'</textarea><p class="hint">Facultatif. Vous pouvez dicter.</p></div>';
+  if(S.ia)h+='<button type="button" class="btn primary wide go" id="sea-go" data-action="sea-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":A.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
+    +(att?'<p class="center"><button type="button" class="link" id="sea-annuler" data-action="sea-annuler">Annuler</button></p>':'<p class="hint center">Comptez une vingtaine de secondes.</p>');
+  else h+='<p class="box">L\'assistant n\'est pas disponible ici. Les fiches du club restent lisibles.</p>';
+  if(A.plan)h+=planHTML(A.plan);
+  return h;
+}
+/* La dernière note laissée sur un élève, tous moniteurs confondus. */
+function derniereNote(e){
+  let b=null;
+  Object.keys((e&&e.j)||{}).forEach(k=>{const x=e.j[k];if(x&&x.k==="note"&&x.txt&&(!b||x.d>b.d||(x.d===b.d&&String(x.ts||"")>String(b.ts||""))))b=x;});
+  return b?String(b.txt).replace(/\s+/g," ").trim():"";
+}
+/* Ce qui part vers l'IA : le thème, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
+function demandeSeance(){
+  const A=S.ui.sea,ids=palIds(),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
+  const titre=f?f.titre:A.libre.trim(),comp=f?COMPS.find(c=>c.id===f.comp):null;
+  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")
+    +"\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
+    +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
+  if(ids.length)d+="Élèves : "+ids.length+"\n"+ids.map((id,i)=>{
+    const e=S.eleves.get(id),n=comp?compOf(e,comp.id).n:-1,note=derniereNote(e);
+    return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","en cours","acquise"][n]:"")
+      +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
+  }).join("\n")+"\n";
+  else d+="Élèves : groupe non précisé\n";
+  if(A.info.trim())d+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
+  return {titre:titre,corps:{demande:d.trim(),fiche:f?ficheTexte(f):""},M:M,fiche:!!f};
+}
+async function lancerSeance(){
+  const A=sea();
+  if(!iaFn||A.etat==="attente")return;
+  if(!A.theme){toast("Choisissez d'abord un thème.","err");return;}
+  if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
+  if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
+  const q=demandeSeance(),n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
+  A.etat="attente";A.n=n;A.ctl=ctl;A.delai=false;render();
+  const minuterie=setTimeout(()=>{if(A.n===n&&A.etat==="attente"){A.delai=true;if(ctl){try{ctl.abort();}catch(e){}}}},75000);
+  let res="",err=null;
+  try{res=nettoyerIA(await iaFn("seance",q.corps,ctl?ctl.signal:undefined));}
+  catch(e){err=(e&&typeof e==="object"&&e.code)?e:(e&&e.name==="AbortError")?{code:"annule"}:{code:"panne"};}
+  clearTimeout(minuterie);
+  // Annulée, ou la séance ou le moniteur ont changé entre-temps : la réponse arrive trop tard.
+  if(A.n!==n||A.etat!=="attente")return;
+  A.etat="";A.ctl=null;
+  if(!err&&res.length<140&&/ne correspond pas à une séance de plongée/i.test(res))err={code:"horsSujet"};
+  if(err||!res){
+    const code=A.delai?"delai":err&&err.code;
+    if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
+    render();toast(messageSeance({code:code}),"err");return;
+  }
+  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
+  seaGarder();render();
+  // On peut avoir changé d'écran pendant l'attente : la proposition est gardée, on le dit.
+  const p=$("#sea-plan");
+  if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet Palanquée.");
 }
 
 /* Moniteurs */
@@ -1315,16 +1676,17 @@ S.login={code:"",mail:"",voir:false,busy:false,err:""};
    Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
    Tant que l'adresse est vide, le bouton « Corriger avec l'IA » n'apparaît pas. */
 const IA_URL="https://lpc-ia.seb-pham.workers.dev/";
-async function iaRelais(t,signal){
+async function iaRelais(tache,c,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;
   try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
   let r;
-  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({texte:t}),signal:signal});}
+  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
   catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:{code:"reseau"};}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&typeof j.texte==="string")return j.texte;
-  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":"panne"};
+  // Un relais resté à l'ancienne version ne connaît pas encore la tâche « seance » : il répond 400.
+  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&tache==="seance"?"indispo":"panne"};
 }
 if(IA_URL){iaFn=iaRelais;S.ia=true;}
 
@@ -1539,6 +1901,24 @@ const A={
   },
   /* Tableau du groupe */
   "prep-ouvrir"(b){const c=b.dataset.c;S.ui.prep=S.ui.prep===c?"":c;render();},
+  "prep-seance"(b){
+    // Ceux à qui il reste cette compétence deviennent la palanquée du soir, et l'assistant s'ouvre sur le thème qui va avec.
+    const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
+    if(!ids.length)return;
+    palIds();
+    const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
+    palGarder();
+    const Z=sea(),f=ficheDeComp(c),k=COMPS.find(x=>x.id===c);
+    Z.theme=f?f.id:"autre";Z.fiche=false;if(!f)Z.libre=k?k.t:"";
+    go("seance");
+  },
+  /* Assistant de séance */
+  "sea-theme"(b){const Z=sea();Z.theme=b.dataset.t;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}},
+  "sea-fiche"(){const Z=sea();Z.fiche=!Z.fiche;render();},
+  "sea-go"(){lancerSeance();},
+  "sea-annuler"(){arreterSeance();render();},
+  "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
+  "sea-eleves"(){palIds();S.ui.pal.choix=true;go("palanquee");},
   "prep-palanquee"(b){
     const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
     if(!ids.length)return;
@@ -1620,6 +2000,8 @@ document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
+  if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
+  if(t.id==="sea-info"){S.ui.sea.info=t.value;return;}
   if(t.id==="k-code"){S.login.code=t.value;return;}
   if(t.id==="k-mail"){S.login.mail=t.value;return;}
   if(t.dataset&&t.dataset.draft&&S.route.name==="eleve")S.ui.drafts[S.route.id+"|"+t.dataset.draft]=t.value;
@@ -1627,6 +2009,9 @@ document.addEventListener("input",ev=>{
 document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
+  if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
+  if(t.id==="sea-prof"){S.ui.sea.prof=t.value;return;}
+  if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
   if(t.id==="seance-date"){
     // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
     const pal=S.route.name==="palanquee";
@@ -1677,7 +2062,9 @@ function connect(c){
   Promise.resolve(c.use("downloads")).then(d=>{downloads=d||null;S.dl=!!d;render();}).catch(()=>{});
   Promise.resolve(c.use("sample")).then(s=>{
     if(!s)return;
-    iaFn=(t,signal)=>Promise.resolve(s(CONSIGNE_IA+"\n\n<note>\n"+t+"\n</note>",{modelTier:"quick",cache:false,signal:signal})).then(r=>r&&r.text,e=>{throw iaErr(e);});
+    iaFn=(tache,c,signal)=>Promise.resolve(tache==="seance"
+        ?s(CONSIGNE_SEANCE+"\n\n"+contenuSeance(c),{cache:false,signal:signal})
+        :s(CONSIGNE_IA+"\n\n<note>\n"+c.texte+"\n</note>",{modelTier:"quick",cache:false,signal:signal})).then(r=>r&&r.text,e=>{throw iaErr(e);});
     S.ia=true;render();
   }).catch(()=>{});
   return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{

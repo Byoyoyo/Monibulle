@@ -31,6 +31,9 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 - **La configuration Firebase** écrite dans `src/base.js` n'est pas un secret, Firebase la prévoit publique.
   Ce qui protège les données, c'est le code du club et les règles.
 - **Trois collections** : `eleves`, `moniteurs`, et `club` (un seul document, `config`).
+- **L'assistant de séance** propose un déroulé à partir d'une fiche du club (`src/fiches.js`), du lieu, de la durée
+  et de ce que l'appli sait des élèves choisis. Ce qui touche à la sécurité vient de la fiche, pas de l'IA.
+  La proposition reste sur l'appareil pour être relue au bord du bassin. Il passe par le même relais que la correction.
 - **La mise au propre par l'IA** passe par un petit relais Cloudflare (`cloudflare/relais-ia.js`), sur le plan
   gratuit de Workers AI. Le site remplace les prénoms des élèves par des repères avant l'envoi. Le relais n'accepte
   que le site et le compte du club, garde la consigne, et ne conserve rien. Le relais est à l'adresse
@@ -48,6 +51,7 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Ce qui permet d'ajouter le site à l'écran d'accueil d'un téléphone. |
 | `src/` | Les sources, en sept morceaux (en-tête et styles, données, écrans, exports, base Firebase, actions, démarrage). |
 | `build.py` | Assemble `index.html` (le site) et `build/artefact.html` (la maquette publiée dans Claude, avec ses élèves d'exemple). |
+| `src/fiches.js` | Les fiches du club, une par thème de séance. L'assistant de séance s'appuie dessus. Chaque fiche est relue par un moniteur avant d'être ajoutée ou modifiée. |
 | `cloudflare/` | Le relais de la mise au propre par l'IA, à coller dans un Worker Cloudflare. Voir `cloudflare/LISEZMOI.md`. |
 | `tests/` | Les tests automatiques, joués dans Chrome sans écran, et ceux du relais (`node tests/run-relais.mjs`). |
 
