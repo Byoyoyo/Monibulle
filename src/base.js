@@ -6,6 +6,9 @@ const FB={apiKey:"AIzaSyDcg6lSwZHmk-SgX09mVN-PIwQfWDXxYUk",authDomain:"lpc-suivi
 /* Le compte unique du club. Les moniteurs ne tapent que son mot de passe, le « code du club ».
    Ce n'est pas une vraie boîte mail, seulement un identifiant. Vide, l'écran de connexion demanderait aussi l'adresse. */
 const IDENTIFIANT="moniteurs@lpc-suivi-n1.firebaseapp.com";
+/* Le compte de l'administrateur : même principe, un identifiant fixe et son propre code.
+   L'écran de connexion n'a qu'un champ. Le code tapé est essayé comme code moniteur, puis comme code administrateur. */
+const IDENT_ADMIN="admin@lpc-suivi-n1.firebaseapp.com";
 const LS_VU="suivi-n1-vu";
 let auth=null,store=null,arrets=[],enCours=0,tSync=0;
 const metas={e:null,m:null,c:null};
@@ -111,7 +114,7 @@ function echecBase(path,kind,e){
 
 /* Connexion */
 function ouvrir(u){
-  S.uid=u.uid;
+  S.uid=u.uid;S.admin=String(u.email||"").toLowerCase()===IDENT_ADMIN;
   if(S.mode==="live")return;
   S.login={code:"",mail:"",voir:false,busy:false,err:""};
   S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
@@ -156,7 +159,10 @@ function connecter(f){
   if(!code){L.err="Écrivez le code du club.";render();viser("k-code");return;}
   L.busy=true;L.err="";render();
   // En cas de succès, c'est onAuthStateChanged qui prend la suite.
-  auth.signInWithEmailAndPassword(mail,code).catch(e=>{L.busy=false;L.err=messageConnexion(e);render();viser("k-code");});
+  const refuse=e=>/^auth\/(invalid-credential|wrong-password|user-not-found|invalid-login-credentials)$/.test(String((e&&e.code)||""));
+  auth.signInWithEmailAndPassword(mail,code)
+    .catch(e=>IDENTIFIANT&&refuse(e)?auth.signInWithEmailAndPassword(IDENT_ADMIN,code):Promise.reject(e))
+    .catch(e=>{L.busy=false;L.err=messageConnexion(e);render();viser("k-code");});
 }
 function viewConnexion(){
   const L=S.login;

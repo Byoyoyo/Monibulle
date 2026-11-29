@@ -15,6 +15,8 @@ const RACINE = path.join(__dirname, '..');
 const SHOTS = path.join(__dirname, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const IDENT = 'moniteurs@lpc-suivi-n1.firebaseapp.com', UID = 'uid-club-test';
+const IDENT_ADMIN = 'admin@lpc-suivi-n1.firebaseapp.com';
+const CODE_MON = 'moniteurs-de-test-17';   // le code des moniteurs, inventé lui aussi
 const CODE = 'palanquee-de-test-42';   // un code inventé pour les tests, il n'ouvre rien de réel
 const VENDOR = 'vendor/firebase-13.4.0/';
 const MFT = 'https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b';
@@ -37,19 +39,20 @@ async function fauxComptes(ctx, essais) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const t = Math.floor(NOW.getTime() / 1000);
-  const jeton = () => b64({ alg: 'RS256', kid: 'test', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/lpc-suivi-n1', aud: 'lpc-suivi-n1', auth_time: t, user_id: UID, sub: UID, iat: t, exp: t + 3600, email: IDENT, email_verified: false, firebase: { identities: { email: [IDENT] }, sign_in_provider: 'password' } }) + '.c2lnbmF0dXJl';
+  const jeton = () => b64({ alg: 'RS256', kid: 'test', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/lpc-suivi-n1', aud: 'lpc-suivi-n1', auth_time: t, user_id: UID, sub: UID, iat: t, exp: t + 3600, email: IDENT_ADMIN, email_verified: false, firebase: { identities: { email: [IDENT] }, sign_in_provider: 'password' } }) + '.c2lnbmF0dXJl';
   const json = (r, status, body) => r.fulfill({ status, headers: Object.assign({ 'content-type': 'application/json; charset=UTF-8' }, cors), body: JSON.stringify(body) });
   await ctx.route(/identitytoolkit\.googleapis\.com/, r => {
     const req = r.request(), u = req.url();
     if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     let b = {}; try { b = req.postDataJSON() || {}; } catch (e) {}
     if (/accounts:signInWithPassword/.test(u)) {
-      const bon = b.email === IDENT && b.password === CODE;
+      // Le code des tests est celui de l'administrateur : l'appli l'essaie d'abord comme code moniteur, puis comme code administrateur.
+      const bon = b.email === IDENT_ADMIN && b.password === CODE;
       essais.push({ email: b.email, bon });
-      if (bon) return json(r, 200, { kind: 'identitytoolkit#VerifyPasswordResponse', localId: UID, email: IDENT, displayName: '', idToken: jeton(), registered: true, refreshToken: 'rafraichir-1', expiresIn: '3600' });
+      if (bon) return json(r, 200, { kind: 'identitytoolkit#VerifyPasswordResponse', localId: UID, email: IDENT_ADMIN, displayName: '', idToken: jeton(), registered: true, refreshToken: 'rafraichir-1', expiresIn: '3600' });
       return json(r, 400, { error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS', errors: [{ message: 'INVALID_LOGIN_CREDENTIALS', domain: 'global', reason: 'invalid' }] } });
     }
-    if (/accounts:lookup/.test(u)) return json(r, 200, { kind: 'identitytoolkit#GetAccountInfoResponse', users: [{ localId: UID, email: IDENT, passwordHash: 'x', emailVerified: false, passwordUpdatedAt: NOW.getTime(), providerUserInfo: [{ providerId: 'password', federatedId: IDENT, email: IDENT, rawId: IDENT }], validSince: String(t - 60), lastLoginAt: String(NOW.getTime()), createdAt: String(NOW.getTime() - 86400000), lastRefreshAt: NOW.toISOString() }] });
+    if (/accounts:lookup/.test(u)) return json(r, 200, { kind: 'identitytoolkit#GetAccountInfoResponse', users: [{ localId: UID, email: IDENT_ADMIN, passwordHash: 'x', emailVerified: false, passwordUpdatedAt: NOW.getTime(), providerUserInfo: [{ providerId: 'password', federatedId: IDENT, email: IDENT, rawId: IDENT }], validSince: String(t - 60), lastLoginAt: String(NOW.getTime()), createdAt: String(NOW.getTime() - 86400000), lastRefreshAt: NOW.toISOString() }] });
     return json(r, 404, { error: { code: 404, message: 'NOT_FOUND' } });
   });
   await ctx.route(/securetoken\.googleapis\.com/, r => r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: cors })
@@ -139,7 +142,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
     assert.strictEqual(await page.locator('#k-go').isEnabled(), true);
     assert.strictEqual((await txt(page, '#k-go')).trim(), 'Se connecter');
-    assert.deepStrictEqual(essais, [{ email: IDENT, bon: false }]);
+    assert.deepStrictEqual(essais, [{ email: IDENT, bon: false }, { email: IDENT_ADMIN, bon: false }], 'un code est essayé comme code moniteur, puis comme code administrateur');
     await page.check('#k-voir');
     assert.strictEqual(await page.getAttribute('#k-code', 'type'), 'text');
     assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
@@ -147,14 +150,14 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.fill('#k-code', '');
     await page.click('#k-go');
     await page.waitForFunction(() => /Écrivez le code du club\./.test((document.getElementById('k-err') || {}).textContent || ''));
-    assert.strictEqual(essais.length, 1, 'un code vide ne part pas chez Google');
+    assert.strictEqual(essais.length, 2, 'un code vide ne part pas chez Google');
   });
   await step('le bon code ouvre l\'appli, qui propose de s\'ajouter comme premier moniteur', async () => {
     await connexion(page, CODE);
     await page.waitForSelector('#add-mon', { timeout: 20000 });
     assert.strictEqual(await txt(page, 'h1'), 'Qui êtes-vous ?');
     assert.match(await txt(page, '.sub'), /Aucun moniteur n'est encore enregistré\. Commencez par vous ajouter\./);
-    assert.deepStrictEqual(essais[essais.length - 1], { email: IDENT, bon: true });
+    assert.deepStrictEqual(essais[essais.length - 1], { email: IDENT_ADMIN, bon: true });
     assert.strictEqual(await page.locator('#tabs').isHidden(), true);
   });
   await step('sans réseau, un bandeau le dit', async () => {
@@ -634,6 +637,83 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('aucune erreur JavaScript (D)', async () => assert.deepStrictEqual(errors6, []));
   await ctx6.close();
+
+  console.log('E. Deux codes : le moniteur note, l\'administrateur gère (base simulée)');
+  const ctx7 = await browser.newContext(tel);
+  ctx7.setDefaultTimeout(6000);
+  await fauxSdk(ctx7);
+  const pm = await ctx7.newPage();
+  await pm.addInitScript({ content: CLOCK });
+  await pm.addInitScript(a => {
+    try {
+      if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: a[0], codeMon: a[1], user: null, docs: {
+        'moniteurs/m1': { nom: 'Seb', niveau: 'E1', num: '', president: false, actif: true, cree: '2026-11-01T10:00:00.000Z' },
+        'eleves/e1': { nom: 'Camille R.', groupe: 'N1 2026-2027', debut: '2026-11-06', archive: false, comp: {}, j: {}, cree: '2026-11-01T10:00:00.000Z', maj: '2026-11-01T10:00:00.000Z' },
+        'club/config': { nom: 'LPC', groupe: 'N1 2026-2027', jour: null } } }));
+    } catch (e) {}
+  }, [CODE, CODE_MON]);
+  const errors7 = [];
+  surveiller(pm, errors7);
+  await police(pm);
+  await step('avec le code moniteur : on note les séances, mais on ne gère ni les élèves, ni les moniteurs, ni le club', async () => {
+    await pm.goto(srv.url + '/');
+    await pm.waitForSelector('#k-code');
+    await connexion(pm, CODE_MON);
+    await pm.waitForSelector('#qui-m1');
+    await pm.click('#qui-m1');
+    await pm.waitForSelector('#tab-promo');
+    assert.strictEqual(await pm.evaluate(() => document.body.classList.contains('pas-admin')), true);
+    await pm.click('#tab-promo');
+    await pm.waitForSelector('#row-e1');
+    assert.strictEqual(await pm.locator('#add-eleve').isHidden(), true, 'pas d\'ajout d\'élève');
+    await pm.click('#row-e1');
+    await pm.waitForSelector('#comp-c1');
+    assert.strictEqual(await pm.locator('#edit-eleve').isHidden(), true, 'pas de modification du dossier');
+    // Noter reste possible.
+    await pm.click('#lv-e1-c1-1');
+    await toastDit(pm, /Enregistré/);
+    assert.strictEqual(await pm.locator('#noter-eleve').isVisible(), true);
+    await pm.click('#tab-club');
+    await pm.waitForSelector('#go-mon');
+    assert.match(await txt(pm, '#note-admin'), /^Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur\. Pour l'utiliser, déconnectez-vous puis entrez ce code\.$/);
+    assert.strictEqual(await pm.locator('#club-save').isHidden(), true, 'les réglages du club ne se modifient pas');
+    assert.strictEqual(await pm.locator('#mode-admin').count(), 0);
+    await pm.click('#go-mon');
+    await pm.waitForSelector('.team');
+    assert.strictEqual(await pm.locator('#add-mon').isHidden(), true);
+    assert.strictEqual(await pm.locator('.team button:visible').count(), 0);
+    // Même en forçant l'appui sur un bouton caché, rien ne s'ouvre.
+    await pm.evaluate(() => document.getElementById('add-mon').click());
+    await toastDit(pm, /Réservé à l'administrateur\./);
+    assert.strictEqual(await pm.locator('#modal .sheet').count(), 0);
+    const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
+    assert.strictEqual(st.user.email, IDENT);
+    assert.strictEqual(st.docs['eleves/e1'].comp.c1.n, 1);
+    await noOverflow(pm);
+  });
+  await step('avec le code administrateur, sur le même appareil : tout est ouvert', async () => {
+    await pm.waitForTimeout(700);
+    await pm.click('#tab-club');
+    await pm.click('#deco');
+    await pm.waitForSelector('#modal [data-action="confirmer-deconnexion"]');
+    await pm.click('#modal [data-action="confirmer-deconnexion"]');
+    await pm.waitForSelector('#k-code', { timeout: 15000 });
+    await connexion(pm, CODE);
+    await pm.waitForSelector('#qui-m1, #tab-promo', { timeout: 15000 });
+    if (await pm.locator('#qui-m1').count()) await pm.click('#qui-m1');
+    await pm.waitForSelector('#tab-promo');
+    assert.strictEqual(await pm.evaluate(() => document.body.classList.contains('pas-admin')), false);
+    await pm.click('#tab-club');
+    await pm.waitForSelector('#mode-admin');
+    assert.strictEqual(await pm.locator('#note-admin').isHidden(), true);
+    assert.strictEqual(await pm.locator('#club-save').isVisible(), true);
+    await pm.click('#tab-promo');
+    await ajouterEleve(pm, 'Noa B.');
+    assert.strictEqual(await pm.locator('.card.el').count(), 2);
+    assert.strictEqual((await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')))).user.email, IDENT_ADMIN);
+  });
+  await step('aucune erreur JavaScript (E)', async () => assert.deepStrictEqual(errors7, []));
+  await ctx7.close();
 
   const ctx4 = await browser.newContext(tel);
   ctx4.setDefaultTimeout(6000);

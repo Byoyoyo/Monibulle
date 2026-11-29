@@ -226,6 +226,10 @@ button.card{width:100%;text-align:left;cursor:pointer}
 .etq{min-height:48px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-weight:650;font-size:.98rem;cursor:pointer}
 .etq:active{border-color:var(--accent)}
 /* Le geste est le fil de la soirée : on le choisit par compétence, on voit le cursus de chacun, on le note au débrief. */
+/* Ce qui est réservé à l'administrateur disparaît pour un moniteur. La base refuse de toute façon ces modifications. */
+.note-admin{display:none}
+body.pas-admin .note-admin{display:grid}
+body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifier-eleve"],body.pas-admin [data-action="ajouter-moniteur"],body.pas-admin [data-action="modifier-moniteur"],body.pas-admin [data-action="retirer-moniteur"],body.pas-admin [data-action="supprimer-exemples"],body.pas-admin form[data-form="club"]{display:none}
 .sea-themes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .sea-themes li{display:grid;gap:2px;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
 .sea-themes b{font-family:var(--display);font-stretch:86%;font-weight:740;font-size:1.15rem}
@@ -556,8 +560,15 @@ const S={
     /* La vue ouverte dans l'onglet Promo. */
     promo:"eleves"},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
-  ia:false
+  ia:false,
+  /* Sur le site, l'appareil est-il connecté avec le code administrateur ? */
+  admin:false
 };
+/* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
+   La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
+const peutGerer=()=>!SITE||S.admin;
+const RESERVE_ADMIN=["ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+const FORMS_ADMIN=["eleve","moniteur","club"];
 let db=null,downloads=null;
 
 /* ===== Mise au propre par l'IA =====
@@ -1191,6 +1202,7 @@ function go(h){
 const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.loaded.m);
 function chrome(){
   $("#club-nom").textContent=S.club.nom||"Club";
+  document.body.classList.toggle("pas-admin",!peutGerer());
   const m=actifM(),n=S.route.name;
   $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m
     ||!!S.fatal
@@ -1249,7 +1261,7 @@ function view(){
   if(S.mode==="login")return viewConnexion();
   if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
-  if(porte())return quiEtesVous();
+  if(porte())return quiEtesVous()+'<p class="box note-admin">Seul l\'administrateur peut ajouter des moniteurs.</p>';
   const r=S.route;
   if(r.name==="soir")return viewSoir();
   if(r.name==="promo")return viewPromo();
@@ -1683,6 +1695,8 @@ function viewClub(){
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
   const nm=moniteursActifs().length;
   let h='<h1>Club</h1>'
+    +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
+    +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
@@ -2020,6 +2034,9 @@ const FB={apiKey:"AIzaSyDcg6lSwZHmk-SgX09mVN-PIwQfWDXxYUk",authDomain:"lpc-suivi
 /* Le compte unique du club. Les moniteurs ne tapent que son mot de passe, le « code du club ».
    Ce n'est pas une vraie boîte mail, seulement un identifiant. Vide, l'écran de connexion demanderait aussi l'adresse. */
 const IDENTIFIANT="moniteurs@lpc-suivi-n1.firebaseapp.com";
+/* Le compte de l'administrateur : même principe, un identifiant fixe et son propre code.
+   L'écran de connexion n'a qu'un champ. Le code tapé est essayé comme code moniteur, puis comme code administrateur. */
+const IDENT_ADMIN="admin@lpc-suivi-n1.firebaseapp.com";
 const LS_VU="suivi-n1-vu";
 let auth=null,store=null,arrets=[],enCours=0,tSync=0;
 const metas={e:null,m:null,c:null};
@@ -2125,7 +2142,7 @@ function echecBase(path,kind,e){
 
 /* Connexion */
 function ouvrir(u){
-  S.uid=u.uid;
+  S.uid=u.uid;S.admin=String(u.email||"").toLowerCase()===IDENT_ADMIN;
   if(S.mode==="live")return;
   S.login={code:"",mail:"",voir:false,busy:false,err:""};
   S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
@@ -2170,7 +2187,10 @@ function connecter(f){
   if(!code){L.err="Écrivez le code du club.";render();viser("k-code");return;}
   L.busy=true;L.err="";render();
   // En cas de succès, c'est onAuthStateChanged qui prend la suite.
-  auth.signInWithEmailAndPassword(mail,code).catch(e=>{L.busy=false;L.err=messageConnexion(e);render();viser("k-code");});
+  const refuse=e=>/^auth\/(invalid-credential|wrong-password|user-not-found|invalid-login-credentials)$/.test(String((e&&e.code)||""));
+  auth.signInWithEmailAndPassword(mail,code)
+    .catch(e=>IDENTIFIANT&&refuse(e)?auth.signInWithEmailAndPassword(IDENT_ADMIN,code):Promise.reject(e))
+    .catch(e=>{L.busy=false;L.err=messageConnexion(e);render();viser("k-code");});
 }
 function viewConnexion(){
   const L=S.login;
@@ -2379,12 +2399,14 @@ document.addEventListener("click",ev=>{
   }
   const b=t.closest("[data-action]");
   if(!b||b.disabled)return;
-  const h=A[b.getAttribute("data-action")];
+  const nom=b.getAttribute("data-action"),h=A[nom];
+  if(h&&RESERVE_ADMIN.indexOf(nom)>=0&&!peutGerer()){ev.preventDefault();toast("Réservé à l'administrateur.","err");return;}
   if(h){ev.preventDefault();h(b,ev);}
 });
 document.addEventListener("submit",ev=>{
   const f=ev.target;ev.preventDefault();
   const h=f&&f.dataset?F[f.dataset.form]:null;
+  if(h&&FORMS_ADMIN.indexOf(f.dataset.form)>=0&&!peutGerer()){toast("Réservé à l'administrateur.","err");return;}
   if(h){if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}h(f);}
 });
 document.addEventListener("input",ev=>{

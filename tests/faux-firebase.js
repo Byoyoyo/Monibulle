@@ -56,7 +56,9 @@
     signInWithEmailAndPassword(mail, code) {
       return new Promise((ok, ko) => setTimeout(() => {
         const st = lire();
-        if (mail !== IDENT || code !== st.code) return ko(err('auth/invalid-credential'));
+        // Deux comptes : le code de la base simulée est celui de l'administrateur, « codeMon » celui des moniteurs.
+        const admin = mail === 'admin@lpc-suivi-n1.firebaseapp.com' && code === st.code, moniteur = mail === IDENT && !!st.codeMon && code === st.codeMon;
+        if (!admin && !moniteur) return ko(err('auth/invalid-credential'));
         st.user = { uid: 'uid-club', email: mail }; ecrire(st); comptes.forEach(cb => cb(st.user)); ok({ user: st.user });
       }, 60));
     },

@@ -180,12 +180,14 @@ document.addEventListener("click",ev=>{
   }
   const b=t.closest("[data-action]");
   if(!b||b.disabled)return;
-  const h=A[b.getAttribute("data-action")];
+  const nom=b.getAttribute("data-action"),h=A[nom];
+  if(h&&RESERVE_ADMIN.indexOf(nom)>=0&&!peutGerer()){ev.preventDefault();toast("Réservé à l'administrateur.","err");return;}
   if(h){ev.preventDefault();h(b,ev);}
 });
 document.addEventListener("submit",ev=>{
   const f=ev.target;ev.preventDefault();
   const h=f&&f.dataset?F[f.dataset.form]:null;
+  if(h&&FORMS_ADMIN.indexOf(f.dataset.form)>=0&&!peutGerer()){toast("Réservé à l'administrateur.","err");return;}
   if(h){if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}h(f);}
 });
 document.addEventListener("input",ev=>{

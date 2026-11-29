@@ -143,8 +143,15 @@ const S={
     /* La vue ouverte dans l'onglet Promo. */
     promo:"eleves"},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
-  ia:false
+  ia:false,
+  /* Sur le site, l'appareil est-il connecté avec le code administrateur ? */
+  admin:false
 };
+/* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
+   La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
+const peutGerer=()=>!SITE||S.admin;
+const RESERVE_ADMIN=["ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+const FORMS_ADMIN=["eleve","moniteur","club"];
 let db=null,downloads=null;
 
 /* ===== Mise au propre par l'IA =====

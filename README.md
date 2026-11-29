@@ -23,11 +23,15 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 
 ## Comment c'est branché
 
-- **Un seul compte pour tout le club.** Dans Firebase Authentication, un utilisateur unique, dont l'adresse
-  (`moniteurs@lpc-suivi-n1.firebaseapp.com`) n'est qu'un identifiant et dont le mot de passe est le code du club.
-  Pour changer le code, supprimer cet utilisateur dans la console Firebase et le recréer avec la même adresse.
-- **Les règles d'accès** de la base ne laissent entrer que ce compte. Elles sont dans `firestore.rules` et se
-  collent dans la console Firebase (Firestore, onglet Règles).
+- **Deux comptes, deux codes.** Dans Firebase Authentication, deux utilisateurs dont l'adresse n'est qu'un identifiant
+  et dont le mot de passe est un code. `moniteurs@lpc-suivi-n1.firebaseapp.com` porte le code des moniteurs, qui
+  préparent et notent les séances. `admin@lpc-suivi-n1.firebaseapp.com` porte le code de l'administrateur, qui gère
+  en plus les élèves, les moniteurs et les réglages du club. L'écran de connexion n'a qu'un champ : le code tapé est
+  essayé comme code moniteur, puis comme code administrateur. Pour changer un code, supprimer l'utilisateur dans la
+  console Firebase et le recréer avec la même adresse.
+- **Les règles d'accès** de la base appliquent ce partage : un moniteur ne peut changer, sur un élève, que les
+  compétences et le journal. Elles sont dans `firestore.rules` et se collent dans la console Firebase (Firestore,
+  onglet Règles). L'écran ne fait que masquer ce que la base refuserait.
 - **La configuration Firebase** écrite dans `src/base.js` n'est pas un secret, Firebase la prévoit publique.
   Ce qui protège les données, c'est le code du club et les règles.
 - **Trois collections** : `eleves`, `moniteurs`, et `club` (un seul document, `config`).

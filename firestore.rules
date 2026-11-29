@@ -1,14 +1,35 @@
 rules_version = '2';
+// Règles d'accès de la base du club. À coller dans la console Firebase : Firestore, onglet Règles, puis Publier.
+// Deux comptes, deux codes.
+//   Le moniteur lit tout, et note les séances : sur un élève, il ne peut changer que les compétences et le journal.
+//   L'administrateur peut tout : ajouter, modifier et supprimer les élèves et les moniteurs, changer les réglages du club.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Seul le compte du club lit et écrit. Tout le reste est refusé.
-    // Ces règles se collent dans la console Firebase (Firestore, onglet Règles). Ce fichier en est la copie de référence.
-    function club() {
-      return request.auth != null
-        && request.auth.token.email == 'moniteurs@lpc-suivi-n1.firebaseapp.com';
+    function courriel() {
+      return request.auth != null ? request.auth.token.email : '';
     }
-    match /eleves/{id} { allow read, write: if club(); }
-    match /moniteurs/{id} { allow read, write: if club(); }
-    match /club/{id} { allow read, write: if club(); }
+    function admin() {
+      return courriel() == 'admin@lpc-suivi-n1.firebaseapp.com';
+    }
+    function club() {
+      return admin() || courriel() == 'moniteurs@lpc-suivi-n1.firebaseapp.com';
+    }
+    // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
+    function noteSeulement() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comp', 'j', 'maj']);
+    }
+    match /eleves/{id} {
+      allow read: if club();
+      allow create, delete: if admin();
+      allow update: if admin() || (club() && noteSeulement());
+    }
+    match /moniteurs/{id} {
+      allow read: if club();
+      allow write: if admin();
+    }
+    match /club/{id} {
+      allow read: if club();
+      allow write: if admin();
+    }
   }
 }
