@@ -86,10 +86,11 @@ function viewSoir(){
           +(Z.stades[t.id]?"":'<p class="hint">Étape proposée d\'après le cursus. Vous pouvez la changer.</p>')+'</div></section>';
       });
     }
-    const P=sea().plan;
-    h+='<button type="button" class="card lien" id="go-seance" data-action="soir-assistant"><span class="nm">'+(P?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
-      +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":gestes.length?"L'assistant prépare la séance « "+esc(gestes[0].t)+" » pour ces élèves.":"Choisissez d'abord un geste.")+'</span></button>';
-    return h+'<button type="button" class="btn primary wide go" id="soir-debrief" data-action="soir-etape" data-e="3">Après la plongée, noter la séance</button>';
+    // L'assistant prépare une seule séance pour tous les gestes choisis. Le débrief, lui, s'ouvre par l'étape « Débrief » en haut de l'écran.
+    const P=sea().plan,memes=!!P&&Array.isArray(P.themes)&&P.themes.join("|")===Z.gestes.join("|"),noms=gestes.map(t=>t.t).join(gestes.length===2?" et ":", ");
+    h+='<button type="button" class="card lien" id="go-seance" data-action="soir-assistant"><span class="nm">'+(memes?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
+      +'<span class="info">'+(memes?esc(P.titre)+". Touchez pour la relire.":gestes.length?"L'assistant prépare la séance « "+esc(noms)+" » pour ces élèves.":"Choisissez d'abord un geste.")+'</span></button>';
+    return h+'<p class="hint center" id="soir-apres">Après la plongée, touchez « Débrief » en haut de l\'écran pour noter la séance.</p>';
   }
 
   // Les compétences du soir : celles des gestes choisis, et celles demandées depuis l'onglet Promo.

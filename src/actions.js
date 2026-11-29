@@ -8,12 +8,11 @@ const A={
   "geste"(b){poserGeste(b.dataset.id,b.dataset.t,+b.dataset.n);},
   "soir-plus"(b){const Z=soir(),id=b.dataset.id;Z.plus=Z.plus===id?"":id;render();},
   "soir-assistant"(){
-    // L'assistant prépare la séance du premier geste choisi, à l'étape qui découle du cursus.
-    const Z=soir(),Y=sea(),t=Z.gestes.length?themeDe(Z.gestes[0]):null;
-    if(!Y.plan&&!t){toast("Choisissez d'abord un geste.","err");return;}
-    if(t&&(!Y.plan||Y.plan.theme!==t.id)){Y.theme=t.id;Y.fiche=false;Y.stade=stadeSoir(t.id,palIds().map(id=>[id,S.eleves.get(id)]));}
+    // L'assistant prépare une seule séance avec tous les gestes choisis, chacun à son étape.
+    if(!soir().gestes.length&&!sea().plan){toast("Choisissez d'abord un geste.","err");return;}
     go("seance");
   },
+  "sea-gestes"(){const Z=soir();Z.etape=2;soirGarder();go("soir");},
   "soir-termine"(){
     const ids=palIds();
     soirNotes();
@@ -101,7 +100,7 @@ const A={
     go("seance");
   },
   /* Assistant de séance */
-  "sea-fiche"(){const Z=sea();Z.fiche=!Z.fiche;render();},
+  "sea-fiche"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
   "sea-go"(){lancerSeance();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},

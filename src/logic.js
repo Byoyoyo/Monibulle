@@ -137,7 +137,7 @@ const S={
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
     ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
-    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
+    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"45",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
     soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
     /* La vue ouverte dans l'onglet Promo. */
@@ -169,6 +169,7 @@ Méthode à suivre, celle de la formation des initiateurs :
 - Pour chaque exercice, une démonstration lente et décomposée, l'exécution par l'élève, puis la correction.
 - Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
 - Un geste se maîtrise rarement en une séance. Respecte l'étape de la progression indiquée dans la demande. En initiation, l'élève découvre le geste avec des aides, sans chercher la réussite complète. En perfectionnement, il reprend là où il s'était arrêté et les aides sont retirées peu à peu. En maîtrise, les situations varient et le geste est évalué selon les critères. Ne cherche pas à tout faire, et dis dans le débriefing ce qui restera pour la séance suivante.
+- Quand la demande compte plusieurs thèmes, construis une seule séance qui les enchaîne dans l'ordre le plus logique. Répartis le temps demandé entre eux, annonce cette répartition dans « Dans l'eau », et traite chaque thème dans « Objectif », « Sécurité » et « Fautes fréquentes ». La limite passe alors à 520 mots.
 
 Règles de sécurité :
 - Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.

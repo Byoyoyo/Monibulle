@@ -521,7 +521,7 @@ function viewTableau(part){
 const LS_SEA="suivi-n1-seance";
 const LIEUX=[["petit","Petit bain"],["grand","Grand bain"],["fosse","Fosse"],["naturel","Milieu naturel"]];
 const PROFS=["1,5","2","3","5","6","10","20"];
-const DUREES=["15","20","30","45"];
+const DUREES=["15","20","30","45","60","75"];
 /* L'étape de la progression sur un thème, avec les mots des cursus du club. */
 const STADES=[["1","Initiation, première séance"],["2","Perfectionnement, déjà travaillé"],["3","Maîtrise, à consolider"]];
 const stadeNom=v=>(STADES.find(x=>x[0]===v)||STADES[0])[1];
@@ -557,7 +557,7 @@ function ficheClubHTML(f){
 function planHTML(P){
   const secs=planSections(P.txt);
   let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
-    +'<p class="by">'+esc(P.titre)+', '+esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
+    +'<p class="by">'+esc(P.titre)+', '+(P.themes&&P.themes.length>1?"":esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', ')+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
     +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
   return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
@@ -574,7 +574,17 @@ function viewSeance(){
     +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
-    +'<h2>Thème</h2><div class="field"><label class="sr" for="sea-theme">Thème de la séance</label><select id="sea-theme"><option value="">Choisir un thème</option>'
+    ;
+  // Depuis la soirée, les thèmes sont les gestes choisis à la préparation, chacun avec son étape. Sinon, on choisit dans la liste.
+  const G=NAV2?soir().gestes.map(themeDe).filter(Boolean):[],elsG=ids.map(id=>[id,S.eleves.get(id)]);
+  if(G.length){
+    h+='<h2>'+(G.length>1?"Thèmes de la séance":"Thème de la séance")+'</h2><ul class="sea-themes">'+G.map(t=>{
+        const fi=ficheDe(t.id),ouv=A.fiche===t.id;
+        return '<li id="st-'+t.id+'"><b>'+esc(t.t)+'</b><span class="by">'+stadeNom(stadeSoir(t.id,elsG)).split(",")[0]+(fi?"":", sans fiche du club")+'</span>'
+          +(fi?'<button type="button" class="link" id="sea-fiche-'+t.id+'" data-action="sea-fiche" data-t="'+t.id+'" aria-expanded="'+ouv+'">'+(ouv?"Refermer la fiche du club":"Lire la fiche du club")+'</button>'+(ouv?ficheClubHTML(fi):""):"")+'</li>';
+      }).join("")+'</ul><p><button type="button" class="link" id="sea-gestes" data-action="sea-gestes">Changer les gestes ou les étapes</button></p>';
+  }else{
+    h+='<h2>Thème</h2><div class="field"><label class="sr" for="sea-theme">Thème de la séance</label><select id="sea-theme"><option value="">Choisir un thème</option>'
     +COMPS.map(c=>'<optgroup label="'+esc(c.t)+'">'+THEMES.filter(t=>t.comp===c.id).map(optTheme).join("")+'</optgroup>').join("")
     +'<optgroup label="Séances particulières">'+THEMES.filter(t=>!t.comp).map(optTheme).join("")+'</optgroup>'
     +'<option value="autre"'+(A.theme==="autre"?" selected":"")+'>Autre thème, à écrire</option></select></div>';
@@ -583,12 +593,14 @@ function viewSeance(){
   else if(th){
     h+='<p class="sub" id="sea-but">'+esc(th.but)+'</p>';
     if(f){
-      h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
-      if(A.fiche)h+=ficheClubHTML(f);
+      h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+(A.fiche===A.theme)+'">'+(A.fiche===A.theme?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
+      if(A.fiche===A.theme)h+=ficheClubHTML(f);
     }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
   }
   h+='<div class="field"><label for="sea-stade">Où en sont-ils sur ce thème ?</label><select id="sea-stade">'+STADES.map(x=>opt(x[0],x[1],A.stade)).join("")+'</select>'
-    +'<p class="hint">Un geste se maîtrise rarement en une séance.</p></div>'
+    +'<p class="hint">Un geste se maîtrise rarement en une séance.</p></div>';
+  }
+  h+=''
     +'<h2>Conditions</h2><div class="duo">'
     +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
     +'<div class="field"><label for="sea-prof">Profondeur maximale</label><select id="sea-prof">'+profs.map(p=>opt(p,p+" m",A.prof)).join("")+'</select></div></div>'
@@ -606,29 +618,47 @@ function derniereNote(e){
   Object.keys((e&&e.j)||{}).forEach(k=>{const x=e.j[k];if(x&&x.k==="note"&&x.txt&&(!b||x.d>b.d||(x.d===b.d&&String(x.ts||"")>String(b.ts||""))))b=x;});
   return b?String(b.txt).replace(/\s+/g," ").trim():"";
 }
-/* Ce qui part vers l'IA : le thème, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
+/* Les thèmes de la séance à préparer : les gestes choisis pour la soirée, sinon le thème de la liste. */
+function themesSea(){
+  const g=NAV2?soir().gestes.map(themeDe).filter(Boolean):[];
+  if(g.length)return {liste:g,soiree:true};
+  const t=themeDe(S.ui.sea.theme);
+  return {liste:t?[t]:[],soiree:false};
+}
+/* Ce qui part vers l'IA : le ou les thèmes, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
 function demandeSeance(){
-  const A=S.ui.sea,ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
-  const titre=th?th.t:A.libre.trim(),comp=th&&th.comp?COMPS.find(c=>c.id===th.comp):null;
-  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(th&&!f?"\nBut de la séance : "+th.but:"")
-    +"\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
+  const A=S.ui.sea,ids=palIds(),M=masqueNoms(ids),m=actifM(),T=themesSea(),G=T.liste,els=ids.map(id=>[id,S.eleves.get(id)]);
+  const compDe=t=>t.comp?COMPS.find(c=>c.id===t.comp):null,etapeDe=t=>T.soiree?stadeSoir(t.id,els):A.stade;
+  const un=G.length===1?G[0]:null,comp=un?compDe(un):null;
+  const titre=G.length?G.map(t=>t.t).join(G.length===2?" et ":", "):A.libre.trim();
+  let d;
+  if(G.length>1)d="Thèmes de la séance, à enchaîner dans la même séance :\n"+G.map((t,i)=>{
+      const c=compDe(t);
+      return (i+1)+". "+t.t+(c?" (compétence « "+c.t+" » du Niveau 1)":"")+", étape "+stadeNom(etapeDe(t)).split(",")[0].toLowerCase()+(ficheDe(t.id)?"":". But : "+t.but);
+    }).join("\n");
+  else d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(un&&!ficheDe(un.id)?"\nBut de la séance : "+un.but:"");
+  d+="\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
     +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
-  if(ids.length)d+="Élèves : "+ids.length+"\n"+ids.map((id,i)=>{
-    const e=S.eleves.get(id),n=comp?compOf(e,comp.id).n:-1,note=derniereNote(e);
+  if(ids.length)d+="Élèves : "+ids.length+"\n"+els.map((p,i)=>{
+    const e=p[1],n=comp?compOf(e,comp.id).n:-1,note=derniereNote(e);
     return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","en cours","acquise"][n]:"")
-      +(th&&th.comp?". Sur ce geste, "+cursusTexte(e,th.id):"")+(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
+      +(G.length>1?". "+G.filter(t=>t.comp).map(t=>t.t+", "+cursusTexte(e,t.id)).join(". "):un&&un.comp?". Sur ce geste, "+cursusTexte(e,un.id):"")
+      +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
   }).join("\n")+"\n";
   else d+="Élèves : groupe non précisé\n";
-  d+="Étape de la progression : "+stadeNom(A.stade).toLowerCase()+"\n";
+  if(G.length<2)d+="Étape de la progression : "+stadeNom(un?etapeDe(un):A.stade).toLowerCase()+"\n";
   if(A.info.trim())d+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
-  return {titre:titre,corps:{demande:d.trim(),fiche:f?ficheTexte(f):""},M:M,fiche:!!f};
+  const fiches=G.map(t=>ficheDe(t.id)).filter(Boolean);
+  return {titre:titre,themes:G.map(t=>t.id),stade:un?etapeDe(un):"",corps:{demande:d.trim(),fiche:fiches.map(ficheTexte).join("\n\n").slice(0,6000)},M:M,fiche:fiches.length>0};
 }
 async function lancerSeance(){
   const A=sea();
   if(!iaFn||A.etat==="attente")return;
-  if(!A.theme){toast("Choisissez d'abord un thème.","err");return;}
-  if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
-  if(A.theme!=="autre"&&!themeDe(A.theme)){toast("Choisissez d'abord un thème.","err");return;}
+  if(!themesSea().soiree){
+    if(!A.theme){toast("Choisissez d'abord un thème.","err");return;}
+    if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
+    if(A.theme!=="autre"&&!themeDe(A.theme)){toast("Choisissez d'abord un thème.","err");return;}
+  }
 /*SITE*/
   if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
 /*FIN-SITE*/
@@ -648,7 +678,7 @@ async function lancerSeance(){
     if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
     render();toast(messageSeance({code:code}),"err");return;
   }
-  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,stade:A.stade,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
+  A.plan={theme:A.theme,themes:q.themes,libre:A.libre.trim(),titre:q.titre,stade:q.themes.length>1?"":q.stade||A.stade,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
   seaGarder();render();
   // On peut avoir changé d'écran pendant l'attente : la proposition est gardée, on le dit.
   const p=$("#sea-plan");

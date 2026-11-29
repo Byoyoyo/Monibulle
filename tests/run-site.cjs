@@ -547,7 +547,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(recus[0].auth, 'Bearer jeton-faux-uid-club');
     assert.deepStrictEqual(Object.keys(recus[0].corps).sort(), ['demande', 'fiche', 'tache']);
     assert.strictEqual(recus[0].corps.tache, 'seance');
-    assert.match(recus[0].corps.demande, /^Thème : Vidage de masque \(compétence « Se ventiler » du Niveau 1\)\nLieu : Grand bain, profondeur maximale 3 m\nTemps dans l'eau : 20 minutes\nNiveau du moniteur : E1\nÉlèves : 1\n- \[E1\] : /);
+    assert.match(recus[0].corps.demande, /^Thème : Vidage de masque \(compétence « Se ventiler » du Niveau 1\)\nLieu : Grand bain, profondeur maximale 3 m\nTemps dans l'eau : 45 minutes\nNiveau du moniteur : E1\nÉlèves : 1\n- \[E1\] : /);
     assert.ok(!/Camille/.test(JSON.stringify(recus[0].corps)));
     assert.match(recus[0].corps.fiche, /^Thème : Vidage de masque\nObjectif : /);
     assert.deepStrictEqual(await pi.evaluate(() => [...document.querySelectorAll('#sea-plan li')].slice(0, 2).map(x => x.textContent)), ['Camille vide son masque.', 'Masque à moitié rempli (5 min)']);
@@ -593,7 +593,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pn.click('#soir-suite');
     await pn.waitForSelector('.gr-comp');
     await pn.click('#ge-greer');
-    await pn.click('#soir-debrief');
+    await pn.click('#soir-3');
     await pn.waitForSelector('#carte-' + cam);
     await pn.click('#gv-' + cam + '-greer-1');
     await toastDit(pn, /Enregistré/);
@@ -625,8 +625,8 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pn.click('#ge-saut-droit');
     await pn.click('#go-seance');
     await pn.waitForSelector('#sea-go');
-    assert.strictEqual(await pn.inputValue('#sea-theme'), 'saut-droit');
-    assert.strictEqual(await pn.locator('#sea-theme optgroup').count(), 11);
+    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('.sea-themes b')].map(x => x.textContent)), ['Saut droit']);
+    assert.strictEqual(await pn.locator('#sea-theme').count(), 0);
     await pn.click('#tab-club');
     await pn.waitForSelector('#deco');
     assert.strictEqual(await pn.locator('#go-mon').count(), 1);
