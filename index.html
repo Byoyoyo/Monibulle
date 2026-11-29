@@ -279,6 +279,11 @@ button.card{width:100%;text-align:left;cursor:pointer}
 /* Une ligne qui mène ailleurs, comme « Moniteurs » dans le Club */
 .card.lien{margin-top:14px;grid-template-columns:1fr auto;align-items:center;gap:2px 12px}
 .card.lien .info{grid-column:1}
+/* L'entrée vers l'assistant porte la couleur des boutons de l'IA, comme « Proposer une séance ». */
+.card.lien.ia{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.card.lien.ia .info{color:var(--on-accent);opacity:.9}
+.card.lien.ia::after{border-color:var(--on-accent)}
+.card.lien.ia:hover{filter:brightness(1.08)}
 .card.lien::after{content:"";grid-column:2;grid-row:1/3;width:11px;height:11px;border-right:3px solid var(--accent);border-top:3px solid var(--accent);transform:rotate(45deg);margin-right:6px}
 
 /* Ma palanquée : plusieurs élèves sur un seul écran */
@@ -555,7 +560,7 @@ const S={
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
     ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
-    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"45",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
+    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"2",duree:"60",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
     soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
     /* La vue ouverte dans l'onglet Promo. */
@@ -1534,7 +1539,7 @@ function arreterSeance(){const A=S.ui.sea,c=A.ctl;if(A.etat!=="attente")return;A
 /* Sur l'écran de la palanquée : l'entrée vers l'assistant, ou la séance déjà préparée pour ce soir. */
 function carteSeance(){
   const A=sea(),P=A.plan;
-  return '<a class="card lien" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
+  return '<a class="card lien ia" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
     +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant propose un déroulé adapté à ces élèves.")+'</span></a>';
 }
 function ficheClubHTML(f){
@@ -1857,7 +1862,7 @@ function viewSoir(){
     }
     // L'assistant prépare une seule séance pour tous les gestes choisis. Le débrief, lui, s'ouvre par l'étape « Débrief » en haut de l'écran.
     const P=sea().plan,memes=!!P&&Array.isArray(P.themes)&&P.themes.join("|")===Z.gestes.join("|"),noms=gestes.map(t=>t.t).join(gestes.length===2?" et ":", ");
-    h+='<button type="button" class="card lien" id="go-seance" data-action="soir-assistant"><span class="nm">'+(memes?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
+    h+='<button type="button" class="card lien ia" id="go-seance" data-action="soir-assistant"><span class="nm">'+(memes?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
       +'<span class="info">'+(memes?esc(P.titre)+". Touchez pour la relire.":gestes.length?"L'assistant prépare la séance « "+esc(noms)+" » pour ces élèves.":"Choisissez d'abord un geste.")+'</span></button>';
     return h+'<p class="hint center" id="soir-apres">Après la plongée, touchez « Débrief » en haut de l\'écran pour noter la séance.</p>';
   }
