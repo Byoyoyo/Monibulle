@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi Niveau 1 LPC</title>
 <!--SITE-->
+<script>
+/* Le site ne s'utilise qu'en https : ouvert en http, il y bascule tout seul, avant de charger quoi que ce soit.
+   Sans cela le relais de l'IA, qui n'accepte que le site en https, refuse les appels. */
+if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash);
+</script>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F2A36">
 <meta name="mobile-web-app-capable" content="yes">

@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi Niveau 1 LPC</title>
+<script>
+/* Le site ne s'utilise qu'en https : ouvert en http, il y bascule tout seul, avant de charger quoi que ce soit.
+   Sans cela le relais de l'IA, qui n'accepte que le site en https, refuse les appels. */
+if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash);
+</script>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F2A36">
 <meta name="mobile-web-app-capable" content="yes">
@@ -677,6 +682,8 @@ function messageSeance(e){
   if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
   if(c==="reseau")return "Pas de réseau pour l'instant. La fiche du club reste lisible.";
+  if(c==="injoignable")return "L'assistant n'a pas pu être joint depuis cet appareil. La fiche du club reste lisible.";
+  if(c==="coupe")return "La liaison avec l'assistant s'est coupée pendant qu'il préparait la séance. Réessayez.";
   if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
   if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";
   if(c==="indispo")return "L'assistant de séance n'est pas encore branché sur ce site.";
@@ -688,6 +695,8 @@ function messageIA(e){
   if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, votre texte n'a pas bougé.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
   if(c==="reseau")return "Pas de réseau pour l'instant. Votre texte n'a pas bougé.";
+  if(c==="injoignable")return "L'IA n'a pas pu être jointe depuis cet appareil. Votre texte n'a pas bougé.";
+  if(c==="coupe")return "La liaison avec l'IA s'est coupée en route. Votre texte n'a pas bougé.";
   if(c==="delai")return "L'IA met trop de temps à répondre. Votre texte n'a pas bougé.";
   if(c==="refuse"||c==="not_granted")return "La correction par l'IA n'est pas autorisée ici.";
   return "La correction par l'IA n'a pas marché. Votre texte n'a pas bougé.";
@@ -1150,7 +1159,7 @@ async function lancerIA(c){
   if(!iaFn||S.ui.ia.etat==="attente")return;
   const avant=texteCible(c);
   if(avant.trim().split(/\s+/).filter(Boolean).length<3){toast("Écrivez ou dictez d'abord quelques mots.","err");return;}
-  if(S.sync.hors){toast(messageIA({code:"reseau"}),"err");return;}
+  if(navigator.onLine===false){toast(messageIA({code:"reseau"}),"err");return;}
   poserCible(c,avant);
   const n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
   S.ui.ia={cible:c,etat:"attente",avant:avant,n:n,ctl:ctl,delai:false};render();
@@ -1640,7 +1649,7 @@ async function lancerSeance(){
     if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
     if(A.theme!=="autre"&&!themeDe(A.theme)){toast("Choisissez d'abord un thème.","err");return;}
   }
-  if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
+  if(navigator.onLine===false){toast(messageSeance({code:"reseau"}),"err");return;}
   const q=demandeSeance(),n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
   A.etat="attente";A.n=n;A.ctl=ctl;A.delai=false;render();
   const minuterie=setTimeout(()=>{if(A.n===n&&A.etat==="attente"){A.delai=true;if(ctl){try{ctl.abort();}catch(e){}}}},75000);
@@ -2034,9 +2043,12 @@ async function iaRelais(tache,c,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;
   try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
+  /* L'appel n'a pas abouti. Trois cas à ne pas confondre : l'appareil est hors ligne ; le relais est injoignable
+     (adresse bloquée par le réseau, relais en panne) ; ou la liaison est tombée pendant que le modèle travaillait. */
+  const t0=Date.now(),echec=()=>({code:navigator.onLine===false||S.sync.hors?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
   let r;
   try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
-  catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:{code:"reseau"};}
+  catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:echec();}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&typeof j.texte==="string")return j.texte;
   // Un relais resté à l'ancienne version ne connaît pas encore la tâche « seance » : il répond 400.

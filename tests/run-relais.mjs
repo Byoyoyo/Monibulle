@@ -189,6 +189,12 @@ await cas('la réflexion du modèle, s\'il en écrit, ne sort pas', async () => 
   const r = await lire(await relais.fetch(req({ jeton: await jeton() }), e));
   assert.deepStrictEqual(r.corps, { texte: 'Remontée contrôlée réussie.' });
 });
+await cas('une panne imprévue du relais part quand même avec les en-têtes que le navigateur attend', async () => {
+  const casse = { get AI() { throw new Error('imprévu'); } };
+  const r = await lire(await relais.fetch(req({ jeton: await jeton() }), casse));
+  assert.deepStrictEqual([r.status, r.corps], [500, { erreur: 'panne' }]);
+  assert.strictEqual(r.h['access-control-allow-origin'], 'https://lpc-moniteurs.fr');
+});
 await cas('liaison AI oubliée dans Cloudflare : une erreur claire', async () => {
   const r = await lire(await relais.fetch(req({ jeton: await jeton() }), {}));
   assert.deepStrictEqual([r.status, r.corps], [500, { erreur: 'liaison' }]);

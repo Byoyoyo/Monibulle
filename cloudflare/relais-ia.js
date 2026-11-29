@@ -72,50 +72,55 @@ export default {
     const base = permise ? { "Access-Control-Allow-Origin": origine, "Vary": "Origin" } : { "Vary": "Origin" };
     const json = (o, status) => new Response(JSON.stringify(o), { status, headers: { ...base, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
-    if (req.method === "OPTIONS") {
-      if (!permise) return new Response(null, { status: 403, headers: base });
-      return new Response(null, { status: 204, headers: { ...base, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } });
-    }
-    if (!permise) return json({ erreur: "origine" }, 403);
-    if (req.method !== "POST") return json({ erreur: "methode" }, 405);
-
-    const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!(await jetonValide(jeton))) return json({ erreur: "connexion" }, 401);
-
-    let b = null;
-    try { b = await req.json(); } catch (e) {}
-    const chaine = v => (typeof v === "string" ? v.trim() : "");
-    let consigne, contenu, jetons, limite;
-    if (b && b.tache === "seance") {
-      // Proposer une séance : la demande du moniteur, et la fiche du club si le thème en a une.
-      const demande = chaine(b.demande), fiche = chaine(b.fiche);
-      if (!demande || demande.length > MAX_DEMANDE || fiche.length > MAX_FICHE) return json({ erreur: "texte" }, 400);
-      consigne = CONSIGNE_SEANCE;
-      contenu = "<demande>\n" + demande + "\n</demande>" + (fiche ? "\n<fiche>\n" + fiche + "\n</fiche>" : "");
-      jetons = 1300; limite = 6000;
-    } else {
-      // Corriger une note.
-      const texte = chaine(b && b.texte);
-      if (!texte || texte.length > MAX) return json({ erreur: "texte" }, 400);
-      consigne = CONSIGNE_IA;
-      contenu = "<note>\n" + texte + "\n</note>";
-      jetons = 700; limite = MAX;
-    }
-    if (!env || !env.AI || typeof env.AI.run !== "function") return json({ erreur: "liaison" }, 500);
-
-    for (const m of MODELES) {
-      try {
-        const r = await env.AI.run(m.id, {
-          messages: [{ role: "system", content: consigne }, { role: "user", content: contenu }],
-          max_tokens: jetons, temperature: 0.2, ...m.options,
-        });
-        const t = texteDe(r).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-        if (t) return json({ texte: t.slice(0, limite) }, 200);
-      } catch (e) {
-        if (quotaEpuise(e)) return json({ erreur: "quota" }, 429);
+    // Quoi qu'il arrive, la réponse part avec ses en-têtes : sans eux, le navigateur ne montre au site qu'une panne de réseau.
+    try {
+      if (req.method === "OPTIONS") {
+        if (!permise) return new Response(null, { status: 403, headers: base });
+        return new Response(null, { status: 204, headers: { ...base, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } });
       }
+      if (!permise) return json({ erreur: "origine" }, 403);
+      if (req.method !== "POST") return json({ erreur: "methode" }, 405);
+
+      const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!(await jetonValide(jeton))) return json({ erreur: "connexion" }, 401);
+
+      let b = null;
+      try { b = await req.json(); } catch (e) {}
+      const chaine = v => (typeof v === "string" ? v.trim() : "");
+      let consigne, contenu, jetons, limite;
+      if (b && b.tache === "seance") {
+        // Proposer une séance : la demande du moniteur, et la fiche du club si le thème en a une.
+        const demande = chaine(b.demande), fiche = chaine(b.fiche);
+        if (!demande || demande.length > MAX_DEMANDE || fiche.length > MAX_FICHE) return json({ erreur: "texte" }, 400);
+        consigne = CONSIGNE_SEANCE;
+        contenu = "<demande>\n" + demande + "\n</demande>" + (fiche ? "\n<fiche>\n" + fiche + "\n</fiche>" : "");
+        jetons = 1300; limite = 6000;
+      } else {
+        // Corriger une note.
+        const texte = chaine(b && b.texte);
+        if (!texte || texte.length > MAX) return json({ erreur: "texte" }, 400);
+        consigne = CONSIGNE_IA;
+        contenu = "<note>\n" + texte + "\n</note>";
+        jetons = 700; limite = MAX;
+      }
+      if (!env || !env.AI || typeof env.AI.run !== "function") return json({ erreur: "liaison" }, 500);
+
+      for (const m of MODELES) {
+        try {
+          const r = await env.AI.run(m.id, {
+            messages: [{ role: "system", content: consigne }, { role: "user", content: contenu }],
+            max_tokens: jetons, temperature: 0.2, ...m.options,
+          });
+          const t = texteDe(r).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+          if (t) return json({ texte: t.slice(0, limite) }, 200);
+        } catch (e) {
+          if (quotaEpuise(e)) return json({ erreur: "quota" }, 429);
+        }
+      }
+      return json({ erreur: "ia" }, 502);
+    } catch (e) {
+      return json({ erreur: "panne" }, 500);
     }
-    return json({ erreur: "ia" }, 502);
   },
 };
 

@@ -28,6 +28,9 @@ Il faut en revanche du réseau pour ouvrir l'appli.
   Pour changer le code, supprimer cet utilisateur dans la console Firebase et le recréer avec la même adresse.
 - **Les règles d'accès** de la base ne laissent entrer que ce compte. Elles sont dans `firestore.rules` et se
   collent dans la console Firebase (Firestore, onglet Règles).
+- **Le site ne s'utilise qu'en https.** Ouvert en http, il bascule tout seul (premier script de la page). Le relais de
+  l'IA n'accepte que `https://lpc-moniteurs.fr` : depuis une page en http, le navigateur voit son appel refusé. Dans
+  GitHub, la case « Enforce HTTPS » des réglages Pages fait la même bascule côté serveur.
 - **La configuration Firebase** écrite dans `src/base.js` n'est pas un secret, Firebase la prévoit publique.
   Ce qui protège les données, c'est le code du club et les règles.
 - **Trois collections** : `eleves`, `moniteurs`, et `club` (un seul document, `config`).
