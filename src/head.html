@@ -209,6 +209,24 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .plan .by{color:var(--muted);margin-top:4px}
 .plan ul.rappels{color:var(--muted)}
 .prep-actions{display:flex;flex-wrap:wrap;gap:8px}
+/* La nouvelle navigation : les trois temps de la séance, les cartes du débrief, les étiquettes rapides. */
+button.step{background:transparent;cursor:pointer;width:100%}
+.step[aria-current="step"]{border-color:var(--accent);background:var(--surface);color:var(--accent)}
+.step[disabled]{opacity:.45;cursor:not-allowed}
+button.card{width:100%;text-align:left;cursor:pointer}
+.prevu{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.dernieres{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.dernieres li{padding:12px 14px;border-radius:var(--r);background:var(--accent-soft);border-left:4px solid var(--accent)}
+.dernieres h3{font-size:1.05rem;font-weight:740}
+.dernieres .by{color:var(--muted);font-size:.95rem}
+.carte-el{margin-top:16px;padding:14px 14px 16px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
+.carte-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.carte-t h3{font-family:var(--display);font-stretch:85%;font-weight:760;font-size:1.35rem}
+.carte-el h4{font-size:1.02rem;font-weight:700;margin-top:12px}
+.carte-el .pal-l{margin-top:4px}
+.etiquettes{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.etq{min-height:48px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-weight:650;font-size:.98rem;cursor:pointer}
+.etq:active{border-color:var(--accent)}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}
@@ -360,6 +378,8 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <main class="wrap" id="main"><p class="empty">Chargement…</p></main>
 <nav class="tabs" id="tabs" aria-label="Menu" hidden>
   <div class="wrap">
+    <a class="tab" id="tab-soir" href="#soir" data-go="soir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.4 20c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6"/><circle cx="4.8" cy="10.2" r="2.1"/><path d="M1.6 18.6c0-2 1.2-3.7 2.9-4.3"/><circle cx="19.2" cy="10.2" r="2.1"/><path d="M22.4 18.6c0-2-1.2-3.7-2.9-4.3"/></svg><span>Séance<span class="sr" id="tab-soir-sr"></span></span><b class="pastille" id="tab-soir-n" aria-hidden="true" hidden></b></a>
+    <a class="tab" id="tab-promo" href="#promo" data-go="promo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6.5" r="1.7"/><path d="M10 6.5h10"/><circle cx="5" cy="12" r="1.7"/><path d="M10 12h10"/><circle cx="5" cy="17.5" r="1.7"/><path d="M10 17.5h10"/></svg>Promo</a>
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6.5" r="1.7"/><path d="M10 6.5h10"/><circle cx="5" cy="12" r="1.7"/><path d="M10 12h10"/><circle cx="5" cy="17.5" r="1.7"/><path d="M10 17.5h10"/></svg>Élèves</a>
     <a class="tab" id="tab-palanquee" href="#palanquee" data-go="palanquee"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.4 20c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6"/><circle cx="4.8" cy="10.2" r="2.1"/><path d="M1.6 18.6c0-2 1.2-3.7 2.9-4.3"/><circle cx="19.2" cy="10.2" r="2.1"/><path d="M22.4 18.6c0-2-1.2-3.7-2.9-4.3"/></svg><span>Palanquée<span class="sr" id="tab-pal-sr"></span></span><b class="pastille" id="tab-pal-n" aria-hidden="true" hidden></b></a>
     <a class="tab" id="tab-tableau" href="#tableau" data-go="tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.8h17"/><path d="M3.5 14.6h17"/><path d="M9.6 4.5v15"/><path d="M15 4.5v15"/></svg>Tableau</a>

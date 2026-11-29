@@ -55,7 +55,7 @@ async function pageIn(ctx, opts = {}) {
     await page.addInitScript({ content: 'window.__SEED=' + JSON.stringify(opts.seed === undefined ? SEED : opts.seed) + ';window.__OPT=' + JSON.stringify(opts.opt || {}) + ';' });
     await page.addInitScript({ content: MOCK });
   }
-  await page.goto(URL_PAGE + (opts.hash || ''));
+  await page.goto(URL_PAGE + (opts.nav2 ? '' : '?nav=1') + (opts.hash || ''));
   return { page, errors };
 }
 const docOf = (page, p) => page.evaluate(p => { const v = window.__MOCK.docs.get(p); return v ? JSON.parse(JSON.stringify(v)) : null; }, p);
@@ -94,7 +94,7 @@ const LONGWAIT = { timeout: 12000 };
     await step('la liste : une carte par élève, quatre onglets en bas', async () => {
       assert.strictEqual(await txt(page, 'h1'), 'Élèves');
       assert.match(await txt(page, '.sub'), /^Touchez un élève pour noter sa séance\.$/);
-      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(a => a.textContent.trim())), ['Élèves', 'Palanquée', 'Tableau', 'Club']);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Élèves', 'Palanquée', 'Tableau', 'Club']);
       assert.strictEqual(await page.locator('#tab-pal-n').isHidden(), true, 'pas de pastille tant qu\'aucune palanquée n\'est choisie');
       assert.strictEqual(await page.locator('.card.el').first().evaluate(c => c.previousElementSibling === null && c.closest('ul').previousElementSibling.className), 'sub', 'la liste suit directement la consigne');
       assert.strictEqual(await page.locator('.card.el').count(), 4);
@@ -1115,11 +1115,12 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual(await textes('.pal-qui .tags li'), ['Camille R.', 'Hugo T.', 'Inès M.']);
       // Tous les thèmes du Niveau 1, rangés par compétence dans l'ordre de la fiche de suivi, puis les séances particulières.
       assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#sea-theme optgroup')].map(g => g.label + ' ' + g.children.length)),
-        ["S'équiper et se déséquiper 5", "Se mettre à l'eau et en sortir 2", "S'immerger 2", 'Se propulser 3', 'Se ventiler 8', "S'équilibrer 4", 'Communiquer 1', 'Appliquer les conduites de sécurité 4', 'Respecter le milieu 2', 'Retourner en surface 3', 'Séances particulières 3']);
+        ["S'équiper et se déséquiper 5", "Se mettre à l'eau et en sortir 4", "S'immerger 3", 'Se propulser 3', 'Se ventiler 8', "S'équilibrer 4", 'Communiquer 1', 'Appliquer les conduites de sécurité 4', 'Respecter le milieu 2', 'Retourner en surface 3', 'Séances particulières 3']);
       const options = await textes('#sea-theme option');
-      assert.strictEqual(options.length, 39);
+      assert.strictEqual(options.length, 42);
       assert.strictEqual(options[0], 'Choisir un thème');
-      assert.strictEqual(options[38], 'Autre thème, à écrire');
+      assert.strictEqual(options[41], 'Autre thème, à écrire');
+      assert.ok(['Saut droit', 'Bascule arrière', 'Canard', 'Phoque'].every(t => options.includes(t)), 'un geste par thème');
       assert.deepStrictEqual(options.filter(o => /fiche du club/.test(o)), ['Vidage de masque (fiche du club)', 'Découverte du gilet (fiche du club)', 'Réagir à une panne d\'air (fiche du club)']);
       assert.strictEqual(await page.inputValue('#sea-theme'), '');
       // Seb est E1 : pas de profondeur au-delà de 6 mètres.
@@ -1152,6 +1153,8 @@ const LONGWAIT = { timeout: 12000 };
       await page.selectOption('#sea-lieu', 'fosse');
       await page.selectOption('#sea-prof', '5');
       await page.selectOption('#sea-duree', '30');
+      assert.deepStrictEqual(await textes('#sea-stade option'), ['Initiation, première séance', 'Perfectionnement, déjà travaillé', 'Maîtrise, à consolider']);
+      await page.selectOption('#sea-stade', '2');
       await page.fill('#sea-info', 'Hugo appréhende d\'enlever son masque.');
       await page.click('#sea-go');
       await page.waitForSelector('#sea-plan');
@@ -1166,6 +1169,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(demande[5], /^- \[E1\] : 8 compétences acquises sur 10, « Se ventiler » acquise\. Dernière note d'un moniteur : /);
       assert.match(demande[6], /^- \[E2\] : 7 compétences acquises sur 10, « Se ventiler » acquise/);
       assert.match(demande[7], /^- \[E3\] : 4 compétences acquises sur 10, « Se ventiler » en cours/);
+      assert.strictEqual(demande[8], 'Étape de la progression : perfectionnement, déjà travaillé');
       assert.strictEqual(demande[demande.length - 1], 'À savoir sur le groupe : [E2] appréhende d\'enlever son masque.');
       assert.ok(!/Camille|Hugo|Inès|Noa/.test(envoi), 'aucun prénom dans ce qui part');
       assert.match(envoi, /<fiche>\nThème : Vidage de masque\nObjectif : Vider son masque sous l'eau/);
@@ -1173,7 +1177,7 @@ const LONGWAIT = { timeout: 12000 };
     });
     await step('la séance proposée s\'affiche en huit parties, avec les prénoms et les rappels fixes', async () => {
       assert.deepStrictEqual(await textes('#sea-plan h3'), ['Objectif', 'Pourquoi', 'Avant de commencer', 'Sécurité', 'Briefing', 'Dans l\'eau', 'Fautes fréquentes', 'Débriefing', 'Avant chaque séance']);
-      assert.strictEqual(await txt(page, '#sea-plan .by'), 'Vidage de masque, fosse, 5 m au plus, 30 minutes dans l\'eau');
+      assert.strictEqual(await txt(page, '#sea-plan .by'), 'Vidage de masque, perfectionnement, fosse, 5 m au plus, 30 minutes dans l\'eau');
       assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA à partir de la fiche du club\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
       const lignes = await textes('#sea-plan li');
       assert.ok(lignes.includes('Vérifier le lâcher et la reprise d\'embout de Camille.'));
@@ -1283,6 +1287,183 @@ const LONGWAIT = { timeout: 12000 };
       await sans.page.waitForSelector('#fiche-gilet');
     });
     await sans.ctx.close();
+  }
+
+  console.log('Nouvelle navigation, Séance et Promo (fausse plateforme), sur téléphone');
+  {
+    const { ctx, page, errors } = await open(browser, { viewport: { width: 390, height: 780 }, dsf: 2, nav2: true });
+    const textes = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.textContent.trim()), sel);
+    const toastDit = async re => { await page.waitForFunction(src => [...document.querySelectorAll('#toast .toast')].some(t => new RegExp(src).test(t.textContent)), re.source); };
+    const etape = () => page.evaluate(() => { const a = document.querySelector('.steps [aria-current="step"]'); return a ? a.textContent : ''; });
+    const noteDe = async id => { const e = await docOf(page, 'eleves/' + id), x = e.j[S8 + '_note_mseb']; return x ? x.txt : null; };
+    const noteEcrite = (id, t) => page.waitForFunction(a => { const d = window.__MOCK.docs.get('eleves/' + a[0]), x = d && d.j && d.j[a[1]]; return !!x && x.txt === a[2]; }, [id, S8 + '_note_mseb', t]);
+    await step('deux onglets, et la séance en page d\'accueil', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#soir-suite');
+      assert.strictEqual(await txt(page, 'h1'), 'Séance');
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo']);
+      assert.strictEqual(await page.getAttribute('#tab-soir', 'aria-current'), 'page');
+      assert.deepStrictEqual(await textes('.steps .step'), ['Palanquée', 'Préparer', 'Débrief']);
+      assert.strictEqual(await etape(), 'Palanquée');
+      assert.deepStrictEqual([await page.locator('#soir-2').isDisabled(), await page.locator('#soir-3').isDisabled(), await page.locator('#soir-suite').isDisabled()], [true, true, true]);
+      assert.strictEqual(await txt(page, '#who-sub'), 'Menu');
+      await noOverflow(page);
+    });
+    await step('temps 1 : on touche ses élèves, et la dernière note de chacun apparaît', async () => {
+      await page.click('#pal-ex1'); await page.click('#pal-ex3');
+      assert.strictEqual(await txt(page, '#tab-soir-n'), '2');
+      assert.match(await txt(page, '#dern-ex1'), /^Camille R\.\s*Vendredi 27\/11 avec Paul T\.\s*Bonne aisance en grand bain\./);
+      assert.match(await txt(page, '#dern-ex3'), /^Inès M\.\s*Vendredi 27\/11 avec Claire D\./);
+      await noOverflow(page);
+      await shot(page, 'nav2-1-palanquee');
+      await page.click('#soir-suite');
+      await page.waitForSelector('.prevu');
+      assert.strictEqual(await etape(), 'Préparer');
+    });
+    await step('temps 2 : ce qui reste à travailler, le plus partagé d\'abord, et on coche ce qu\'on prévoit', async () => {
+      assert.deepStrictEqual(await textes('.prevu .nm'), ['Appliquer les conduites de sécurité', 'Retourner en surface', 'Se ventiler', "S'équilibrer", 'Communiquer', 'Respecter le milieu']);
+      assert.deepStrictEqual((await textes('.prevu small')).slice(0, 3), ['À travailler par tous', 'À travailler par tous', 'À travailler par Inès']);
+      await page.click('#prevu-c10'); await page.click('#prevu-c5');
+      assert.deepStrictEqual([await page.getAttribute('#prevu-c10', 'aria-pressed'), await page.getAttribute('#prevu-c5', 'aria-pressed'), await page.getAttribute('#prevu-c9', 'aria-pressed')], ['true', 'true', 'false']);
+      assert.match(await txt(page, '#go-seance'), /^Proposer un déroulé avec l'IA\s*L'assistant prépare une séance adaptée à ces élèves\.$/);
+      await noOverflow(page);
+      await shot(page, 'nav2-2-preparer');
+      // L'assistant s'ouvre sur un thème de la première compétence cochée, et on en revient sans rien perdre.
+      await page.click('#go-seance');
+      await page.waitForSelector('#sea-go');
+      assert.strictEqual(await page.inputValue('#sea-theme'), 'vdm');
+      assert.strictEqual((await txt(page, 'a.back')).trim(), 'Séance');
+      assert.strictEqual(await page.getAttribute('#tab-soir', 'aria-current'), 'page');
+      await page.click('a.back');
+      await page.waitForSelector('.prevu');
+      assert.strictEqual(await page.getAttribute('#prevu-c5', 'aria-pressed'), 'true');
+    });
+    await step('temps 3 : une carte par élève, les compétences prévues en tête, un appui les note', async () => {
+      await page.click('#soir-debrief');
+      await page.waitForSelector('.carte-el');
+      assert.strictEqual(await etape(), 'Débrief');
+      assert.deepStrictEqual(await textes('.carte-t h3'), ['Camille R.', 'Inès M.']);
+      assert.deepStrictEqual(await textes('#carte-ex3 h4'), ['Se ventiler', 'Appliquer les conduites de sécurité']);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#deb-ex3-c5 .seg button')].map(b => b.textContent)), ['Non acquise', 'En cours', 'Acquise']);
+      await page.click('#lv-ex3-c5-2'); await settle(page);
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex3')).comp.c5, { n: 2, d: SEANCE, m: 'mseb' });
+      assert.match(await txt(page, '#carte-ex3 .carte-t'), /5\/10/);
+      await page.click('#plus-ex1');
+      assert.strictEqual(await page.locator('#carte-ex1 .pal-l').count(), 10);
+      assert.strictEqual(await page.locator('#carte-ex3 .pal-l').count(), 2, 'les autres cartes ne bougent pas');
+      await page.click('#plus-ex1');
+      assert.strictEqual(await page.locator('#carte-ex1 .pal-l').count(), 2);
+      await noOverflow(page);
+      await shot(page, 'nav2-3-debrief');
+    });
+    await step('le mot de chacun : une étiquette, la dictée au clavier, la correction par l\'IA', async () => {
+      assert.deepStrictEqual(await textes('#carte-ex1 .etq'), ["À l'aise", 'Appréhension', 'Lestage à revoir', 'Prêt pour la validation']);
+      await page.locator('#carte-ex1 .etq').nth(0).click();
+      await noteEcrite('ex1', "À l'aise.");
+      assert.strictEqual(await page.inputValue('#note-ex1'), "À l'aise.");
+      await page.locator('#carte-ex1 .etq').nth(2).click();
+      await noteEcrite('ex1', "À l'aise. Lestage à revoir.");
+      await page.locator('#carte-ex1 .etq').nth(2).click();
+      assert.strictEqual(await page.inputValue('#note-ex1'), "À l'aise. Lestage à revoir.", 'une étiquette déjà posée ne se répète pas');
+      // Un mot tapé ou dicté part dès qu'on quitte le champ.
+      await page.fill('#note-ex3', 'remontée a revoir avec Inès');
+      await page.locator('#note-ex3').evaluate(t => t.blur());
+      await noteEcrite('ex3', 'remontée a revoir avec Inès');
+      await page.evaluate(() => { window.__MOCK.sampleReply = () => 'Remontée à revoir avec [E1].'; });
+      await page.click('#ia-e-ex3');
+      await page.waitForSelector('#ia-fait');
+      assert.strictEqual(await page.inputValue('#note-ex3'), 'Remontée à revoir avec Inès.');
+      assert.ok((await page.evaluate(() => window.__MOCK.sampleCalls.slice(-1)[0].input)).endsWith('<note>\nremontée a revoir avec [E1]\n</note>'));
+      await page.click('#ia-garder');
+    });
+    await step('« Terminer la séance » : tout est enregistré, on arrive sur la promo', async () => {
+      await page.click('#soir-termine');
+      await page.waitForSelector('#row-ex1');
+      await toastDit(/^Séance notée pour 2 élèves$/);
+      assert.strictEqual(await hash(page), '#promo');
+      assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
+      await noteEcrite('ex3', 'Remontée à revoir avec Inès.');
+      assert.strictEqual(await noteDe('ex1'), "À l'aise. Lestage à revoir.");
+      assert.match(await txt(page, '#row-ex3'), /5\/10[\s\S]*Vous avez noté la séance du 27\/11\./);
+      // La palanquée reste pour la soirée, la séance repart du premier temps.
+      await page.click('#tab-soir');
+      await page.waitForSelector('#soir-suite');
+      assert.strictEqual(await etape(), 'Palanquée');
+      assert.strictEqual(await page.getAttribute('#pal-ex1', 'aria-pressed'), 'true');
+    });
+    await step('Promo : trois vues sans changer d\'onglet', async () => {
+      await page.click('#tab-promo');
+      await page.waitForSelector('#promo-comps');
+      assert.deepStrictEqual(await textes('.steps .step'), ['Élèves', 'Compétences', 'Tableau']);
+      assert.strictEqual(await txt(page, 'h1'), 'Élèves');
+      await page.click('#promo-comps');
+      await page.waitForSelector('.prep');
+      assert.strictEqual(await txt(page, 'h1'), 'Compétences');
+      const restes = (await textes('.prep .cpt')).map(t => parseInt(t, 10) || 0);
+      assert.deepStrictEqual(restes, restes.slice().sort((a, b) => b - a), 'celles qui restent au plus grand nombre en premier : ' + restes.join(' '));
+      assert.strictEqual(await page.locator('.tableau').count(), 0);
+      await page.click('#promo-tableau');
+      await page.waitForSelector('.tableau');
+      assert.strictEqual(await page.locator('.prep').count(), 0);
+      await noOverflow(page);
+      // Depuis une compétence, on part noter ceux à qui elle reste : ils deviennent la palanquée, la compétence est prévue.
+      await page.click('#promo-comps');
+      await page.click('#prept-c6');
+      await page.click('#prep-pal-c6');
+      await page.waitForSelector('.carte-el');
+      assert.strictEqual(await hash(page), '#soir');
+      assert.deepStrictEqual(await textes('.carte-t h3'), ['Inès M.']);
+      assert.deepStrictEqual(await textes('#carte-ex3 h4'), ["S'équilibrer"]);
+    });
+    await step('un élève sur une seule page : ses compétences à corriger d\'un appui, puis ses séances', async () => {
+      await page.click('#tab-promo');
+      await page.click('#promo-eleves');
+      await page.click('#row-ex4');
+      await page.waitForSelector('#comp-c1');
+      assert.match(await txt(page, 'h1'), /^Hugo T\./);
+      assert.strictEqual((await txt(page, 'a.back')).trim(), 'Promo');
+      assert.strictEqual(await page.locator('.steps').count(), 0, 'plus de sous-onglets');
+      assert.strictEqual(await page.locator('.comps .comp').count(), 10);
+      assert.ok(await page.locator('.journal > li').count() >= 1);
+      assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
+      await page.click('#lv-ex4-c8-1'); await settle(page);
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp.c8, { n: 1, d: SEANCE, m: 'mseb' });
+      await noOverflow(page);
+      await shot(page, 'nav2-4-eleve');
+      // « Noter sa séance » : une palanquée de un, toutes ses compétences dépliées.
+      await page.click('#noter-eleve');
+      await page.waitForSelector('#carte-ex4');
+      assert.strictEqual(await etape(), 'Débrief');
+      assert.deepStrictEqual(await textes('.carte-t h3'), ['Hugo T.']);
+      assert.strictEqual(await page.locator('#carte-ex4 .pal-l').count(), 10);
+      assert.strictEqual(await txt(page, '#tab-soir-n'), '1');
+    });
+    await step('la pastille du moniteur ouvre le menu du club, où l\'on change de moniteur', async () => {
+      await page.click('#btn-moniteur');
+      await page.waitForSelector('#changer-mon');
+      assert.strictEqual(await hash(page), '#club');
+      assert.match(await txt(page, '#changer-mon'), /^Changer de moniteur\s*Vous êtes Seb\.$/);
+      assert.strictEqual(await page.locator('#tabs .tab:not([hidden])[aria-current="page"]').count(), 0, 'le menu n\'appartient à aucun des deux onglets');
+      assert.strictEqual(await page.locator('#go-mon').count(), 1);
+      await page.click('#changer-mon');
+      await page.waitForSelector('#modal .pick, #modal [data-action]');
+      await noOverflow(page);
+      assert.deepStrictEqual(errors, []);
+    });
+    await ctx.close();
+    const ro = await open(browser, { viewport: { width: 390, height: 780 }, nav2: true, opt: { canWrite: false } });
+    await step('en lecture seule : la promo se lit, la séance ne se note pas', async () => {
+      await ro.page.waitForSelector('#tab-promo', LONGWAIT);
+      assert.match(await txt(ro.page, '.empty'), /^En lecture seule, on ne note pas de séance\. Le suivi se lit dans l'onglet Promo\.$/);
+      await ro.page.click('#tab-promo');
+      await ro.page.waitForSelector('#row-ex1');
+      await ro.page.click('#row-ex1');
+      await ro.page.waitForSelector('#comp-c1');
+      assert.strictEqual(await ro.page.locator('#noter-eleve').count(), 0);
+      assert.strictEqual(await ro.page.locator('.seg button[disabled]').count(), 30);
+    });
+    await ro.ctx.close();
   }
 
   console.log('La navigation garde sa place (fausse plateforme), sur petit téléphone');
@@ -1513,7 +1694,7 @@ const LONGWAIT = { timeout: 12000 };
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/fonts\./, r => r.abort());
     await page.addInitScript({ content: 'window.__SEED=' + JSON.stringify({ 'eleves/z1': SEED['eleves/ex2'], 'moniteurs/mseb': SEED['moniteurs/mseb'] }) + ';window.__OPT={};window.__LATE=function(){' + MOCK + '};setTimeout(window.__LATE,5500);' });
-    await page.goto(URL_PAGE);
+    await page.goto(URL_PAGE + '?nav=1');
     await step('démonstration, puis bascule sur la vraie base', async () => {
       await page.waitForSelector('#qui-mseb', LONGWAIT);
       assert.match(await txt(page, '#banner'), /Démonstration/);

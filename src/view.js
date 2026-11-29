@@ -124,7 +124,7 @@ function outilsMot(cible,dictee){
   let h='<div class="mot-outils">'+(dictee?'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>':"");
   if(S.ia&&!(moi&&I.etat==="fait")){
     const att=moi&&I.etat==="attente";
-    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Correction par l'IA…":"Corriger avec l'IA")+'</span></button>'
+    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible.replace(":","-")+'" data-action="ia-mettre" data-cible="'+esc(cible)+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Correction par l'IA…":"Corriger avec l'IA")+'</span></button>'
       +(att?'<button type="button" class="link" id="ia-annuler" data-action="ia-annuler">Annuler</button>':"")+'</p>';
   }
   h+='</div>';
@@ -134,8 +134,9 @@ function outilsMot(cible,dictee){
   return h;
 }
 const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
-function parse(h){
-  h=String(h||"").replace(/^#/,"");
+function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
+function parse1(h){
+  if(NAV2&&(h==="soir"||h==="promo"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
@@ -148,11 +149,12 @@ function resetView(){S.ui.dateOpen=false;arreterIA();}
 function arreterIA(){const c=S.ui.ia.ctl;S.ui.ia=iaVide();if(c){try{c.abort();}catch(e){}}}
 /* Le texte du champ visé, tel qu'il est à l'écran, et la façon d'y poser le nouveau. */
 function texteCible(c){
+  if(c.indexOf("e:")===0){const id=c.slice(2),z=document.getElementById("note-"+id);if(z)return z.value;const x=S.eleves.get(id);return x?noteValue(id,x):"";}
   const t=$(c==="pal"?"#pal-mot":"#note-seance");if(t)return t.value;
   if(c==="pal")return S.ui.pal.mot!=null?S.ui.pal.mot:motCommun();
   const e=S.eleves.get(S.route.id);return e?noteValue(S.route.id,e):"";
 }
-function poserCible(c,v){if(c==="pal")S.ui.pal.mot=v;else S.ui.drafts[draftKey(S.route.id)]=v;}
+function poserCible(c,v){if(c.indexOf("e:")===0)S.ui.drafts[draftKey(c.slice(2))]=v;else if(c==="pal")S.ui.pal.mot=v;else S.ui.drafts[draftKey(S.route.id)]=v;}
 async function lancerIA(c){
   if(!iaFn||S.ui.ia.etat==="attente")return;
   const avant=texteCible(c);
@@ -182,10 +184,10 @@ async function lancerIA(c){
 }
 function revenirIA(){const I=S.ui.ia;if(I.etat!=="fait")return;poserCible(I.cible,I.avant);S.ui.ia=iaVide();render();}
 /* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
-function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();}
+function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();else if(S.route.name==="soir")soirNotes();}
 /* La liste des élèves et le tableau gardent leur place : en revenant d'un élève, on retrouve l'écran là où on l'avait laissé.
    Partout ailleurs, un nouvel écran s'ouvre en haut. */
-const GARDE=["eleves","tableau"];
+const GARDE=["eleves","tableau","promo"];
 function noterDefil(){const n=S.route.name;if(GARDE.indexOf(n)>=0){try{S.ui.defil[n]=window.scrollY||0;}catch(e){}}}
 function poserDefil(){const n=S.route.name;try{window.scrollTo(0,GARDE.indexOf(n)>=0?S.ui.defil[n]||0:0);}catch(e){}}
 function changerRoute(r){noterDefil();quitter();S.route=r;resetView();}
@@ -223,6 +225,16 @@ function chrome(){
   $("#tab-palanquee").hidden=ro;
   pn.hidden=!np;pn.textContent=np?String(np):"";
   $("#tab-pal-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
+  if(NAV2){
+    // Deux onglets seulement. Le reste est derrière la pastille du moniteur.
+    ["tab-eleves","tab-palanquee","tab-tableau","tab-club"].forEach(i=>{document.getElementById(i).hidden=true;});
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"]].forEach(p=>{
+      const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+    });
+    const sn=$("#tab-soir-n");sn.hidden=!np;sn.textContent=np?String(np):"";
+    $("#tab-soir-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
+    if(m)$("#who-sub").textContent="Menu";
+  }
   let b="";
 /*SITE*/
   // Sur le site, une panne a son propre écran. Le bandeau sert à dire que le réseau manque et ce que deviennent les saisies.
@@ -259,7 +271,9 @@ function view(){
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
   if(porte())return quiEtesVous();
   const r=S.route;
-  if(r.name==="eleve")return viewEleve(r.id);
+  if(r.name==="soir")return viewSoir();
+  if(r.name==="promo")return viewPromo();
+  if(r.name==="eleve")return NAV2?viewEleve2(r.id):viewEleve(r.id);
   if(r.name==="comps")return viewComps(r.id);
   if(r.name==="fiche")return viewFiche(r.id);
   if(r.name==="moniteurs")return viewMoniteurs();
@@ -297,7 +311,7 @@ function viewEleves(){
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
-  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
+  else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
   else h+='<ul class="big">'+list.map(x=>{
@@ -306,7 +320,7 @@ function viewEleves(){
       +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
       +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
   }).join("")+'</ul>';
-  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans l\'onglet Club.</p>';
+  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans '+(NAV2?"le menu, en haut à droite":"l\'onglet Club")+'.</p>';
   return h;
 }
 
@@ -458,9 +472,9 @@ function viewPalanquee(){
 
 /* Tableau du groupe : tous les élèves en lignes, les dix compétences en colonnes.
    Dessous, compétence par compétence, qui doit encore la travailler : de quoi préparer la séance. */
-function viewTableau(){
+function viewTableau(part){
   const els=enFormation(),n=els.length;
-  let h='<h1>Tableau du groupe</h1>';
+  let h='<h1>'+(part==="comps"?"Compétences":"Tableau du groupe")+'</h1>';
   if(!n)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
   const etat=(p,c)=>compOf(p[1],c.id).n;
   h+='<p class="sub">'+plur(n,"élève","élèves")+' en formation, les dix compétences de la fiche.</p>'
@@ -473,8 +487,14 @@ function viewTableau(){
     }).join("")
     +'</tbody><tfoot><tr><th scope="row">Acquises</th>'+COMPS.map(c=>'<td>'+els.filter(p=>etat(p,c)===2).length+'</td>').join("")+'</tr></tfoot></table></div>'
     +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>En cours</li><li class="s0"><i aria-hidden="true"></i>Non acquise</li></ul>'
-    +'<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
-  COMPS.forEach((c,i)=>{
+    ;
+  if(part==="tableau")return h;
+  // Dans l'onglet Promo, la vue « Compétences » se suffit : celles qui concernent le plus d'élèves viennent en premier.
+  const aFaire=c=>els.filter(p=>etat(p,c)<2).length,ordre=COMPS.map((c,i)=>[c,i]);
+  if(part==="comps"){h='<h1>Compétences</h1><p class="sub">Celles qui restent au plus grand nombre viennent en premier. Touchez-en une pour voir qui doit encore la travailler.</p><ol class="prep">';ordre.sort((a,b)=>aFaire(b[0])-aFaire(a[0])||a[1]-b[1]);}
+  else h+='<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
+  ordre.forEach(ci=>{
+    const c=ci[0],i=ci[1];
     const at=els.filter(p=>etat(p,c)===1),pv=els.filter(p=>etat(p,c)===0),reste=at.length+pv.length,ouvert=S.ui.prep===c.id;
     h+='<li class="prep-c'+(reste?"":" fait")+(ouvert?" ouvert":"")+'" id="prep-'+c.id+'">'
       +'<button type="button" class="pal-t" id="prept-'+c.id+'" data-action="prep-ouvrir" data-c="'+c.id+'" aria-expanded="'+ouvert+'"><span class="num">'+(i+1)+'</span><span class="tt">'+esc(c.t)+'</span>'
@@ -498,6 +518,9 @@ const LS_SEA="suivi-n1-seance";
 const LIEUX=[["petit","Petit bain"],["grand","Grand bain"],["fosse","Fosse"],["naturel","Milieu naturel"]];
 const PROFS=["1,5","2","3","5","6","10","20"];
 const DUREES=["15","20","30","45"];
+/* L'étape de la progression sur un thème, avec les mots des cursus du club. */
+const STADES=[["1","Initiation, première séance"],["2","Perfectionnement, déjà travaillé"],["3","Maîtrise, à consolider"]];
+const stadeNom=v=>(STADES.find(x=>x[0]===v)||STADES[0])[1];
 const lieuNom=v=>(LIEUX.find(l=>l[0]===v)||LIEUX[1])[1];
 /* Un initiateur E1 enseigne jusqu'à 6 mètres. Au-delà, la profondeur n'est proposée qu'aux moniteurs E2 et plus. */
 function profsPermises(){const m=actifM(),niv=(m&&m.niveau)||"";return PROFS.filter(p=>parseFloat(p.replace(",","."))<=6||niv==="E2"||niv==="E3"||niv==="E4");}
@@ -508,7 +531,7 @@ function sea(){
     let plan=null;
     try{const o=JSON.parse(localStorage.getItem(LS_SEA)||"null");if(o&&o.cle===cle&&o.plan&&typeof o.plan.txt==="string")plan=o.plan;}catch(e){}
     A.cle=cle;A.plan=plan;A.etat="";A.n=0;A.ctl=null;A.fiche=false;
-    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
+    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.stade)A.stade=plan.stade;if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
   }
   return A;
 }
@@ -530,7 +553,7 @@ function ficheClubHTML(f){
 function planHTML(P){
   const secs=planSections(P.txt);
   let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
-    +'<p class="by">'+esc(P.titre)+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
+    +'<p class="by">'+esc(P.titre)+', '+esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
     +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
   return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
@@ -543,7 +566,7 @@ function viewSeance(){
   const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
-  let h='<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a><h1>Préparer une séance</h1>'
+  let h=(NAV2?'<a class="back" href="#soir" data-go="soir">Séance</a>':'<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a>')+'<h1>Préparer une séance</h1>'
     +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
@@ -560,7 +583,9 @@ function viewSeance(){
       if(A.fiche)h+=ficheClubHTML(f);
     }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
   }
-  h+='<h2>Conditions</h2><div class="duo">'
+  h+='<div class="field"><label for="sea-stade">Où en sont-ils sur ce thème ?</label><select id="sea-stade">'+STADES.map(x=>opt(x[0],x[1],A.stade)).join("")+'</select>'
+    +'<p class="hint">Un geste se maîtrise rarement en une séance.</p></div>'
+    +'<h2>Conditions</h2><div class="duo">'
     +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
     +'<div class="field"><label for="sea-prof">Profondeur maximale</label><select id="sea-prof">'+profs.map(p=>opt(p,p+" m",A.prof)).join("")+'</select></div></div>'
     +'<div class="field"><label for="sea-duree">Temps dans l\'eau</label><select id="sea-duree">'+DUREES.map(d=>opt(d,d+" minutes",A.duree)).join("")+'</select></div>'
@@ -590,6 +615,7 @@ function demandeSeance(){
       +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
   }).join("\n")+"\n";
   else d+="Élèves : groupe non précisé\n";
+  d+="Étape de la progression : "+stadeNom(A.stade).toLowerCase()+"\n";
   if(A.info.trim())d+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
   return {titre:titre,corps:{demande:d.trim(),fiche:f?ficheTexte(f):""},M:M,fiche:!!f};
 }
@@ -618,7 +644,7 @@ async function lancerSeance(){
     if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
     render();toast(messageSeance({code:code}),"err");return;
   }
-  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
+  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,stade:A.stade,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
   seaGarder();render();
   // On peut avoir changé d'écran pendant l'attente : la proposition est gardée, on le dit.
   const p=$("#sea-plan");
@@ -644,6 +670,7 @@ function viewClub(){
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
   const nm=moniteursActifs().length;
   let h='<h1>Club</h1>'
+    +(NAV2&&!ro?'<button type="button" class="card lien" id="changer-mon" data-action="changer-moniteur"><span class="nm">Changer de moniteur</span><span class="info">'+(actifM()?"Vous êtes "+esc(actifM().nom)+".":"Dites qui tient l'appareil.")+'</span></button>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'

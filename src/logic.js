@@ -1,6 +1,9 @@
 /* La même page sert deux fois : publiée dans Claude (l'artefact) et posée sur le site public du club.
    Le script d'assemblage met ici true pour le site. */
 const SITE=/*@SITE*/false;
+/* La nouvelle navigation (deux onglets, Séance et Promo) est à l'essai dans la maquette. Le site garde l'ancienne,
+   et « ?nav=1 » dans l'adresse la rappelle dans la maquette, pour les tests. */
+const NAV2=!SITE&&!/[?&]nav=1(&|$)/.test(location.search);
 
 /* ===== Référentiel : la grille de la fiche de suivi et d'évaluation du club =====
    s = nom court, t = intitulé courant, g = intitulé exact de la grille quand il diffère, d = ce qu'il faut observer.
@@ -134,7 +137,11 @@ const S={
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
     ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
-    sea:{cle:"",theme:"",libre:"",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null}},
+    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
+    /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
+    soir:{cle:"",etape:1,comps:[],plus:""},
+    /* La vue ouverte dans l'onglet Promo. */
+    promo:"eleves"},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
   ia:false
 };
@@ -161,6 +168,7 @@ Méthode à suivre, celle de la formation des initiateurs :
 - Une progression du plus simple au plus complet (avec appui puis sans, peu profond puis plus profond, à l'arrêt puis en déplacement), et un retour à l'étape précédente pour l'élève en difficulté.
 - Pour chaque exercice, une démonstration lente et décomposée, l'exécution par l'élève, puis la correction.
 - Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
+- Un geste se maîtrise rarement en une séance. Respecte l'étape de la progression indiquée dans la demande. En initiation, l'élève découvre le geste avec des aides, sans chercher la réussite complète. En perfectionnement, il reprend là où il s'était arrêté et les aides sont retirées peu à peu. En maîtrise, les situations varient et le geste est évalué selon les critères. Ne cherche pas à tout faire, et dis dans le débriefing ce qui restera pour la séance suivante.
 
 Règles de sécurité :
 - Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.

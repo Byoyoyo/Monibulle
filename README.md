@@ -40,6 +40,13 @@ Il faut en revanche du réseau pour ouvrir l'appli.
   https://lpc-ia.seb-pham.workers.dev (constante `IA_URL` de `src/base.js`). Vide, le bouton n'apparaîtrait pas.
   Mise en place dans `cloudflare/LISEZMOI.md`.
 
+## Navigation à l'essai
+
+Une nouvelle navigation est à l'essai dans la maquette (`src/nav2.js`). Deux onglets, « Séance » pour la soirée
+du moniteur en trois temps (palanquée, préparer, débrief) et « Promo » pour le suivi de la saison. Le site garde
+l'ancienne tant qu'elle n'est pas validée : la constante `NAV2` de `src/logic.js` fait la bascule, et `?nav=1`
+rappelle l'ancienne dans la maquette, ce dont les tests se servent.
+
 ## Ce qu'il y a dans ce dépôt
 
 | Fichier | Rôle |

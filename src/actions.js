@@ -1,6 +1,40 @@
 /* ===== Actions ===== */
 const A={
-  "choisir-moniteur"(){S.after=null;openChooser();},
+  "choisir-moniteur"(){if(NAV2&&actifM()){go("club");return;}S.after=null;openChooser();},
+  "changer-moniteur"(){S.after=null;openChooser();},
+  /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
+  "soir-etape"(b){const Z=soir(),e=+b.dataset.e;if(e>1&&!palIds().length)return;if(Z.etape===3&&e!==3)soirNotes({keep:true});Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}},
+  "soir-comp"(b){const Z=soir(),c=b.dataset.c,i=Z.comps.indexOf(c);if(i>=0)Z.comps.splice(i,1);else Z.comps.push(c);soirGarder();render();},
+  "soir-plus"(b){const Z=soir(),id=b.dataset.id;Z.plus=Z.plus===id?"":id;render();},
+  "soir-assistant"(){
+    // L'assistant s'ouvre sur le thème de la première compétence cochée, s'il n'en a pas déjà un.
+    const Z=soir(),Y=sea(),c=COMPS.find(x=>Z.comps.indexOf(x.id)>=0),t=c?themeDeComp(c.id):null;
+    if(!Y.plan&&t&&(!Y.theme||!themeDe(Y.theme)||Z.comps.indexOf(themeDe(Y.theme).comp)<0)){Y.theme=t.id;Y.fiche=false;}
+    go("seance");
+  },
+  "soir-termine"(){
+    const ids=palIds();
+    soirNotes();
+    const n=ids.filter(id=>noteParMoi(S.eleves.get(id))).length,Z=soir();
+    Z.etape=1;Z.comps=[];Z.plus="";soirGarder();
+    S.ui.promo="eleves";go("promo");
+    if(n)toast("Séance notée pour "+plur(n,"élève","élèves"));
+  },
+  "promo-vue"(b){S.ui.promo=b.dataset.v;render();try{window.scrollTo(0,0);}catch(x){}},
+  "noter-eleve"(){
+    // Un élève seul est une palanquée de un : on arrive au débrief, toutes ses compétences dépliées.
+    const id=S.route.id;if(!S.eleves.get(id))return;
+    palIds();const P=S.ui.pal;P.ids=[id];P.choix=false;P.mot=null;palGarder();
+    const Z=soir();Z.etape=3;Z.comps=[];Z.plus=id;soirGarder();go("soir");
+  },
+  "etiquette"(b){
+    const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;
+    const t=ETIQUETTES[+b.dataset.i],z=document.getElementById("note-"+id),cur=String(z?z.value:noteValue(id,e)).trim();
+    if(!t||cur.indexOf(t)>=0)return;
+    S.ui.drafts[draftKey(id)]=(cur?cur+(/[.!?]$/.test(cur)?" ":". "):"")+t+".";
+    saveNote(id,{quiet:true,keep:true});render();
+  },
+  "reprendre-mot-carte"(b){const id=b.dataset.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;saveNote(id,{quiet:true,keep:true});render();},
   "set-moniteur"(b){quitter();S.actif=b.dataset.id;lsSet(S.actif);closeModal();const f=S.after;S.after=null;render();if(f)f();},
   "ajouter-moniteur"(){if(readOnly())return;openMoniteur("");},
   "modifier-moniteur"(b){openMoniteur(b.dataset.id);},
@@ -25,7 +59,7 @@ const A={
     go("eleves");
     if(fait)toast("Séance "+de(prenom(e))+" enregistrée");
   },
-  "ia-mettre"(b){lancerIA(b.getAttribute("data-cible")==="pal"?"pal":"note");},
+  "ia-mettre"(b){const c=b.getAttribute("data-cible")||"";lancerIA(c.indexOf("e:")===0?c:c==="pal"?"pal":"note");},
   "ia-annuler"(){arreterIA();render();},
   "ia-garder"(){S.ui.ia=iaVide();render();},
   "ia-revenir"(){revenirIA();},
@@ -61,6 +95,7 @@ const A={
     palGarder();
     const Z=sea(),t=themeDeComp(c);
     Z.theme=t?t.id:"";Z.fiche=false;
+    if(NAV2){const Y=soir();Y.etape=2;Y.comps=[c];soirGarder();}
     go("seance");
   },
   /* Assistant de séance */
@@ -68,13 +103,15 @@ const A={
   "sea-go"(){lancerSeance();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
-  "sea-eleves"(){palIds();S.ui.pal.choix=true;go("palanquee");},
+  "sea-eleves"(){palIds();if(NAV2){const Z=soir();Z.etape=1;soirGarder();go("soir");return;}S.ui.pal.choix=true;go("palanquee");},
   "prep-palanquee"(b){
     const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
     if(!ids.length)return;
     palIds();
     const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
-    palGarder();go("palanquee");
+    palGarder();
+    if(NAV2){const Y=soir();Y.etape=3;Y.comps=[c];Y.plus="";soirGarder();go("soir");return;}
+    go("palanquee");
   },
   "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
   "voir-archives"(){S.ui.arch=!S.ui.arch;render();try{window.scrollTo(0,0);}catch(e){}},
@@ -155,6 +192,7 @@ document.addEventListener("input",ev=>{
   if(t.id==="q"){S.ui.q=t.value;render();return;}
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
   if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
+  if(t.dataset&&t.dataset.note){S.ui.drafts[draftKey(t.dataset.note)]=t.value;return;}
   if(t.id==="sea-info"){S.ui.sea.info=t.value;return;}
 /*SITE*/
   if(t.id==="k-code"){S.login.code=t.value;return;}
@@ -168,6 +206,9 @@ document.addEventListener("change",ev=>{
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
 /*FIN-SITE*/
   if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
+  if(t.id==="sea-stade"){S.ui.sea.stade=t.value;return;}
+  // Dans une carte de débrief, le mot part dès qu'on quitte le champ.
+  if(t.dataset&&t.dataset.note){saveNote(t.dataset.note,{quiet:true,keep:true});return;}
   if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
   if(t.id==="sea-prof"){S.ui.sea.prof=t.value;return;}
   if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
@@ -185,6 +226,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});
     else if(S.route.name==="palanquee")saveMotPalanquee({keep:true});
+    else if(S.route.name==="soir")soirNotes({keep:true});
     return;
   }
   if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}

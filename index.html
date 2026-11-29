@@ -207,6 +207,24 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .plan .by{color:var(--muted);margin-top:4px}
 .plan ul.rappels{color:var(--muted)}
 .prep-actions{display:flex;flex-wrap:wrap;gap:8px}
+/* La nouvelle navigation : les trois temps de la séance, les cartes du débrief, les étiquettes rapides. */
+button.step{background:transparent;cursor:pointer;width:100%}
+.step[aria-current="step"]{border-color:var(--accent);background:var(--surface);color:var(--accent)}
+.step[disabled]{opacity:.45;cursor:not-allowed}
+button.card{width:100%;text-align:left;cursor:pointer}
+.prevu{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.dernieres{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.dernieres li{padding:12px 14px;border-radius:var(--r);background:var(--accent-soft);border-left:4px solid var(--accent)}
+.dernieres h3{font-size:1.05rem;font-weight:740}
+.dernieres .by{color:var(--muted);font-size:.95rem}
+.carte-el{margin-top:16px;padding:14px 14px 16px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
+.carte-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.carte-t h3{font-family:var(--display);font-stretch:85%;font-weight:760;font-size:1.35rem}
+.carte-el h4{font-size:1.02rem;font-weight:700;margin-top:12px}
+.carte-el .pal-l{margin-top:4px}
+.etiquettes{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.etq{min-height:48px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-weight:650;font-size:.98rem;cursor:pointer}
+.etq:active{border-color:var(--accent)}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}
@@ -358,6 +376,8 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <main class="wrap" id="main"><p class="empty">Chargement…</p></main>
 <nav class="tabs" id="tabs" aria-label="Menu" hidden>
   <div class="wrap">
+    <a class="tab" id="tab-soir" href="#soir" data-go="soir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.4 20c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6"/><circle cx="4.8" cy="10.2" r="2.1"/><path d="M1.6 18.6c0-2 1.2-3.7 2.9-4.3"/><circle cx="19.2" cy="10.2" r="2.1"/><path d="M22.4 18.6c0-2-1.2-3.7-2.9-4.3"/></svg><span>Séance<span class="sr" id="tab-soir-sr"></span></span><b class="pastille" id="tab-soir-n" aria-hidden="true" hidden></b></a>
+    <a class="tab" id="tab-promo" href="#promo" data-go="promo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6.5" r="1.7"/><path d="M10 6.5h10"/><circle cx="5" cy="12" r="1.7"/><path d="M10 12h10"/><circle cx="5" cy="17.5" r="1.7"/><path d="M10 17.5h10"/></svg>Promo</a>
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6.5" r="1.7"/><path d="M10 6.5h10"/><circle cx="5" cy="12" r="1.7"/><path d="M10 12h10"/><circle cx="5" cy="17.5" r="1.7"/><path d="M10 17.5h10"/></svg>Élèves</a>
     <a class="tab" id="tab-palanquee" href="#palanquee" data-go="palanquee"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.4 20c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6"/><circle cx="4.8" cy="10.2" r="2.1"/><path d="M1.6 18.6c0-2 1.2-3.7 2.9-4.3"/><circle cx="19.2" cy="10.2" r="2.1"/><path d="M22.4 18.6c0-2-1.2-3.7-2.9-4.3"/></svg><span>Palanquée<span class="sr" id="tab-pal-sr"></span></span><b class="pastille" id="tab-pal-n" aria-hidden="true" hidden></b></a>
     <a class="tab" id="tab-tableau" href="#tableau" data-go="tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.8h17"/><path d="M3.5 14.6h17"/><path d="M9.6 4.5v15"/><path d="M15 4.5v15"/></svg>Tableau</a>
@@ -377,6 +397,9 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 /* La même page sert deux fois : publiée dans Claude (l'artefact) et posée sur le site public du club.
    Le script d'assemblage met ici true pour le site. */
 const SITE=true;
+/* La nouvelle navigation (deux onglets, Séance et Promo) est à l'essai dans la maquette. Le site garde l'ancienne,
+   et « ?nav=1 » dans l'adresse la rappelle dans la maquette, pour les tests. */
+const NAV2=!SITE&&!/[?&]nav=1(&|$)/.test(location.search);
 
 /* ===== Référentiel : la grille de la fiche de suivi et d'évaluation du club =====
    s = nom court, t = intitulé courant, g = intitulé exact de la grille quand il diffère, d = ce qu'il faut observer.
@@ -510,7 +533,11 @@ const S={
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
     ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
-    sea:{cle:"",theme:"",libre:"",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null}},
+    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
+    /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
+    soir:{cle:"",etape:1,comps:[],plus:""},
+    /* La vue ouverte dans l'onglet Promo. */
+    promo:"eleves"},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
   ia:false
 };
@@ -537,6 +564,7 @@ Méthode à suivre, celle de la formation des initiateurs :
 - Une progression du plus simple au plus complet (avec appui puis sans, peu profond puis plus profond, à l'arrêt puis en déplacement), et un retour à l'étape précédente pour l'élève en difficulté.
 - Pour chaque exercice, une démonstration lente et décomposée, l'exécution par l'élève, puis la correction.
 - Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
+- Un geste se maîtrise rarement en une séance. Respecte l'étape de la progression indiquée dans la demande. En initiation, l'élève découvre le geste avec des aides, sans chercher la réussite complète. En perfectionnement, il reprend là où il s'était arrêté et les aides sont retirées peu à peu. En maîtrise, les situations varient et le geste est évalué selon les critères. Ne cherche pas à tout faire, et dis dans le débriefing ce qui restera pour la séance suivante.
 
 Règles de sécurité :
 - Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
@@ -888,9 +916,12 @@ const THEMES=[
   ["c1","lestage","Combinaison et lestage","S'équiper d'une combinaison et régler son lestage pour ne pas être trop lourd."],
   ["c1","capelage","Capelage et décapelage en surface","Enlever puis remettre son scaphandre en surface, gilet gonflé."],
   ["c1","entretien","Rinçage et entretien du matériel","Rincer, désinfecter et ranger son matériel après la séance."],
-  ["c2","mise-eau","Mises à l'eau","Entrer dans l'eau en sécurité avec la technique adaptée au bord, puis faire le signe OK."],
+  ["c2","saut-droit","Saut droit","Entrer dans l'eau debout, d'un grand pas en avant, une main sur le masque et le détendeur, puis faire le signe OK."],
+  ["c2","bascule-arriere","Bascule arrière","Entrer dans l'eau en basculant en arrière depuis le bord, une main sur le masque et le détendeur, puis faire le signe OK."],
+  ["c2","echelle","Mise à l'eau par l'échelle ou assis au bord","Entrer dans l'eau en douceur, sans sauter, puis faire le signe OK."],
   ["c2","sortie","Sortie de l'eau","Sortir de l'eau en sécurité, à l'échelle ou au bord, sans gêner les autres."],
-  ["c3","immersion","Immersions, canard et phoque","S'immerger depuis la surface sans effort, en canard ou en phoque."],
+  ["c3","canard","Canard","S'immerger depuis la surface en basculant le buste à la verticale, sans effort."],
+  ["c3","phoque","Phoque","S'immerger à la verticale, les pieds en premier, en se laissant couler."],
   ["c3","oreilles","Descente et équilibrage des oreilles","Descendre sans précipitation en équilibrant ses oreilles et son masque."],
   ["c4","sustentation","Palmage de sustentation","Se maintenir en surface, la tête hors de l'eau, par le seul palmage."],
   ["c4","ventral","Palmage ventral","Se déplacer sur le ventre avec un palmage ample et souple, sans s'essouffler."],
@@ -1066,7 +1097,7 @@ function outilsMot(cible,dictee){
   let h='<div class="mot-outils">'+(dictee?'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>':"");
   if(S.ia&&!(moi&&I.etat==="fait")){
     const att=moi&&I.etat==="attente";
-    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Correction par l'IA…":"Corriger avec l'IA")+'</span></button>'
+    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible.replace(":","-")+'" data-action="ia-mettre" data-cible="'+esc(cible)+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Correction par l'IA…":"Corriger avec l'IA")+'</span></button>'
       +(att?'<button type="button" class="link" id="ia-annuler" data-action="ia-annuler">Annuler</button>':"")+'</p>';
   }
   h+='</div>';
@@ -1076,8 +1107,9 @@ function outilsMot(cible,dictee){
   return h;
 }
 const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
-function parse(h){
-  h=String(h||"").replace(/^#/,"");
+function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
+function parse1(h){
+  if(NAV2&&(h==="soir"||h==="promo"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
@@ -1090,11 +1122,12 @@ function resetView(){S.ui.dateOpen=false;arreterIA();}
 function arreterIA(){const c=S.ui.ia.ctl;S.ui.ia=iaVide();if(c){try{c.abort();}catch(e){}}}
 /* Le texte du champ visé, tel qu'il est à l'écran, et la façon d'y poser le nouveau. */
 function texteCible(c){
+  if(c.indexOf("e:")===0){const id=c.slice(2),z=document.getElementById("note-"+id);if(z)return z.value;const x=S.eleves.get(id);return x?noteValue(id,x):"";}
   const t=$(c==="pal"?"#pal-mot":"#note-seance");if(t)return t.value;
   if(c==="pal")return S.ui.pal.mot!=null?S.ui.pal.mot:motCommun();
   const e=S.eleves.get(S.route.id);return e?noteValue(S.route.id,e):"";
 }
-function poserCible(c,v){if(c==="pal")S.ui.pal.mot=v;else S.ui.drafts[draftKey(S.route.id)]=v;}
+function poserCible(c,v){if(c.indexOf("e:")===0)S.ui.drafts[draftKey(c.slice(2))]=v;else if(c==="pal")S.ui.pal.mot=v;else S.ui.drafts[draftKey(S.route.id)]=v;}
 async function lancerIA(c){
   if(!iaFn||S.ui.ia.etat==="attente")return;
   const avant=texteCible(c);
@@ -1122,10 +1155,10 @@ async function lancerIA(c){
 }
 function revenirIA(){const I=S.ui.ia;if(I.etat!=="fait")return;poserCible(I.cible,I.avant);S.ui.ia=iaVide();render();}
 /* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
-function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();}
+function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();else if(S.route.name==="soir")soirNotes();}
 /* La liste des élèves et le tableau gardent leur place : en revenant d'un élève, on retrouve l'écran là où on l'avait laissé.
    Partout ailleurs, un nouvel écran s'ouvre en haut. */
-const GARDE=["eleves","tableau"];
+const GARDE=["eleves","tableau","promo"];
 function noterDefil(){const n=S.route.name;if(GARDE.indexOf(n)>=0){try{S.ui.defil[n]=window.scrollY||0;}catch(e){}}}
 function poserDefil(){const n=S.route.name;try{window.scrollTo(0,GARDE.indexOf(n)>=0?S.ui.defil[n]||0:0);}catch(e){}}
 function changerRoute(r){noterDefil();quitter();S.route=r;resetView();}
@@ -1159,6 +1192,16 @@ function chrome(){
   $("#tab-palanquee").hidden=ro;
   pn.hidden=!np;pn.textContent=np?String(np):"";
   $("#tab-pal-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
+  if(NAV2){
+    // Deux onglets seulement. Le reste est derrière la pastille du moniteur.
+    ["tab-eleves","tab-palanquee","tab-tableau","tab-club"].forEach(i=>{document.getElementById(i).hidden=true;});
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"]].forEach(p=>{
+      const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+    });
+    const sn=$("#tab-soir-n");sn.hidden=!np;sn.textContent=np?String(np):"";
+    $("#tab-soir-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
+    if(m)$("#who-sub").textContent="Menu";
+  }
   let b="";
   // Sur le site, une panne a son propre écran. Le bandeau sert à dire que le réseau manque et ce que deviennent les saisies.
   if(S.fatal||S.mode!=="live")b="";
@@ -1191,7 +1234,9 @@ function view(){
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
   if(porte())return quiEtesVous();
   const r=S.route;
-  if(r.name==="eleve")return viewEleve(r.id);
+  if(r.name==="soir")return viewSoir();
+  if(r.name==="promo")return viewPromo();
+  if(r.name==="eleve")return NAV2?viewEleve2(r.id):viewEleve(r.id);
   if(r.name==="comps")return viewComps(r.id);
   if(r.name==="fiche")return viewFiche(r.id);
   if(r.name==="moniteurs")return viewMoniteurs();
@@ -1229,7 +1274,7 @@ function viewEleves(){
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
-  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
+  else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
   else h+='<ul class="big">'+list.map(x=>{
@@ -1238,7 +1283,7 @@ function viewEleves(){
       +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
       +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
   }).join("")+'</ul>';
-  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans l\'onglet Club.</p>';
+  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans '+(NAV2?"le menu, en haut à droite":"l\'onglet Club")+'.</p>';
   return h;
 }
 
@@ -1390,9 +1435,9 @@ function viewPalanquee(){
 
 /* Tableau du groupe : tous les élèves en lignes, les dix compétences en colonnes.
    Dessous, compétence par compétence, qui doit encore la travailler : de quoi préparer la séance. */
-function viewTableau(){
+function viewTableau(part){
   const els=enFormation(),n=els.length;
-  let h='<h1>Tableau du groupe</h1>';
+  let h='<h1>'+(part==="comps"?"Compétences":"Tableau du groupe")+'</h1>';
   if(!n)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
   const etat=(p,c)=>compOf(p[1],c.id).n;
   h+='<p class="sub">'+plur(n,"élève","élèves")+' en formation, les dix compétences de la fiche.</p>'
@@ -1405,8 +1450,14 @@ function viewTableau(){
     }).join("")
     +'</tbody><tfoot><tr><th scope="row">Acquises</th>'+COMPS.map(c=>'<td>'+els.filter(p=>etat(p,c)===2).length+'</td>').join("")+'</tr></tfoot></table></div>'
     +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>En cours</li><li class="s0"><i aria-hidden="true"></i>Non acquise</li></ul>'
-    +'<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
-  COMPS.forEach((c,i)=>{
+    ;
+  if(part==="tableau")return h;
+  // Dans l'onglet Promo, la vue « Compétences » se suffit : celles qui concernent le plus d'élèves viennent en premier.
+  const aFaire=c=>els.filter(p=>etat(p,c)<2).length,ordre=COMPS.map((c,i)=>[c,i]);
+  if(part==="comps"){h='<h1>Compétences</h1><p class="sub">Celles qui restent au plus grand nombre viennent en premier. Touchez-en une pour voir qui doit encore la travailler.</p><ol class="prep">';ordre.sort((a,b)=>aFaire(b[0])-aFaire(a[0])||a[1]-b[1]);}
+  else h+='<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
+  ordre.forEach(ci=>{
+    const c=ci[0],i=ci[1];
     const at=els.filter(p=>etat(p,c)===1),pv=els.filter(p=>etat(p,c)===0),reste=at.length+pv.length,ouvert=S.ui.prep===c.id;
     h+='<li class="prep-c'+(reste?"":" fait")+(ouvert?" ouvert":"")+'" id="prep-'+c.id+'">'
       +'<button type="button" class="pal-t" id="prept-'+c.id+'" data-action="prep-ouvrir" data-c="'+c.id+'" aria-expanded="'+ouvert+'"><span class="num">'+(i+1)+'</span><span class="tt">'+esc(c.t)+'</span>'
@@ -1430,6 +1481,9 @@ const LS_SEA="suivi-n1-seance";
 const LIEUX=[["petit","Petit bain"],["grand","Grand bain"],["fosse","Fosse"],["naturel","Milieu naturel"]];
 const PROFS=["1,5","2","3","5","6","10","20"];
 const DUREES=["15","20","30","45"];
+/* L'étape de la progression sur un thème, avec les mots des cursus du club. */
+const STADES=[["1","Initiation, première séance"],["2","Perfectionnement, déjà travaillé"],["3","Maîtrise, à consolider"]];
+const stadeNom=v=>(STADES.find(x=>x[0]===v)||STADES[0])[1];
 const lieuNom=v=>(LIEUX.find(l=>l[0]===v)||LIEUX[1])[1];
 /* Un initiateur E1 enseigne jusqu'à 6 mètres. Au-delà, la profondeur n'est proposée qu'aux moniteurs E2 et plus. */
 function profsPermises(){const m=actifM(),niv=(m&&m.niveau)||"";return PROFS.filter(p=>parseFloat(p.replace(",","."))<=6||niv==="E2"||niv==="E3"||niv==="E4");}
@@ -1440,7 +1494,7 @@ function sea(){
     let plan=null;
     try{const o=JSON.parse(localStorage.getItem(LS_SEA)||"null");if(o&&o.cle===cle&&o.plan&&typeof o.plan.txt==="string")plan=o.plan;}catch(e){}
     A.cle=cle;A.plan=plan;A.etat="";A.n=0;A.ctl=null;A.fiche=false;
-    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
+    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.stade)A.stade=plan.stade;if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
   }
   return A;
 }
@@ -1462,7 +1516,7 @@ function ficheClubHTML(f){
 function planHTML(P){
   const secs=planSections(P.txt);
   let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
-    +'<p class="by">'+esc(P.titre)+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
+    +'<p class="by">'+esc(P.titre)+', '+esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', '+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
     +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
   return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
@@ -1475,7 +1529,7 @@ function viewSeance(){
   const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
-  let h='<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a><h1>Préparer une séance</h1>'
+  let h=(NAV2?'<a class="back" href="#soir" data-go="soir">Séance</a>':'<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a>')+'<h1>Préparer une séance</h1>'
     +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
@@ -1492,7 +1546,9 @@ function viewSeance(){
       if(A.fiche)h+=ficheClubHTML(f);
     }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
   }
-  h+='<h2>Conditions</h2><div class="duo">'
+  h+='<div class="field"><label for="sea-stade">Où en sont-ils sur ce thème ?</label><select id="sea-stade">'+STADES.map(x=>opt(x[0],x[1],A.stade)).join("")+'</select>'
+    +'<p class="hint">Un geste se maîtrise rarement en une séance.</p></div>'
+    +'<h2>Conditions</h2><div class="duo">'
     +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
     +'<div class="field"><label for="sea-prof">Profondeur maximale</label><select id="sea-prof">'+profs.map(p=>opt(p,p+" m",A.prof)).join("")+'</select></div></div>'
     +'<div class="field"><label for="sea-duree">Temps dans l\'eau</label><select id="sea-duree">'+DUREES.map(d=>opt(d,d+" minutes",A.duree)).join("")+'</select></div>'
@@ -1522,6 +1578,7 @@ function demandeSeance(){
       +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
   }).join("\n")+"\n";
   else d+="Élèves : groupe non précisé\n";
+  d+="Étape de la progression : "+stadeNom(A.stade).toLowerCase()+"\n";
   if(A.info.trim())d+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
   return {titre:titre,corps:{demande:d.trim(),fiche:f?ficheTexte(f):""},M:M,fiche:!!f};
 }
@@ -1548,7 +1605,7 @@ async function lancerSeance(){
     if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
     render();toast(messageSeance({code:code}),"err");return;
   }
-  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
+  A.plan={theme:A.theme,libre:A.libre.trim(),titre:q.titre,stade:A.stade,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
   seaGarder();render();
   // On peut avoir changé d'écran pendant l'attente : la proposition est gardée, on le dit.
   const p=$("#sea-plan");
@@ -1574,6 +1631,7 @@ function viewClub(){
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
   const nm=moniteursActifs().length;
   let h='<h1>Club</h1>'
+    +(NAV2&&!ro?'<button type="button" class="card lien" id="changer-mon" data-action="changer-moniteur"><span class="nm">Changer de moniteur</span><span class="info">'+(actifM()?"Vous êtes "+esc(actifM().nom)+".":"Dites qui tient l'appareil.")+'</span></button>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
@@ -1649,6 +1707,143 @@ function openConfirm(titre,texte,label,action,id){
   openModal('<h2 id="mt">'+esc(titre)+'</h2><p class="mt8">'+esc(texte)+'</p><div class="actions"><button type="button" class="btn danger" data-action="'+action+'" data-id="'+esc(id||"")+'">'+esc(label)+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
 }
 
+/* ===== La nouvelle navigation : deux onglets, « Séance » et « Promo » =====
+   « Séance » suit la soirée du moniteur en trois temps : composer sa palanquée, préparer, débriefer.
+   « Promo » réunit le suivi de la saison : les élèves, les compétences, le tableau.
+   Les moniteurs, les réglages et les exports sont derrière la pastille du moniteur, en haut à droite.
+   Pendant l'essai, l'ancienne navigation reste dans le code : le site la garde, et « ?nav=1 » la rappelle dans la maquette. */
+const LS_SOIR="suivi-n1-soir";
+const ETIQUETTES=["À l'aise","Appréhension","Lestage à revoir","Prêt pour la validation"];
+/* Où l'on arrive avec la nouvelle navigation, quel que soit l'ancien lien suivi. */
+function routeNav2(r,h){
+  if(r.name==="comps"||r.name==="fiche")return {name:"eleve",id:r.id};
+  if(r.name==="palanquee")return {name:"soir"};
+  if(r.name==="tableau")return {name:"promo"};
+  if(r.name==="eleves")return {name:h==="eleves"?"promo":"soir"};
+  return r;
+}
+/* L'état de la soirée suit la séance et le moniteur, comme la palanquée : l'étape où l'on en est et les compétences prévues. */
+function soir(){
+  const Z=S.ui.soir,cle=palCle();
+  if(Z.cle!==cle){
+    let o=null;
+    try{o=JSON.parse(localStorage.getItem(LS_SOIR)||"null");}catch(e){}
+    const ok=!!o&&o.cle===cle;
+    Z.cle=cle;Z.plus="";
+    Z.etape=ok&&(o.etape===2||o.etape===3)?o.etape:1;
+    Z.comps=ok&&Array.isArray(o.comps)?o.comps.filter(c=>COMPS.some(x=>x.id===c)):[];
+  }
+  return Z;
+}
+function soirGarder(){try{const Z=S.ui.soir;localStorage.setItem(LS_SOIR,JSON.stringify({cle:Z.cle,etape:Z.etape,comps:Z.comps}));}catch(e){}}
+/* Les mots en cours sur les cartes du débrief partent tous ensemble, sans rien changer à l'écran si on le demande. */
+function soirNotes(o){palIds().forEach(id=>saveNote(id,Object.assign({quiet:true},o||{})));}
+
+function viewSoir(){
+  if(readOnly())return '<h1>Séance</h1><p class="empty">En lecture seule, on ne note pas de séance. Le suivi se lit dans l\'onglet Promo.</p>';
+  const Z=soir(),ids=palIds(),tous=enFormation();
+  if(!ids.length)Z.etape=1;
+  const et=Z.etape,els=ids.map(id=>[id,S.eleves.get(id)]);
+  let h='<h1>Séance</h1>'
+    +'<div class="seance pal-date"><p class="lead">'+cap(longDate(S.seance))+'</p><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
+  if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
+  h+='<nav class="steps" aria-label="Les trois temps de la séance">'
+    +[[1,"Palanquée"],[2,"Préparer"],[3,"Débrief"]].map(x=>'<button type="button" class="step" id="soir-'+x[0]+'" data-action="soir-etape" data-e="'+x[0]+'"'
+      +(et===x[0]?' aria-current="step"':"")+(x[0]>1&&!ids.length?" disabled":"")+'>'+x[1]+'</button>').join("")+'</nav>';
+
+  if(et===1){
+    h+='<h2>Qui est avec vous ?</h2>';
+    if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant. Ajoutez-les dans l\'onglet Promo.</p>';
+    h+='<p class="sub">Touchez vos élèves de ce soir. Un seul suffit.</p><ul class="pal-choix">'+tous.map(p=>{
+        const on=ids.indexOf(p[0])>=0;
+        return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
+      }).join("")+'</ul>';
+    // Dès qu'un élève est choisi, ce que le moniteur d'avant a laissé sur lui.
+    if(ids.length)h+='<h2>La dernière fois</h2><ul class="dernieres">'+els.map(p=>{
+        const d=derniere(p[1]);
+        return '<li id="dern-'+esc(p[0])+'"><h3>'+esc(p[1].nom)+'</h3>'+(d?'<p class="by">'+cap(jourDe(d.d))+' '+fmtC(d.d)+' avec '+esc(d.who.map(monNom).join(" et "))+'</p>'+mots(d)+ceJour(d.xs):'<p class="by">Pas encore de séance notée.</p>')+'</li>';
+      }).join("")+'</ul>';
+    return h+'<button type="button" class="btn primary wide go" id="soir-suite" data-action="soir-etape" data-e="2"'+(ids.length?"":" disabled")+'>'+(ids.length?"Continuer avec "+plur(ids.length,"élève","élèves"):"Continuer")+'</button>';
+  }
+
+  const qui='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul></div>';
+  if(et===2){
+    // Ce qu'il reste à travailler, en commençant par ce qui concerne le plus d'élèves.
+    const reste=COMPS.map((c,i)=>({c:c,i:i,qui:els.filter(p=>compOf(p[1],c.id).n<2)})).filter(x=>x.qui.length).sort((a,b)=>b.qui.length-a.qui.length||a.i-b.i);
+    h+=qui+'<h2>Que travaillez-vous ce soir ?</h2>';
+    if(!reste.length)h+='<p class="box ok">Ces élèves ont déjà tout acquis.</p>';
+    else h+='<p class="sub">Cochez ce que vous prévoyez. Vous le retrouverez au débrief, prêt à noter.</p><ul class="prevu">'+reste.map(x=>{
+        const on=Z.comps.indexOf(x.c.id)>=0,tousLa=x.qui.length===els.length;
+        return '<li><button type="button" class="pal-el" id="prevu-'+x.c.id+'" data-action="soir-comp" data-c="'+x.c.id+'" aria-pressed="'+on+'"><span class="nm">'+esc(x.c.t)+'</span>'
+          +'<small>'+(tousLa?(els.length>1?"À travailler par tous":"À travailler"):"À travailler par "+x.qui.map(p=>esc(prenom(p[1]))).join(", "))+'</small></button></li>';
+      }).join("")+'</ul>';
+    const P=sea().plan;
+    h+='<button type="button" class="card lien" id="go-seance" data-action="soir-assistant"><span class="nm">'+(P?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
+      +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant prépare une séance adaptée à ces élèves.")+'</span></button>';
+    return h+'<button type="button" class="btn primary wide go" id="soir-debrief" data-action="soir-etape" data-e="3">Après la plongée, noter la séance</button>';
+  }
+
+  const prevues=COMPS.filter(c=>Z.comps.indexOf(c.id)>=0);
+  h+='<h2>Débrief</h2><p class="sub">'+(prevues.length?"Les compétences prévues sont en tête de chaque élève.":"Aucune compétence n'a été cochée à la préparation. Ouvrez « Autres compétences » pour noter.")+' Chaque appui est enregistré tout de suite.</p>';
+  els.forEach(p=>{
+    const id=p[0],e=p[1],st=stats(e),ouvert=Z.plus===id;
+    h+='<section class="carte-el" id="carte-'+esc(id)+'"><div class="carte-t"><h3>'+esc(e.nom)+'</h3><span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small></span></div>'
+      +(ouvert?COMPS:prevues).map(c=>{
+        const s=compOf(e,c.id),tr=traceDe(s);
+        return '<div class="pal-l" id="deb-'+esc(id)+'-'+c.id+'"><h4>'+esc(c.t)+'</h4>'+(tr?'<p class="trace">'+tr+'</p>':"")+troisReponses(id,c.id,s,e.nom+", "+c.t,false)+'</div>';
+      }).join("")
+      +'<p><button type="button" class="link" id="plus-'+esc(id)+'" data-action="soir-plus" data-id="'+esc(id)+'" aria-expanded="'+ouvert+'">'+(ouvert?"Revenir aux compétences prévues":"Autres compétences")+'</button></p>'
+      +noteCarte(id,e)+'</section>';
+  });
+  return h+'<button type="button" class="btn primary wide go" id="soir-termine" data-action="soir-termine">Terminer la séance</button>';
+}
+/* Le mot sur un élève, dans sa carte de débrief : on dicte, on touche une étiquette, ou on reprend le mot déjà écrit pour un autre. */
+function noteCarte(id,e){
+  const val=noteValue(id,e),cible="e:"+id,rep=val?null:motDeCeSoir(id);
+  return '<label class="lbl" for="note-'+esc(id)+'">Un mot sur '+esc(prenom(e))+'</label>'
+    +'<textarea class="mot-in court" id="note-'+esc(id)+'" data-note="'+esc(id)+'" maxlength="800" placeholder="Facultatif. Pour dicter, touchez le micro de votre clavier."'+(iaOccupe(cible)?' readonly aria-busy="true"':"")+'>'+esc(val)+'</textarea>'
+    +'<ul class="etiquettes">'+ETIQUETTES.map((t,i)=>'<li><button type="button" class="etq" data-action="etiquette" data-id="'+esc(id)+'" data-i="'+i+'">'+esc(t)+'</button></li>').join("")+'</ul>'
+    +(rep?'<p class="reprise"><button type="button" class="link" data-action="reprendre-mot-carte" data-id="'+esc(id)+'">Reprendre mon mot écrit pour '+esc(prenom(rep.e))+'</button></p>':"")
+    +outilsMot(cible,false);
+}
+
+/* Promo : la saison en trois vues, sans changer d'onglet. */
+function viewPromo(){
+  const v=S.ui.promo;
+  const h='<nav class="steps" aria-label="Les vues de la promo">'
+    +[["eleves","Élèves"],["comps","Compétences"],["tableau","Tableau"]].map(x=>'<button type="button" class="step" id="promo-'+x[0]+'" data-action="promo-vue" data-v="'+x[0]+'"'+(v===x[0]?' aria-current="step"':"")+'>'+x[1]+'</button>').join("")+'</nav>';
+  return h+(v==="comps"?viewTableau("comps"):v==="tableau"?viewTableau("tableau"):viewEleves());
+}
+
+/* Un élève, sur une seule page : où il en est, ses dix compétences à modifier d'un appui, puis ses séances passées. */
+function viewEleve2(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const st=stats(e),ro=readOnly()||!!e.archive,js=parJour(e);
+  const meta=[e.groupe||"","en formation depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
+  let h='<a class="back" href="#promo" data-go="promo">Promo</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
+    +(readOnly()?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
+    +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
+    +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>'+boiteComplet(st);
+  if(st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
+  else if(st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
+  h+='<div class="actions">'+(ro?"":'<button type="button" class="btn primary" id="noter-eleve" data-action="noter-eleve">Noter sa séance</button>')
+    +(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")+'</div>'
+    +'<h2>Les 10 compétences</h2>'
+    +(ro?"":'<p class="sub">Une correction ? Un appui suffit, elle est notée au '+fmtC(S.seance)+' à votre nom.</p>')
+    +'<p class="aide"><button type="button" class="link" id="aide-btn" data-action="aide" aria-pressed="'+!!S.ui.aide+'">'+(S.ui.aide?"Masquer ce qu'il faut observer":"Afficher ce qu'il faut observer")+'</button></p>'
+    +(S.ui.aide?'<p class="aide"><a class="link" id="aide-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Voir le détail dans le MFT Niveau 1 de la FFESSM</a></p>':"")
+    +'<ol class="comps">';
+  COMPS.forEach((c,i)=>{
+    const s=compOf(e,c.id),tr=traceDe(s);
+    h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
+      +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
+      +troisReponses(id,c.id,s,c.t,ro)+'</li>';
+  });
+  h+='</ol><h2>Séances passées</h2>';
+  return h+(js.length?'<ol class="journal">'+js.map(j=>'<li><h3>'+cap(jourDe(j.d))+' '+fmt(j.d)+', '+esc(j.who.map(monNom).join(" et "))+'</h3>'+mots(j)+ceJour(j.xs)+'</li>').join("")+'</ol>'
+    :'<p class="empty">Aucune séance notée pour l\'instant.</p>');
+}
 /* ===== Exports ===== */
 function sauver(filename,data){
   // Sur le site, un téléchargement ordinaire du navigateur.
@@ -1899,7 +2094,41 @@ function deconnecter(){
 }
 /* ===== Actions ===== */
 const A={
-  "choisir-moniteur"(){S.after=null;openChooser();},
+  "choisir-moniteur"(){if(NAV2&&actifM()){go("club");return;}S.after=null;openChooser();},
+  "changer-moniteur"(){S.after=null;openChooser();},
+  /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
+  "soir-etape"(b){const Z=soir(),e=+b.dataset.e;if(e>1&&!palIds().length)return;if(Z.etape===3&&e!==3)soirNotes({keep:true});Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}},
+  "soir-comp"(b){const Z=soir(),c=b.dataset.c,i=Z.comps.indexOf(c);if(i>=0)Z.comps.splice(i,1);else Z.comps.push(c);soirGarder();render();},
+  "soir-plus"(b){const Z=soir(),id=b.dataset.id;Z.plus=Z.plus===id?"":id;render();},
+  "soir-assistant"(){
+    // L'assistant s'ouvre sur le thème de la première compétence cochée, s'il n'en a pas déjà un.
+    const Z=soir(),Y=sea(),c=COMPS.find(x=>Z.comps.indexOf(x.id)>=0),t=c?themeDeComp(c.id):null;
+    if(!Y.plan&&t&&(!Y.theme||!themeDe(Y.theme)||Z.comps.indexOf(themeDe(Y.theme).comp)<0)){Y.theme=t.id;Y.fiche=false;}
+    go("seance");
+  },
+  "soir-termine"(){
+    const ids=palIds();
+    soirNotes();
+    const n=ids.filter(id=>noteParMoi(S.eleves.get(id))).length,Z=soir();
+    Z.etape=1;Z.comps=[];Z.plus="";soirGarder();
+    S.ui.promo="eleves";go("promo");
+    if(n)toast("Séance notée pour "+plur(n,"élève","élèves"));
+  },
+  "promo-vue"(b){S.ui.promo=b.dataset.v;render();try{window.scrollTo(0,0);}catch(x){}},
+  "noter-eleve"(){
+    // Un élève seul est une palanquée de un : on arrive au débrief, toutes ses compétences dépliées.
+    const id=S.route.id;if(!S.eleves.get(id))return;
+    palIds();const P=S.ui.pal;P.ids=[id];P.choix=false;P.mot=null;palGarder();
+    const Z=soir();Z.etape=3;Z.comps=[];Z.plus=id;soirGarder();go("soir");
+  },
+  "etiquette"(b){
+    const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;
+    const t=ETIQUETTES[+b.dataset.i],z=document.getElementById("note-"+id),cur=String(z?z.value:noteValue(id,e)).trim();
+    if(!t||cur.indexOf(t)>=0)return;
+    S.ui.drafts[draftKey(id)]=(cur?cur+(/[.!?]$/.test(cur)?" ":". "):"")+t+".";
+    saveNote(id,{quiet:true,keep:true});render();
+  },
+  "reprendre-mot-carte"(b){const id=b.dataset.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;saveNote(id,{quiet:true,keep:true});render();},
   "set-moniteur"(b){quitter();S.actif=b.dataset.id;lsSet(S.actif);closeModal();const f=S.after;S.after=null;render();if(f)f();},
   "ajouter-moniteur"(){if(readOnly())return;openMoniteur("");},
   "modifier-moniteur"(b){openMoniteur(b.dataset.id);},
@@ -1924,7 +2153,7 @@ const A={
     go("eleves");
     if(fait)toast("Séance "+de(prenom(e))+" enregistrée");
   },
-  "ia-mettre"(b){lancerIA(b.getAttribute("data-cible")==="pal"?"pal":"note");},
+  "ia-mettre"(b){const c=b.getAttribute("data-cible")||"";lancerIA(c.indexOf("e:")===0?c:c==="pal"?"pal":"note");},
   "ia-annuler"(){arreterIA();render();},
   "ia-garder"(){S.ui.ia=iaVide();render();},
   "ia-revenir"(){revenirIA();},
@@ -1960,6 +2189,7 @@ const A={
     palGarder();
     const Z=sea(),t=themeDeComp(c);
     Z.theme=t?t.id:"";Z.fiche=false;
+    if(NAV2){const Y=soir();Y.etape=2;Y.comps=[c];soirGarder();}
     go("seance");
   },
   /* Assistant de séance */
@@ -1967,13 +2197,15 @@ const A={
   "sea-go"(){lancerSeance();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
-  "sea-eleves"(){palIds();S.ui.pal.choix=true;go("palanquee");},
+  "sea-eleves"(){palIds();if(NAV2){const Z=soir();Z.etape=1;soirGarder();go("soir");return;}S.ui.pal.choix=true;go("palanquee");},
   "prep-palanquee"(b){
     const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
     if(!ids.length)return;
     palIds();
     const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
-    palGarder();go("palanquee");
+    palGarder();
+    if(NAV2){const Y=soir();Y.etape=3;Y.comps=[c];Y.plus="";soirGarder();go("soir");return;}
+    go("palanquee");
   },
   "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
   "voir-archives"(){S.ui.arch=!S.ui.arch;render();try{window.scrollTo(0,0);}catch(e){}},
@@ -2050,6 +2282,7 @@ document.addEventListener("input",ev=>{
   if(t.id==="q"){S.ui.q=t.value;render();return;}
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
   if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
+  if(t.dataset&&t.dataset.note){S.ui.drafts[draftKey(t.dataset.note)]=t.value;return;}
   if(t.id==="sea-info"){S.ui.sea.info=t.value;return;}
   if(t.id==="k-code"){S.login.code=t.value;return;}
   if(t.id==="k-mail"){S.login.mail=t.value;return;}
@@ -2059,6 +2292,9 @@ document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
   if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
+  if(t.id==="sea-stade"){S.ui.sea.stade=t.value;return;}
+  // Dans une carte de débrief, le mot part dès qu'on quitte le champ.
+  if(t.dataset&&t.dataset.note){saveNote(t.dataset.note,{quiet:true,keep:true});return;}
   if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
   if(t.id==="sea-prof"){S.ui.sea.prof=t.value;return;}
   if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
@@ -2076,6 +2312,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});
     else if(S.route.name==="palanquee")saveMotPalanquee({keep:true});
+    else if(S.route.name==="soir")soirNotes({keep:true});
     return;
   }
   if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}

@@ -11,7 +11,7 @@ Les deux viennent des mêmes fichiers. Ce qui n'existe que d'un côté est entou
 import os, re, sys
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-ORDRE = ['head.html', 'logic.js', 'fiches.js', 'view.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
+ORDRE = ['head.html', 'logic.js', 'fiches.js', 'view.js', 'nav2.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
 src = ''.join(open(os.path.join('src', p), encoding='utf-8').read() for p in ORDRE)
 
 def variante(site):
