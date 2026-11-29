@@ -301,6 +301,38 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await page.inputValue('#note-seance'), 'Vidage de masque, palmage, remontée à deux.');
     assert.strictEqual(essais.filter(x => x.bon).length, 1, 'le code n\'a été demandé qu\'une fois');
   });
+  await step('la palanquée et le tableau avec le vrai SDK : un appui pour deux élèves, un mot commun', async () => {
+    const noa = await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).docs.find(d => d.data().nom === 'Noa B.').id);
+    await page.click('a.back');
+    await page.waitForSelector('#go-pal');
+    await page.click('#go-pal');
+    await page.waitForSelector('.pal-choix');
+    await page.click('#pal-' + camille); await page.click('#pal-' + noa);
+    await page.click('#pal-continuer');
+    await page.waitForSelector('.pal-comps');
+    await page.click('#palt-c2');
+    await page.waitForSelector('#palc-c2 .pal-in');
+    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#palc-c2 .seg')[0].querySelectorAll('button')].map(b => b.textContent)), ['Non acquise', 'En cours', 'Acquise']);
+    await page.click('#tous-c2-2');
+    await toastDit(page, /Gardé sur cet appareil\. L'envoi se fera au retour du réseau\./);
+    await page.fill('#pal-mot', 'Bon groupe.');
+    await page.click('#pal-termine');
+    await carte(page, 'Camille R.').waitFor();
+    await toastDit(page, /Séance notée pour 2 élèves/);
+    const d = await page.evaluate(async () => Object.fromEntries((await firebase.firestore().collection('eleves').get({ source: 'cache' })).docs.map(x => [x.id, x.data()])));
+    for (const id of [camille, noa]) assert.deepStrictEqual(d[id].comp.c2, { n: 2, d: '2026-11-27', m: seb }, id);
+    assert.deepStrictEqual(d[camille].comp.c1, { n: 2, d: '2026-11-27', m: seb }, 'ce qui était acquis ne bouge pas');
+    assert.strictEqual(d[camille].j['20261127_note_' + seb].txt, 'Vidage de masque, palmage, remontée à deux.\nBon groupe.');
+    assert.strictEqual(d[noa].j['20261127_note_' + seb].txt, 'Bon groupe.');
+    assert.deepStrictEqual([d[noa].j['20261127_c2_' + seb].k, d[noa].j['20261127_c2_' + seb].n], ['comp', 2]);
+    await page.click('#tab-tableau');
+    await page.waitForSelector('.tableau');
+    assert.strictEqual(await page.locator('.tableau tbody tr').count(), 2);
+    assert.strictEqual((await page.evaluate(() => [...document.querySelectorAll('.tableau tfoot td')].map(x => x.textContent))).join(' '), '1 2 0 0 0 0 0 0 0 0');
+    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.legende li')].map(x => x.textContent.replace(/[✓•]/g, '').trim())), ['Acquise', 'En cours', 'Non acquise']);
+    await noOverflow(page);
+    await page.screenshot({ path: path.join(SHOTS, 'site-4-tableau.png'), fullPage: true });
+  });
   await step('se déconnecter efface vraiment ce que le SDK gardait sur l\'appareil', async () => {
     // L'appli refuse de se déconnecter tant que des saisies attendent (voir plus haut). Ici on passe outre, exprès,
     // pour vérifier que la déconnexion du vrai SDK vide bien l'appareil.
