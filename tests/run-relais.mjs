@@ -106,6 +106,14 @@ await cas('la réponse au format classique de Workers AI marche aussi, et les cl
   assert.deepStrictEqual([r.status, r.corps], [200, { texte: 'Palmage correct.' }]);
   assert.strictEqual(lecturesCles, 1);
 });
+await cas('le compte administrateur est accepté comme celui des moniteurs', async () => {
+  const r = await lire(await relais.fetch(req({ jeton: await jeton({ email: 'admin@lpc-suivi-n1.firebaseapp.com' }) }), OK));
+  assert.strictEqual(r.status, 200);
+  // Une adresse qui ressemble ne passe pas.
+  for (const email of ['admin@lpc-suivi-n1.firebaseapp.com.exemple.fr', 'ADMIN@lpc-suivi-n1.firebaseapp.com', 'admin@exemple.fr']) {
+    assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 401, email);
+  }
+});
 await cas('le www du site est accepté, la préparation du navigateur (OPTIONS) aussi', async () => {
   const r = await lire(await relais.fetch(req({ jeton: await jeton(), origin: 'https://www.lpc-moniteurs.fr' }), OK));
   assert.strictEqual(r.status, 200);

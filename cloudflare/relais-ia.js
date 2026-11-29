@@ -10,7 +10,8 @@
 // Les deux consignes ci-dessous sont recopiées depuis src/logic.js par build.py : les modifier là-bas, pas ici.
 
 const PROJET = "lpc-suivi-n1";
-const COMPTE = "moniteurs@lpc-suivi-n1.firebaseapp.com";
+// Les deux comptes du club : celui des moniteurs et celui de l'administrateur.
+const COMPTES = ["moniteurs@lpc-suivi-n1.firebaseapp.com", "admin@lpc-suivi-n1.firebaseapp.com"];
 const ORIGINES = ["https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr"];
 // Le premier modèle qui répond gagne. Gemma 4 est ouvert au plan gratuit, Mistral Small sert de secours.
 const MODELES = [
@@ -181,7 +182,7 @@ async function jetonValide(jeton) {
     if (typeof c.exp !== "number" || c.exp <= n) return false;
     if (typeof c.iat !== "number" || c.iat > n + 300) return false;
     if (typeof c.auth_time === "number" && c.auth_time > n + 300) return false;
-    if (!c.sub || c.email !== COMPTE) return false;
+    if (!c.sub || COMPTES.indexOf(c.email) < 0) return false;
     const jwk = await cle(h.kid);
     if (!jwk) return false;
     const k = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);

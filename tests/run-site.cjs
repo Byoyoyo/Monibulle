@@ -709,6 +709,49 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(st.docs['eleves/e1'].comp.c1.n, 1);
     await noOverflow(pm);
   });
+  await step('une soirée complète avec le code moniteur : la base, qui applique les règles, laisse tout passer', async () => {
+    await pm.click('#tab-soir');
+    await pm.waitForSelector('#pal-e1');
+    await pm.click('#pal-e1');
+    await pm.click('#soir-suite');
+    await pm.waitForSelector('.gr-comp');
+    await pm.click('#ge-greer');
+    await pm.click('#soir-3');
+    await pm.waitForSelector('#carte-e1');
+    await pm.click('#gv-e1-greer-1');
+    await toastDit(pm, /Enregistré/);
+    await pm.click('#lv-e1-c1-2');
+    await pm.waitForFunction(() => { const e = JSON.parse(localStorage.getItem('__fauxfb')).docs['eleves/e1']; return !!(e.comp && e.comp.c1 && e.comp.c1.n === 2); });
+    await pm.fill('#note-e1', 'Bonne séance.');
+    await pm.click('#soir-termine');
+    await pm.waitForSelector('#row-e1');
+    await toastDit(pm, /Séance notée pour 1 élève/);
+    await pm.waitForTimeout(400);
+    const e = (await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')))).docs['eleves/e1'];
+    assert.strictEqual(e.j['20261128_g-greer_m1'].n, 1);
+    assert.strictEqual(e.j['20261128_note_m1'].txt, 'Bonne séance.');
+    assert.strictEqual(e.nom, 'Camille R.');
+    assert.strictEqual(await pm.locator('.toast.err').count(), 0, 'aucun refus');
+  });
+  await step('la base refuse au compte moniteur tout ce qui est réservé, même demandé sans passer par l\'écran', async () => {
+    const r = await pm.evaluate(async () => {
+      const fs = firebase.firestore(), FP = firebase.firestore.FieldPath, out = {};
+      const essai = async (nom, f) => { try { await f(); out[nom] = 'ok'; } catch (e) { out[nom] = e.code; } };
+      await essai('renommer', () => fs.doc('eleves/e1').update(new FP('nom'), 'Autre nom'));
+      await essai('archiver', () => fs.doc('eleves/e1').update(new FP('archive'), true, new FP('maj'), 'x'));
+      await essai('creer', () => fs.doc('eleves/e9').set({ nom: 'Nouveau', comp: {}, j: {} }));
+      await essai('supprimer', () => fs.doc('eleves/e1').delete());
+      await essai('moniteur', () => fs.doc('moniteurs/m1').update(new FP('niveau'), 'E4'));
+      await essai('ajouterMoniteur', () => fs.doc('moniteurs/m9').set({ nom: 'Autre', actif: true }));
+      await essai('club', () => fs.doc('club/config').set({ nom: 'Autre', groupe: '', jour: null }));
+      await essai('noter', () => fs.doc('eleves/e1').update(new FP('j', 'essai'), { k: 'note', txt: 'ok' }, new FP('maj'), 'x'));
+      return out;
+    });
+    const refus = 'permission-denied';
+    assert.deepStrictEqual(r, { renommer: refus, archiver: refus, creer: refus, supprimer: refus, moniteur: refus, ajouterMoniteur: refus, club: refus, noter: 'ok' });
+    const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
+    assert.deepStrictEqual([st.docs['eleves/e1'].nom, st.docs['eleves/e1'].archive, st.docs['moniteurs/m1'].niveau, st.docs['club/config'].nom, Object.keys(st.docs).length], ['Camille R.', false, 'E1', 'LPC', 3]);
+  });
   await step('avec le code administrateur, sur le même appareil : tout est ouvert', async () => {
     await pm.waitForTimeout(700);
     await pm.click('#tab-club');

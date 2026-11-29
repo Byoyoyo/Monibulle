@@ -17,10 +17,23 @@
     ecoutes.add(f); setTimeout(f, 30);
     return () => ecoutes.delete(f);
   }
-  const op = fn => new Promise((ok, ko) => setTimeout(() => {
+  /* Les mêmes règles que firestore.rules : l'administrateur peut tout ; un moniteur ne peut, sur un élève qui existe,
+     changer que les compétences (comp), le journal (j) et la date de mise à jour (maj). Il ne touche ni aux moniteurs ni au club. */
+  const ADMIN = 'admin@lpc-suivi-n1.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
+  const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function permis(st, path, avant, apres) {
+    const mail = st.user && st.user.email;
+    if (mail === ADMIN) return true;
+    if (mail !== IDENT || path.indexOf('eleves/') !== 0 || avant === undefined || apres === undefined) return false;
+    const cles = Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k]));
+    return cles.every(k => NOTE.indexOf(k) >= 0);
+  }
+  const op = (path, fn) => new Promise((ok, ko) => setTimeout(() => {
     const st = lire(); st.docs = st.docs || {};
     if (st.refus) return ko(err('permission-denied'));
+    const avant = st.docs[path] === undefined ? undefined : copie(st.docs[path]);
     try { fn(st); } catch (e) { return ko(e); }
+    if (!permis(st, path, avant, st.docs[path])) return ko(err('permission-denied'));
     ecrire(st); prevenir(); ok();
   }, 40));
   const store = {
@@ -32,9 +45,9 @@
       return {
         onSnapshot(opt, cb, ko) { return ecoute(() => docSnap(path), cb, ko); },
         get() { return Promise.resolve(docSnap(path)); },
-        set(data) { return op(st => { st.docs[path] = copie(data); }); },
+        set(data) { return op(path, st => { st.docs[path] = copie(data); }); },
         update(...a) {
-          return op(st => {
+          return op(path, st => {
             if (st.docs[path] === undefined) throw err('not-found');
             for (let i = 0; i < a.length; i += 2) {
               if (!(a[i] instanceof FieldPath)) throw err('invalid-argument');
@@ -44,7 +57,7 @@
             }
           });
         },
-        delete() { return op(st => { delete st.docs[path]; }); }
+        delete() { return op(path, st => { delete st.docs[path]; }); }
       };
     }
   };
