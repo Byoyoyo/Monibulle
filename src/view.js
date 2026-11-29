@@ -8,28 +8,75 @@ function withActor(fn,opts){
   fn(m);
 }
 /* Un appui sur une des trois réponses d'une compétence. Tout part tout de suite, il n'y a rien à valider ensuite. */
+function poserNiveau(eid,cid,n){
+  const e=S.eleves.get(eid);if(!e)return {r:"rien"};
+  const cur=compOf(e,cid);
+  if(cur.n===n){
+    if(n===0)return {r:"rien"};
+    // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
+    if(n===2)return {r:"deja",d:cur.d};
+    if(cur.d===S.seance&&cur.m===S.actif)return {r:"rien"};
+  }
+  const key=jkey(S.seance,cid,S.actif),prev=e.j&&e.j[key];
+  const patch={j:{},maj:now()};
+  patch.j[key]={k:"comp",ref:cid,n:n,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||""};
+  // Séance antidatée : l'historique se complète, l'état actuel ne recule pas.
+  if(cur.n>0&&cur.d&&S.seance<cur.d)return {r:"ancien",d:cur.d,p:patchDoc("eleves",eid,patch)};
+  patch.comp={};
+  patch.comp[cid]={n:n,d:n===0?"":S.seance,m:n===0?"":S.actif};
+  return {r:"ok",p:patchDoc("eleves",eid,patch)};
+}
 function setNiveau(eid,cid,n){
   withActor(()=>{
-    const e=S.eleves.get(eid);if(!e)return;
-    const cur=compOf(e,cid);
-    if(cur.n===n){
-      if(n===0)return;
-      // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
-      if(n===2){toast(cur.d?"Déjà acquise depuis le "+fmtC(cur.d)+".":"Déjà acquise.");return;}
-      if(cur.d===S.seance&&cur.m===S.actif)return;
-    }
-    const key=jkey(S.seance,cid,S.actif),prev=e.j&&e.j[key];
-    const patch={j:{},maj:now()};
-    patch.j[key]={k:"comp",ref:cid,n:n,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||""};
-    if(cur.n>0&&cur.d&&S.seance<cur.d){
-      patchDoc("eleves",eid,patch);
-      toast("Une note plus récente existe, du "+fmtC(cur.d)+". L'historique est complété, l'état actuel ne change pas.");
-      return;
-    }
-    patch.comp={};
-    patch.comp[cid]={n:n,d:n===0?"":S.seance,m:n===0?"":S.actif};
-    saved(patchDoc("eleves",eid,patch));
+    const x=poserNiveau(eid,cid,n);
+    if(x.r==="deja")toast(x.d?"Déjà acquise depuis le "+fmtC(x.d)+".":"Déjà acquise.");
+    else if(x.r==="ancien")toast("Une note plus récente existe, du "+fmtC(x.d)+". L'historique est complété, l'état actuel ne change pas.");
+    else if(x.r==="ok")saved(x.p);
   },{encadrant:true});
+}
+/* La même réponse pour toute la palanquée, en un appui. Une compétence déjà acquise n'est jamais touchée :
+   ni validée une seconde fois, ni rétrogradée. */
+function niveauPourTous(cid,n){
+  withActor(()=>{
+    let fait=0,deja=0;const ps=[];
+    palIds().forEach(id=>{
+      if(compOf(S.eleves.get(id),cid).n===2){deja++;return;}
+      const x=poserNiveau(id,cid,n);
+      if(x.p){fait++;ps.push(x.p);}
+    });
+    if(!fait){toast(deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.");return;}
+    const quoi=nomCourt(cid)+(n===2?", acquise pour ":", à travailler pour ")+plur(fait,"élève","élèves")+"."
+      +(deja?" "+(deja>1?deja+" élèves l'avaient":"Un élève l'avait")+" déjà acquise.":"");
+    Promise.all(ps).then(rs=>{
+      if(!rs.every(Boolean))return;
+      toast(S.mode==="live"&&rs.indexOf("tard")>=0?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":quoi);
+    });
+  },{encadrant:true});
+}
+/* Le mot commun de la palanquée : celui que tous ses élèves partagent déjà ce soir, sinon rien. */
+function motCommun(){
+  const ts=palIds().map(id=>{const x=myEntry(S.eleves.get(id),"note");return (x&&x.txt)||"";});
+  return ts.length&&ts.every(t=>t===ts[0])?ts[0]:"";
+}
+/* Le mot commun va sur la fiche de chacun. Un mot déjà écrit pour un élève en particulier n'est pas écrasé : le mot commun s'ajoute dessous. */
+function saveMotPalanquee(o){
+  const P=S.ui.pal,raw=P.mot;
+  if(raw==null||readOnly()||!actifM())return 0;
+  const txt=String(raw).trim().slice(0,800),base=motCommun(),key=jkey(S.seance,"note",S.actif);
+  let n=0;
+  palIds().forEach(id=>{
+    const e=S.eleves.get(id),prev=e.j&&e.j[key],avant=(prev&&prev.txt)||"";
+    let apres;
+    if(avant===""||avant===base)apres=txt;
+    else if(!txt||avant.indexOf(txt)>=0)return;
+    else apres=(avant+"\n"+txt).slice(0,800);
+    if(apres===avant)return;
+    const patch={j:{},maj:now()};
+    patch.j[key]=prev?{txt:apres,ts:now()}:{k:"note",ref:"",n:0,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:apres};
+    patchDoc("eleves",id,patch);n++;
+  });
+  if(!(o&&o.keep))P.mot=null;
+  return n;
 }
 /* Le mot de la séance. Le brouillon reste en mémoire tant qu'il n'est pas enregistré, même si on change d'écran. */
 const draftKey=id=>id+"|note";
@@ -75,14 +122,14 @@ function parse(h){
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
-  if(h==="moniteurs"||h==="club"||h==="referentiel")return {name:h};
+  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau")return {name:h};
   if(h==="reglages")return {name:"club"};
   return {name:"eleves"};
 }
 const same=(a,b)=>a.name===b.name&&(a.id||"")===(b.id||"");
 function resetView(){S.ui.dateOpen=false;}
 /* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
-function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});}
+function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();}
 function go(h){
   const r=parse(h),ch=!same(r,S.route);
   if(ch)quitter();
@@ -104,12 +151,12 @@ function chrome(){
   $("#who-av").textContent=m?initiales(m.nom):"?";
   $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
   $("#who-sub").textContent=m?"Changer":"Choisir";
-  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"
+  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"||n==="palanquee"
 /*SITE*/
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
 /*FIN-SITE*/
     ;
-  [["tab-eleves",n==="eleves"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"],["tab-tableau",n==="tableau"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   let b="";
@@ -154,6 +201,8 @@ function view(){
   if(r.name==="moniteurs")return viewMoniteurs();
   if(r.name==="club")return viewClub();
   if(r.name==="referentiel")return viewReferentiel();
+  if(r.name==="palanquee")return viewPalanquee();
+  if(r.name==="tableau")return viewTableau();
   return viewEleves();
 }
 const bar10=e=>'<span class="bar10" aria-hidden="true">'+COMPS.map(c=>'<i class="s'+compOf(e,c.id).n+'"></i>').join("")+'</span>';
@@ -182,8 +231,10 @@ function viewEleves(){
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
+  const pal=!ro&&!S.ui.arch&&actifs.length>1;
+  if(pal)h+='<a class="card pal-go" id="go-pal" href="#palanquee" data-go="palanquee"><span class="nm">Noter ma palanquée</span><span class="info">Plusieurs élèves d\'un coup, sur un seul écran.</span></a>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
-  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
+  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":pal?"Ou touchez un élève pour noter sa séance à lui.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
   else h+='<ul class="big">'+list.map(x=>{
@@ -235,6 +286,19 @@ function viewEleve(id){
   return h+piedEleve(id);
 }
 
+/* Les trois réponses d'une compétence pour un élève, et la trace de ce qui est déjà noté. */
+function traceDe(s){
+  const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/,"\u00A0$1"));
+  return s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
+}
+function troisReponses(id,cid,s,label,ro){
+  const bid="lv-"+esc(id)+"-"+cid+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+cid+'"'+(ro?" disabled":"");
+  return '<div class="seg" role="group" aria-label="'+esc(label)+'">'
+    +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
+    +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
+    +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div>';
+}
+
 /* Étape 2 : où en est l'élève, compétence par compétence */
 function viewComps(id){
   const e=S.eleves.get(id);
@@ -247,15 +311,10 @@ function viewComps(id){
     +(S.ui.aide?'<p class="aide"><a class="link" id="aide-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Voir le détail dans le MFT Niveau 1 de la FFESSM</a></p>':"")
     +'<ol class="comps">';
   COMPS.forEach((c,i)=>{
-    const s=compOf(e,c.id),bid="lv-"+esc(id)+"-"+c.id+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+c.id+'"'+(ro?" disabled":"");
-    const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/," $1"));
-    const tr=s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
+    const s=compOf(e,c.id),tr=traceDe(s);
     h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
       +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
-      +'<div class="seg" role="group" aria-label="'+esc(c.t)+'">'
-      +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
-      +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
-      +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div></li>';
+      +troisReponses(id,c.id,s,c.t,ro)+'</li>';
   });
   h+='</ol>';
   if(!ro)h+='<p class="hint center mt16">Chaque appui est enregistré tout de suite.</p><button type="button" class="btn primary wide go" id="termine" data-action="termine">Terminé</button>';
@@ -283,6 +342,91 @@ function viewFiche(id){
   h+='<div class="actions">'+(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")
     +(readOnly()?"":'<button type="button" class="btn" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</div>';
   return h;
+}
+
+/* Ma palanquée : plusieurs élèves notés sur un seul écran.
+   D'abord qui est là, puis, compétence par compétence, où en est chacun. */
+function viewPalanquee(){
+  const retour='<a class="back" href="#eleves" data-go="eleves">Élèves</a>';
+  if(readOnly())return retour+'<p class="empty">En lecture seule, on ne note pas de séance.</p>';
+  const ids=palIds(),P=S.ui.pal,tous=enFormation();
+  let h=retour+'<h1>Ma palanquée</h1>'
+    +'<div class="seance pal-date"><p class="lead">Séance du '+longDate(S.seance)+'</p><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
+  if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
+  // Tant que personne n'est choisi, on reste sur le choix : il ne se referme qu'avec « Continuer ».
+  if(!ids.length)P.choix=true;
+  if(P.choix){
+    h+='<h2>Qui est avec vous ?</h2>';
+    if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
+    return h+'<p class="sub">Touchez les élèves de votre palanquée.</p><ul class="pal-choix">'+tous.map(p=>{
+        const on=ids.indexOf(p[0])>=0;
+        return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
+      }).join("")+'</ul>'
+      +'<button type="button" class="btn primary wide go" id="pal-continuer" data-action="pal-continuer"'+(ids.length?"":" disabled")+'>'+(ids.length?"Continuer avec "+plur(ids.length,"élève","élèves"):"Continuer")+'</button>';
+  }
+  const els=ids.map(id=>[id,S.eleves.get(id)]);
+  h+='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>'
+    +'<button type="button" class="link" id="pal-changer" data-action="pal-changer">Changer les élèves</button></div>'
+    +'<h2>Qu\'avez-vous travaillé ?</h2><p class="sub">Ouvrez une compétence, puis dites où en est chacun.</p><ol class="pal-comps">';
+  COMPS.forEach((c,i)=>{
+    const ouvert=P.open===c.id,ns=els.map(p=>compOf(p[1],c.id).n),acq=ns.filter(n=>n===2).length;
+    h+='<li class="pal-c'+(ouvert?" ouvert":"")+'" id="palc-'+c.id+'">'
+      +'<button type="button" class="pal-t" id="palt-'+c.id+'" data-action="pal-ouvrir" data-c="'+c.id+'" aria-expanded="'+ouvert+'"><span class="num">'+(i+1)+'</span><span class="tt">'+esc(c.t)+'</span>'
+      +'<span class="mini" aria-hidden="true">'+ns.map(n=>'<i class="s'+n+'"></i>').join("")+'</span><span class="sr">, '+acq+' sur '+els.length+' l\'ont acquise</span></button>';
+    if(ouvert){
+      h+='<div class="pal-in"><p class="desc">'+esc(c.d)+'</p>'
+        +(els.length>1?'<div class="pal-tous"><span>Pour toute la palanquée</span><div class="duo">'
+          +'<button type="button" class="g1" id="tous-'+c.id+'-1" data-action="pal-tous" data-c="'+c.id+'" data-n="1">À travailler</button>'
+          +'<button type="button" class="g2" id="tous-'+c.id+'-2" data-action="pal-tous" data-c="'+c.id+'" data-n="2">Acquise</button></div></div>':"")
+        +els.map(p=>{
+          const s=compOf(p[1],c.id),tr=traceDe(s);
+          return '<div class="pal-l" id="pall-'+esc(p[0])+'"><h3>'+esc(p[1].nom)+'</h3>'+(tr?'<p class="trace">'+tr+'</p>':"")+troisReponses(p[0],c.id,s,p[1].nom+", "+c.t,false)+'</div>';
+        }).join("")+'</div>';
+    }
+    h+='</li>';
+  });
+  return h+'</ol>'
+    +'<label class="lbl" for="pal-mot">Un mot pour la séance</label>'
+    +'<textarea class="mot-in court" id="pal-mot" maxlength="800" placeholder="Par exemple, vidage de masque et palmage.">'+esc(P.mot!=null?P.mot:motCommun())+'</textarea>'
+    +'<p class="hint">Facultatif. Il sera noté sur la fiche de chacun.</p>'
+    +'<button type="button" class="btn primary wide go" id="pal-termine" data-action="pal-termine">Terminé</button>'
+    +'<p class="hint center">Chaque appui sur une compétence est enregistré tout de suite.</p>';
+}
+
+/* Tableau du groupe : tous les élèves en lignes, les dix compétences en colonnes.
+   Dessous, compétence par compétence, qui doit encore la travailler : de quoi préparer la séance. */
+function viewTableau(){
+  const els=enFormation(),n=els.length;
+  let h='<h1>Tableau du groupe</h1>';
+  if(!n)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
+  const etat=(p,c)=>compOf(p[1],c.id).n;
+  h+='<p class="sub">'+plur(n,"élève","élèves")+' en formation, les dix compétences de la fiche.</p>'
+    +'<div class="tabwrap"><table class="tableau"><caption class="sr">Où en est chaque élève sur chaque compétence</caption>'
+    +'<thead><tr><th scope="col" class="coin">Élève</th>'+COMPS.map((c,i)=>'<th scope="col"><abbr title="'+esc(c.t)+'">'+(i+1)+'</abbr></th>').join("")+'</tr></thead><tbody>'
+    +els.map(p=>{
+      const g="e-"+esc(p[0]);
+      return '<tr id="tr-'+esc(p[0])+'"><th scope="row"><a href="#'+g+'" data-go="'+g+'">'+esc(p[1].nom)+'<small>'+stats(p[1]).acq+'/'+NC+'</small></a></th>'
+        +COMPS.map(c=>{const s=etat(p,c);return '<td class="s'+s+'"><i aria-hidden="true">'+(s===2?"✓":s===1?"•":"")+'</i><span class="sr">'+NIV[s]+'</span></td>';}).join("")+'</tr>';
+    }).join("")
+    +'</tbody><tfoot><tr><th scope="row">Acquises</th>'+COMPS.map(c=>'<td>'+els.filter(p=>etat(p,c)===2).length+'</td>').join("")+'</tr></tfoot></table></div>'
+    +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>À travailler</li><li class="s0"><i aria-hidden="true"></i>Pas vue</li></ul>'
+    +'<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
+  COMPS.forEach((c,i)=>{
+    const at=els.filter(p=>etat(p,c)===1),pv=els.filter(p=>etat(p,c)===0),reste=at.length+pv.length,ouvert=S.ui.prep===c.id;
+    h+='<li class="prep-c'+(reste?"":" fait")+(ouvert?" ouvert":"")+'" id="prep-'+c.id+'">'
+      +'<button type="button" class="pal-t" id="prept-'+c.id+'" data-action="prep-ouvrir" data-c="'+c.id+'" aria-expanded="'+ouvert+'"><span class="num">'+(i+1)+'</span><span class="tt">'+esc(c.t)+'</span>'
+      +'<span class="cpt">'+(reste?reste+" à faire":"Acquise par tous")+'</span></button>';
+    if(ouvert){
+      h+='<div class="pal-in">'
+        +(at.length?'<p class="grp">À travailler</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +(pv.length?'<p class="grp">Pas encore vue</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +'<p class="hint">'+(reste?(n-reste)+" sur "+n+" l'ont déjà acquise.":"Tous les élèves l'ont acquise.")+'</p>'
+        +(reste&&!readOnly()?'<p><button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
+        +'</div>';
+    }
+    h+='</li>';
+  });
+  return h+'</ol>';
 }
 
 /* Moniteurs */

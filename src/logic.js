@@ -21,6 +21,7 @@ const NIV=["Pas vue","À travailler","Acquise"];
 const ETATS={formation:"En formation",pret:"Tout est acquis"};
 const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
 const LS_KEY="suivi-n1-moniteur";
+const LS_PAL="suivi-n1-palanquee";
 const NC=COMPS.length;
 const compById=id=>COMPS.find(c=>c.id===id)||null;
 
@@ -121,7 +122,11 @@ const S={
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
-  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false}
+  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,
+    /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
+    pal:{cle:"",ids:[],choix:false,open:"",mot:null},
+    /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
+    prep:""}
 };
 let db=null,downloads=null;
 
@@ -167,6 +172,19 @@ function derniere(e){const xs=seances(e);return xs.length?jour(xs,xs[xs.length-1
 function precedente(e){const xs=seances(e).filter(x=>x.d<S.seance||(x.d===S.seance&&x.m!==S.actif));return xs.length?jour(xs,xs[xs.length-1].d):null;}
 function parJour(e){const xs=seances(e);return uniq(xs.map(x=>x.d)).sort().reverse().map(d=>jour(xs,d));}
 function myEntry(e,ref){return S.actif&&e.j?e.j[jkey(S.seance,ref,S.actif)]||null:null;}
+/* La palanquée est gardée sur l'appareil pour la séance en cours. Elle s'oublie d'elle-même dès que la séance ou le moniteur change. */
+const palCle=()=>S.seance+"|"+(S.actif||"");
+function palGarder(){try{localStorage.setItem(LS_PAL,JSON.stringify({d:S.seance,m:S.actif||"",ids:S.ui.pal.ids}));}catch(e){}}
+function palIds(){
+  const P=S.ui.pal;
+  if(P.cle!==palCle()){
+    let ids=[];
+    try{const o=JSON.parse(localStorage.getItem(LS_PAL)||"null");if(o&&o.d===S.seance&&o.m===(S.actif||"")&&Array.isArray(o.ids))ids=o.ids.filter(x=>typeof x==="string");}catch(e){}
+    P.cle=palCle();P.ids=ids;P.choix=false;P.open="";P.mot=null;
+  }
+  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive;}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+}
+const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom);
 /* ===== Écritures ===== */
 function toast(msg,kind){
   const box=$("#toast"),el=document.createElement("div");

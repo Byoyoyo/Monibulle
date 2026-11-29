@@ -93,10 +93,10 @@ small{font-size:.86rem}
 .banner.bad{background:var(--alerte-soft);color:var(--alerte);border-bottom-color:var(--alerte)}
 main.wrap{padding-top:20px;padding-bottom:120px}
 
-/* Barre du bas : les trois endroits de l'appli */
+/* Barre du bas : les quatre endroits de l'appli */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs[hidden]{display:none}
-.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px}
 .tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:64px;padding:7px 4px 8px;text-decoration:none;color:var(--muted);font-weight:680;font-size:.92rem;border-top:3px solid transparent;margin-top:-1px}
 .tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
@@ -208,6 +208,67 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 }
 @media (prefers-reduced-motion:reduce){.seg button:active{transform:none}}
 
+/* Ma palanquée : plusieurs élèves sur un seul écran */
+.card.pal-go{margin-top:14px;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:var(--accent-soft);border-color:var(--accent)}
+.card.pal-go .nm{color:var(--accent)}
+.card.pal-go .info{grid-column:1;color:var(--ink)}
+.card.pal-go::after{content:"";grid-column:2;grid-row:1/3;width:11px;height:11px;border-right:3px solid var(--accent);border-top:3px solid var(--accent);transform:rotate(45deg);margin-right:6px}
+.pal-date{margin-top:4px;align-items:center}
+.pal-date .lead{margin:0}
+.pal-choix{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pal-el{display:grid;gap:2px;align-content:center;width:100%;min-height:66px;padding:10px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);cursor:pointer;text-align:left}
+.pal-el .nm{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.14rem;overflow-wrap:anywhere}
+.pal-el small{color:var(--muted)}
+.pal-el[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.pal-el[aria-pressed="true"] .nm::before{content:"✓\00A0";color:var(--accent)}
+.pal-qui{margin-top:12px;display:grid;gap:2px;justify-items:start}
+.pal-comps,.prep{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.pal-c,.prep-c{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden}
+.pal-c.ouvert,.prep-c.ouvert{border-color:var(--accent)}
+.pal-t{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px 8px 10px;background:none;border:0;cursor:pointer;text-align:left}
+.pal-t .tt{font-family:var(--display);font-stretch:84%;font-weight:720;font-size:1.12rem;min-width:0;overflow-wrap:anywhere}
+.pal-t::after{content:"";width:9px;height:9px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(45deg);margin:0 4px 5px 2px}
+.pal-t[aria-expanded="true"]::after{transform:rotate(-135deg);margin-bottom:-5px;border-color:var(--accent)}
+.mini{display:flex;gap:3px}
+.mini i{width:11px;height:20px;border-radius:4px;background:var(--sunk);border:1px solid var(--line)}
+.mini i.s1{background:var(--encours-fill);border-color:var(--encours-fill)}
+.mini i.s2{background:var(--acquis-fill);border-color:var(--acquis-fill)}
+.pal-in{padding:10px 12px 14px;display:grid;gap:14px;border-top:1px solid var(--line)}
+.pal-in .desc{margin:0}
+.pal-tous{display:grid;gap:8px;padding:10px;border-radius:12px;background:var(--sunk)}
+.pal-tous span{font-weight:650;font-size:.95rem}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.duo button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:86%;font-weight:720;font-size:1.02rem;cursor:pointer;color:var(--ink);padding:6px 2px}
+.duo .g1{border-color:var(--encours-fill)}
+.duo .g2{border-color:var(--acquis-fill)}
+.duo button:active{transform:scale(.97)}
+.pal-l{display:grid;gap:6px}
+.pal-l h3{font-size:1.12rem}
+.pal-l .trace{margin:-2px 0 0}
+.mot-in.court{min-height:104px}
+
+/* Tableau du groupe */
+.tabwrap{margin-top:14px;overflow-x:auto}
+.tableau{border-collapse:separate;border-spacing:3px;width:100%;margin:0 -3px;font-variant-numeric:tabular-nums}
+.tableau th,.tableau td{padding:0;text-align:center}
+.tableau thead th,.tableau tfoot td{font-family:var(--display);font-stretch:74%;font-weight:800;font-size:1rem;color:var(--muted);height:28px}
+.tableau abbr{text-decoration:none}
+.tableau .coin,.tableau tfoot th{text-align:left;font-family:var(--body);font-stretch:100%;font-size:.86rem;font-weight:650;color:var(--muted)}
+.tableau tbody th{text-align:left;min-width:84px;max-width:150px}
+.tableau tbody th a{display:grid;align-content:center;min-height:44px;padding-right:4px;text-decoration:none;color:var(--ink);font-family:var(--display);font-stretch:80%;font-weight:720;font-size:1.02rem;line-height:1.1;overflow-wrap:anywhere}
+.tableau tbody th small{color:var(--muted);font-family:var(--body);font-stretch:100%;font-weight:600;font-size:.8rem}
+.tableau td i{display:grid;place-items:center;height:40px;min-width:21px;border-radius:7px;background:var(--sunk);border:1px solid var(--line);font-style:normal;font-weight:800;font-size:.95rem}
+.tableau td.s1 i{background:var(--encours-fill);border-color:var(--encours-fill);color:var(--on-encours)}
+.tableau td.s2 i{background:var(--acquis-fill);border-color:var(--acquis-fill);color:var(--on-acquis)}
+.legende{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:10px 0 0;padding:0;font-size:.92rem;color:var(--muted)}
+.legende li{display:flex;align-items:center;gap:7px}
+.legende i{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--sunk);border:1px solid var(--line);font-style:normal;font-weight:800;font-size:.8rem}
+.legende .s1 i{background:var(--encours-fill);border-color:var(--encours-fill);color:var(--on-encours)}
+.legende .s2 i{background:var(--acquis-fill);border-color:var(--acquis-fill);color:var(--on-acquis)}
+.cpt{font-size:.92rem;font-weight:680;color:var(--encours);white-space:nowrap}
+.prep-c.fait .cpt{color:var(--acquis)}
+.grp{font-weight:650;font-size:.95rem;margin-bottom:-8px}
+
 /* La fiche : la grille du club et les séances passées */
 .grille{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
 .grille li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -253,7 +314,8 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .toast.err{background:var(--alerte);color:#fff}
 :root[data-theme="dark"] .toast.err{color:#2A0B05}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.err{color:#2A0B05}}
-@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}}
+@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}.tab{font-size:.86rem}}
+@media (prefers-reduced-motion:reduce){.duo button:active{transform:none}}
 </style>
 </head>
 <body>
@@ -268,6 +330,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <nav class="tabs" id="tabs" aria-label="Menu" hidden>
   <div class="wrap">
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.2c2.7.4 4.6 2.8 4.6 5.8"/></svg>Élèves</a>
+    <a class="tab" id="tab-tableau" href="#tableau" data-go="tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.8h17"/><path d="M3.5 14.6h17"/><path d="M9.6 4.5v15"/><path d="M15 4.5v15"/></svg>Tableau</a>
     <a class="tab" id="tab-moniteurs" href="#moniteurs" data-go="moniteurs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="8" r="3.4"/><path d="M3.5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16.6 5.6l1.7 1.7 3.1-3.4"/></svg>Moniteurs</a>
     <a class="tab" id="tab-club" href="#club" data-go="club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h14v9.5H5"/><path d="M5 4.5l14 9.5"/></svg>Club</a>
   </div>

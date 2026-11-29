@@ -27,6 +27,34 @@ const A={
   },
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
+  /* Ma palanquée */
+  "pal-eleve"(b){
+    palIds();
+    const P=S.ui.pal,id=b.dataset.id,i=P.ids.indexOf(id);
+    if(i>=0)P.ids.splice(i,1);else P.ids.push(id);
+    P.ids=P.ids.filter(x=>{const e=S.eleves.get(x);return e&&!e.archive;});
+    palGarder();render();
+  },
+  "pal-continuer"(){if(!palIds().length)return;S.ui.pal.choix=false;render();try{window.scrollTo(0,0);}catch(e){}},
+  "pal-changer"(){S.ui.pal.choix=true;render();try{window.scrollTo(0,0);}catch(e){}},
+  "pal-ouvrir"(b){const c=b.dataset.c;S.ui.pal.open=S.ui.pal.open===c?"":c;render();},
+  "pal-tous"(b){niveauPourTous(b.dataset.c,Number(b.dataset.n));},
+  "pal-termine"(){
+    const ids=palIds();
+    saveMotPalanquee();
+    const n=ids.filter(id=>noteParMoi(S.eleves.get(id))).length;
+    go("eleves");
+    if(n)toast("Séance notée pour "+plur(n,"élève","élèves"));
+  },
+  /* Tableau du groupe */
+  "prep-ouvrir"(b){const c=b.dataset.c;S.ui.prep=S.ui.prep===c?"":c;render();},
+  "prep-palanquee"(b){
+    const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
+    if(!ids.length)return;
+    palIds();
+    const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
+    palGarder();go("palanquee");
+  },
   "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
   "voir-archives"(){S.ui.arch=!S.ui.arch;render();},
   "aller-archives"(){S.ui.arch=true;go("eleves");},
@@ -97,6 +125,7 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
 /*SITE*/
   if(t.id==="k-code"){S.login.code=t.value;return;}
   if(t.id==="k-mail"){S.login.mail=t.value;return;}
@@ -108,11 +137,22 @@ document.addEventListener("change",ev=>{
 /*SITE*/
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
 /*FIN-SITE*/
-  if(t.id==="seance-date"){S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;render();}
+  if(t.id==="seance-date"){
+    // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
+    const pal=S.route.name==="palanquee";
+    if(pal)palIds();
+    S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;
+    if(pal){S.ui.pal.cle=palCle();palGarder();}
+    render();
+  }
 });
 document.addEventListener("visibilitychange",()=>{
   // L'appli passe à l'arrière-plan : le mot en cours est mis à l'abri sans rien changer à l'écran.
-  if(document.hidden){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});return;}
+  if(document.hidden){
+    if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});
+    else if(S.route.name==="palanquee")saveMotPalanquee({keep:true});
+    return;
+  }
   if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});

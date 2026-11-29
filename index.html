@@ -91,10 +91,10 @@ small{font-size:.86rem}
 .banner.bad{background:var(--alerte-soft);color:var(--alerte);border-bottom-color:var(--alerte)}
 main.wrap{padding-top:20px;padding-bottom:120px}
 
-/* Barre du bas : les trois endroits de l'appli */
+/* Barre du bas : les quatre endroits de l'appli */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs[hidden]{display:none}
-.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px}
 .tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:64px;padding:7px 4px 8px;text-decoration:none;color:var(--muted);font-weight:680;font-size:.92rem;border-top:3px solid transparent;margin-top:-1px}
 .tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
@@ -206,6 +206,67 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 }
 @media (prefers-reduced-motion:reduce){.seg button:active{transform:none}}
 
+/* Ma palanquée : plusieurs élèves sur un seul écran */
+.card.pal-go{margin-top:14px;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:var(--accent-soft);border-color:var(--accent)}
+.card.pal-go .nm{color:var(--accent)}
+.card.pal-go .info{grid-column:1;color:var(--ink)}
+.card.pal-go::after{content:"";grid-column:2;grid-row:1/3;width:11px;height:11px;border-right:3px solid var(--accent);border-top:3px solid var(--accent);transform:rotate(45deg);margin-right:6px}
+.pal-date{margin-top:4px;align-items:center}
+.pal-date .lead{margin:0}
+.pal-choix{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pal-el{display:grid;gap:2px;align-content:center;width:100%;min-height:66px;padding:10px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);cursor:pointer;text-align:left}
+.pal-el .nm{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.14rem;overflow-wrap:anywhere}
+.pal-el small{color:var(--muted)}
+.pal-el[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.pal-el[aria-pressed="true"] .nm::before{content:"✓\00A0";color:var(--accent)}
+.pal-qui{margin-top:12px;display:grid;gap:2px;justify-items:start}
+.pal-comps,.prep{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.pal-c,.prep-c{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden}
+.pal-c.ouvert,.prep-c.ouvert{border-color:var(--accent)}
+.pal-t{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px 8px 10px;background:none;border:0;cursor:pointer;text-align:left}
+.pal-t .tt{font-family:var(--display);font-stretch:84%;font-weight:720;font-size:1.12rem;min-width:0;overflow-wrap:anywhere}
+.pal-t::after{content:"";width:9px;height:9px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(45deg);margin:0 4px 5px 2px}
+.pal-t[aria-expanded="true"]::after{transform:rotate(-135deg);margin-bottom:-5px;border-color:var(--accent)}
+.mini{display:flex;gap:3px}
+.mini i{width:11px;height:20px;border-radius:4px;background:var(--sunk);border:1px solid var(--line)}
+.mini i.s1{background:var(--encours-fill);border-color:var(--encours-fill)}
+.mini i.s2{background:var(--acquis-fill);border-color:var(--acquis-fill)}
+.pal-in{padding:10px 12px 14px;display:grid;gap:14px;border-top:1px solid var(--line)}
+.pal-in .desc{margin:0}
+.pal-tous{display:grid;gap:8px;padding:10px;border-radius:12px;background:var(--sunk)}
+.pal-tous span{font-weight:650;font-size:.95rem}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.duo button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:86%;font-weight:720;font-size:1.02rem;cursor:pointer;color:var(--ink);padding:6px 2px}
+.duo .g1{border-color:var(--encours-fill)}
+.duo .g2{border-color:var(--acquis-fill)}
+.duo button:active{transform:scale(.97)}
+.pal-l{display:grid;gap:6px}
+.pal-l h3{font-size:1.12rem}
+.pal-l .trace{margin:-2px 0 0}
+.mot-in.court{min-height:104px}
+
+/* Tableau du groupe */
+.tabwrap{margin-top:14px;overflow-x:auto}
+.tableau{border-collapse:separate;border-spacing:3px;width:100%;margin:0 -3px;font-variant-numeric:tabular-nums}
+.tableau th,.tableau td{padding:0;text-align:center}
+.tableau thead th,.tableau tfoot td{font-family:var(--display);font-stretch:74%;font-weight:800;font-size:1rem;color:var(--muted);height:28px}
+.tableau abbr{text-decoration:none}
+.tableau .coin,.tableau tfoot th{text-align:left;font-family:var(--body);font-stretch:100%;font-size:.86rem;font-weight:650;color:var(--muted)}
+.tableau tbody th{text-align:left;min-width:84px;max-width:150px}
+.tableau tbody th a{display:grid;align-content:center;min-height:44px;padding-right:4px;text-decoration:none;color:var(--ink);font-family:var(--display);font-stretch:80%;font-weight:720;font-size:1.02rem;line-height:1.1;overflow-wrap:anywhere}
+.tableau tbody th small{color:var(--muted);font-family:var(--body);font-stretch:100%;font-weight:600;font-size:.8rem}
+.tableau td i{display:grid;place-items:center;height:40px;min-width:21px;border-radius:7px;background:var(--sunk);border:1px solid var(--line);font-style:normal;font-weight:800;font-size:.95rem}
+.tableau td.s1 i{background:var(--encours-fill);border-color:var(--encours-fill);color:var(--on-encours)}
+.tableau td.s2 i{background:var(--acquis-fill);border-color:var(--acquis-fill);color:var(--on-acquis)}
+.legende{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:10px 0 0;padding:0;font-size:.92rem;color:var(--muted)}
+.legende li{display:flex;align-items:center;gap:7px}
+.legende i{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--sunk);border:1px solid var(--line);font-style:normal;font-weight:800;font-size:.8rem}
+.legende .s1 i{background:var(--encours-fill);border-color:var(--encours-fill);color:var(--on-encours)}
+.legende .s2 i{background:var(--acquis-fill);border-color:var(--acquis-fill);color:var(--on-acquis)}
+.cpt{font-size:.92rem;font-weight:680;color:var(--encours);white-space:nowrap}
+.prep-c.fait .cpt{color:var(--acquis)}
+.grp{font-weight:650;font-size:.95rem;margin-bottom:-8px}
+
 /* La fiche : la grille du club et les séances passées */
 .grille{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
 .grille li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -251,7 +312,8 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .toast.err{background:var(--alerte);color:#fff}
 :root[data-theme="dark"] .toast.err{color:#2A0B05}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.err{color:#2A0B05}}
-@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}}
+@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}.tab{font-size:.86rem}}
+@media (prefers-reduced-motion:reduce){.duo button:active{transform:none}}
 </style>
 </head>
 <body>
@@ -266,6 +328,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <nav class="tabs" id="tabs" aria-label="Menu" hidden>
   <div class="wrap">
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.2c2.7.4 4.6 2.8 4.6 5.8"/></svg>Élèves</a>
+    <a class="tab" id="tab-tableau" href="#tableau" data-go="tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.8h17"/><path d="M3.5 14.6h17"/><path d="M9.6 4.5v15"/><path d="M15 4.5v15"/></svg>Tableau</a>
     <a class="tab" id="tab-moniteurs" href="#moniteurs" data-go="moniteurs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="8" r="3.4"/><path d="M3.5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16.6 5.6l1.7 1.7 3.1-3.4"/></svg>Moniteurs</a>
     <a class="tab" id="tab-club" href="#club" data-go="club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h14v9.5H5"/><path d="M5 4.5l14 9.5"/></svg>Club</a>
   </div>
@@ -303,6 +366,7 @@ const NIV=["Pas vue","À travailler","Acquise"];
 const ETATS={formation:"En formation",pret:"Tout est acquis"};
 const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
 const LS_KEY="suivi-n1-moniteur";
+const LS_PAL="suivi-n1-palanquee";
 const NC=COMPS.length;
 const compById=id=>COMPS.find(c=>c.id===id)||null;
 
@@ -403,7 +467,11 @@ const S={
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
-  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false}
+  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,
+    /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
+    pal:{cle:"",ids:[],choix:false,open:"",mot:null},
+    /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
+    prep:""}
 };
 let db=null,downloads=null;
 
@@ -449,6 +517,19 @@ function derniere(e){const xs=seances(e);return xs.length?jour(xs,xs[xs.length-1
 function precedente(e){const xs=seances(e).filter(x=>x.d<S.seance||(x.d===S.seance&&x.m!==S.actif));return xs.length?jour(xs,xs[xs.length-1].d):null;}
 function parJour(e){const xs=seances(e);return uniq(xs.map(x=>x.d)).sort().reverse().map(d=>jour(xs,d));}
 function myEntry(e,ref){return S.actif&&e.j?e.j[jkey(S.seance,ref,S.actif)]||null:null;}
+/* La palanquée est gardée sur l'appareil pour la séance en cours. Elle s'oublie d'elle-même dès que la séance ou le moniteur change. */
+const palCle=()=>S.seance+"|"+(S.actif||"");
+function palGarder(){try{localStorage.setItem(LS_PAL,JSON.stringify({d:S.seance,m:S.actif||"",ids:S.ui.pal.ids}));}catch(e){}}
+function palIds(){
+  const P=S.ui.pal;
+  if(P.cle!==palCle()){
+    let ids=[];
+    try{const o=JSON.parse(localStorage.getItem(LS_PAL)||"null");if(o&&o.d===S.seance&&o.m===(S.actif||"")&&Array.isArray(o.ids))ids=o.ids.filter(x=>typeof x==="string");}catch(e){}
+    P.cle=palCle();P.ids=ids;P.choix=false;P.open="";P.mot=null;
+  }
+  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive;}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+}
+const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom);
 /* ===== Écritures ===== */
 function toast(msg,kind){
   const box=$("#toast"),el=document.createElement("div");
@@ -509,28 +590,75 @@ function withActor(fn,opts){
   fn(m);
 }
 /* Un appui sur une des trois réponses d'une compétence. Tout part tout de suite, il n'y a rien à valider ensuite. */
+function poserNiveau(eid,cid,n){
+  const e=S.eleves.get(eid);if(!e)return {r:"rien"};
+  const cur=compOf(e,cid);
+  if(cur.n===n){
+    if(n===0)return {r:"rien"};
+    // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
+    if(n===2)return {r:"deja",d:cur.d};
+    if(cur.d===S.seance&&cur.m===S.actif)return {r:"rien"};
+  }
+  const key=jkey(S.seance,cid,S.actif),prev=e.j&&e.j[key];
+  const patch={j:{},maj:now()};
+  patch.j[key]={k:"comp",ref:cid,n:n,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||""};
+  // Séance antidatée : l'historique se complète, l'état actuel ne recule pas.
+  if(cur.n>0&&cur.d&&S.seance<cur.d)return {r:"ancien",d:cur.d,p:patchDoc("eleves",eid,patch)};
+  patch.comp={};
+  patch.comp[cid]={n:n,d:n===0?"":S.seance,m:n===0?"":S.actif};
+  return {r:"ok",p:patchDoc("eleves",eid,patch)};
+}
 function setNiveau(eid,cid,n){
   withActor(()=>{
-    const e=S.eleves.get(eid);if(!e)return;
-    const cur=compOf(e,cid);
-    if(cur.n===n){
-      if(n===0)return;
-      // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
-      if(n===2){toast(cur.d?"Déjà acquise depuis le "+fmtC(cur.d)+".":"Déjà acquise.");return;}
-      if(cur.d===S.seance&&cur.m===S.actif)return;
-    }
-    const key=jkey(S.seance,cid,S.actif),prev=e.j&&e.j[key];
-    const patch={j:{},maj:now()};
-    patch.j[key]={k:"comp",ref:cid,n:n,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||""};
-    if(cur.n>0&&cur.d&&S.seance<cur.d){
-      patchDoc("eleves",eid,patch);
-      toast("Une note plus récente existe, du "+fmtC(cur.d)+". L'historique est complété, l'état actuel ne change pas.");
-      return;
-    }
-    patch.comp={};
-    patch.comp[cid]={n:n,d:n===0?"":S.seance,m:n===0?"":S.actif};
-    saved(patchDoc("eleves",eid,patch));
+    const x=poserNiveau(eid,cid,n);
+    if(x.r==="deja")toast(x.d?"Déjà acquise depuis le "+fmtC(x.d)+".":"Déjà acquise.");
+    else if(x.r==="ancien")toast("Une note plus récente existe, du "+fmtC(x.d)+". L'historique est complété, l'état actuel ne change pas.");
+    else if(x.r==="ok")saved(x.p);
   },{encadrant:true});
+}
+/* La même réponse pour toute la palanquée, en un appui. Une compétence déjà acquise n'est jamais touchée :
+   ni validée une seconde fois, ni rétrogradée. */
+function niveauPourTous(cid,n){
+  withActor(()=>{
+    let fait=0,deja=0;const ps=[];
+    palIds().forEach(id=>{
+      if(compOf(S.eleves.get(id),cid).n===2){deja++;return;}
+      const x=poserNiveau(id,cid,n);
+      if(x.p){fait++;ps.push(x.p);}
+    });
+    if(!fait){toast(deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.");return;}
+    const quoi=nomCourt(cid)+(n===2?", acquise pour ":", à travailler pour ")+plur(fait,"élève","élèves")+"."
+      +(deja?" "+(deja>1?deja+" élèves l'avaient":"Un élève l'avait")+" déjà acquise.":"");
+    Promise.all(ps).then(rs=>{
+      if(!rs.every(Boolean))return;
+      toast(S.mode==="live"&&rs.indexOf("tard")>=0?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":quoi);
+    });
+  },{encadrant:true});
+}
+/* Le mot commun de la palanquée : celui que tous ses élèves partagent déjà ce soir, sinon rien. */
+function motCommun(){
+  const ts=palIds().map(id=>{const x=myEntry(S.eleves.get(id),"note");return (x&&x.txt)||"";});
+  return ts.length&&ts.every(t=>t===ts[0])?ts[0]:"";
+}
+/* Le mot commun va sur la fiche de chacun. Un mot déjà écrit pour un élève en particulier n'est pas écrasé : le mot commun s'ajoute dessous. */
+function saveMotPalanquee(o){
+  const P=S.ui.pal,raw=P.mot;
+  if(raw==null||readOnly()||!actifM())return 0;
+  const txt=String(raw).trim().slice(0,800),base=motCommun(),key=jkey(S.seance,"note",S.actif);
+  let n=0;
+  palIds().forEach(id=>{
+    const e=S.eleves.get(id),prev=e.j&&e.j[key],avant=(prev&&prev.txt)||"";
+    let apres;
+    if(avant===""||avant===base)apres=txt;
+    else if(!txt||avant.indexOf(txt)>=0)return;
+    else apres=(avant+"\n"+txt).slice(0,800);
+    if(apres===avant)return;
+    const patch={j:{},maj:now()};
+    patch.j[key]=prev?{txt:apres,ts:now()}:{k:"note",ref:"",n:0,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:apres};
+    patchDoc("eleves",id,patch);n++;
+  });
+  if(!(o&&o.keep))P.mot=null;
+  return n;
 }
 /* Le mot de la séance. Le brouillon reste en mémoire tant qu'il n'est pas enregistré, même si on change d'écran. */
 const draftKey=id=>id+"|note";
@@ -576,14 +704,14 @@ function parse(h){
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
-  if(h==="moniteurs"||h==="club"||h==="referentiel")return {name:h};
+  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau")return {name:h};
   if(h==="reglages")return {name:"club"};
   return {name:"eleves"};
 }
 const same=(a,b)=>a.name===b.name&&(a.id||"")===(b.id||"");
 function resetView(){S.ui.dateOpen=false;}
 /* En quittant l'écran de la séance, par n'importe quel chemin, le mot en cours part avec. */
-function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});}
+function quitter(){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true});else if(S.route.name==="palanquee")saveMotPalanquee();}
 function go(h){
   const r=parse(h),ch=!same(r,S.route);
   if(ch)quitter();
@@ -603,10 +731,10 @@ function chrome(){
   $("#who-av").textContent=m?initiales(m.nom):"?";
   $("#who-label").textContent=m?m.nom:"Qui êtes-vous ?";
   $("#who-sub").textContent=m?"Changer":"Choisir";
-  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"
+  $("#tabs").hidden=S.mode==="loading"||porte()||n==="eleve"||n==="comps"||n==="fiche"||n==="palanquee"
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
     ;
-  [["tab-eleves",n==="eleves"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"],["tab-tableau",n==="tableau"],["tab-moniteurs",n==="moniteurs"],["tab-club",n==="club"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   let b="";
@@ -647,6 +775,8 @@ function view(){
   if(r.name==="moniteurs")return viewMoniteurs();
   if(r.name==="club")return viewClub();
   if(r.name==="referentiel")return viewReferentiel();
+  if(r.name==="palanquee")return viewPalanquee();
+  if(r.name==="tableau")return viewTableau();
   return viewEleves();
 }
 const bar10=e=>'<span class="bar10" aria-hidden="true">'+COMPS.map(c=>'<i class="s'+compOf(e,c.id).n+'"></i>').join("")+'</span>';
@@ -675,8 +805,10 @@ function viewEleves(){
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
+  const pal=!ro&&!S.ui.arch&&actifs.length>1;
+  if(pal)h+='<a class="card pal-go" id="go-pal" href="#palanquee" data-go="palanquee"><span class="nm">Noter ma palanquée</span><span class="info">Plusieurs élèves d\'un coup, sur un seul écran.</span></a>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
-  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
+  else if(base.length)h+='<p class="sub">'+(ro?"Touchez un élève pour voir où il en est.":pal?"Ou touchez un élève pour noter sa séance à lui.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
   else h+='<ul class="big">'+list.map(x=>{
@@ -728,6 +860,19 @@ function viewEleve(id){
   return h+piedEleve(id);
 }
 
+/* Les trois réponses d'une compétence pour un élève, et la trace de ce qui est déjà noté. */
+function traceDe(s){
+  const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/,"\u00A0$1"));
+  return s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
+}
+function troisReponses(id,cid,s,label,ro){
+  const bid="lv-"+esc(id)+"-"+cid+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+cid+'"'+(ro?" disabled":"");
+  return '<div class="seg" role="group" aria-label="'+esc(label)+'">'
+    +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
+    +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
+    +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div>';
+}
+
 /* Étape 2 : où en est l'élève, compétence par compétence */
 function viewComps(id){
   const e=S.eleves.get(id);
@@ -740,15 +885,10 @@ function viewComps(id){
     +(S.ui.aide?'<p class="aide"><a class="link" id="aide-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Voir le détail dans le MFT Niveau 1 de la FFESSM</a></p>':"")
     +'<ol class="comps">';
   COMPS.forEach((c,i)=>{
-    const s=compOf(e,c.id),bid="lv-"+esc(id)+"-"+c.id+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+c.id+'"'+(ro?" disabled":"");
-    const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/," $1"));
-    const tr=s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
+    const s=compOf(e,c.id),tr=traceDe(s);
     h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
       +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
-      +'<div class="seg" role="group" aria-label="'+esc(c.t)+'">'
-      +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
-      +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
-      +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div></li>';
+      +troisReponses(id,c.id,s,c.t,ro)+'</li>';
   });
   h+='</ol>';
   if(!ro)h+='<p class="hint center mt16">Chaque appui est enregistré tout de suite.</p><button type="button" class="btn primary wide go" id="termine" data-action="termine">Terminé</button>';
@@ -776,6 +916,91 @@ function viewFiche(id){
   h+='<div class="actions">'+(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")
     +(readOnly()?"":'<button type="button" class="btn" id="edit-eleve" data-action="modifier-eleve">Modifier cet élève</button>')+'</div>';
   return h;
+}
+
+/* Ma palanquée : plusieurs élèves notés sur un seul écran.
+   D'abord qui est là, puis, compétence par compétence, où en est chacun. */
+function viewPalanquee(){
+  const retour='<a class="back" href="#eleves" data-go="eleves">Élèves</a>';
+  if(readOnly())return retour+'<p class="empty">En lecture seule, on ne note pas de séance.</p>';
+  const ids=palIds(),P=S.ui.pal,tous=enFormation();
+  let h=retour+'<h1>Ma palanquée</h1>'
+    +'<div class="seance pal-date"><p class="lead">Séance du '+longDate(S.seance)+'</p><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
+  if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
+  // Tant que personne n'est choisi, on reste sur le choix : il ne se referme qu'avec « Continuer ».
+  if(!ids.length)P.choix=true;
+  if(P.choix){
+    h+='<h2>Qui est avec vous ?</h2>';
+    if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
+    return h+'<p class="sub">Touchez les élèves de votre palanquée.</p><ul class="pal-choix">'+tous.map(p=>{
+        const on=ids.indexOf(p[0])>=0;
+        return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
+      }).join("")+'</ul>'
+      +'<button type="button" class="btn primary wide go" id="pal-continuer" data-action="pal-continuer"'+(ids.length?"":" disabled")+'>'+(ids.length?"Continuer avec "+plur(ids.length,"élève","élèves"):"Continuer")+'</button>';
+  }
+  const els=ids.map(id=>[id,S.eleves.get(id)]);
+  h+='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>'
+    +'<button type="button" class="link" id="pal-changer" data-action="pal-changer">Changer les élèves</button></div>'
+    +'<h2>Qu\'avez-vous travaillé ?</h2><p class="sub">Ouvrez une compétence, puis dites où en est chacun.</p><ol class="pal-comps">';
+  COMPS.forEach((c,i)=>{
+    const ouvert=P.open===c.id,ns=els.map(p=>compOf(p[1],c.id).n),acq=ns.filter(n=>n===2).length;
+    h+='<li class="pal-c'+(ouvert?" ouvert":"")+'" id="palc-'+c.id+'">'
+      +'<button type="button" class="pal-t" id="palt-'+c.id+'" data-action="pal-ouvrir" data-c="'+c.id+'" aria-expanded="'+ouvert+'"><span class="num">'+(i+1)+'</span><span class="tt">'+esc(c.t)+'</span>'
+      +'<span class="mini" aria-hidden="true">'+ns.map(n=>'<i class="s'+n+'"></i>').join("")+'</span><span class="sr">, '+acq+' sur '+els.length+' l\'ont acquise</span></button>';
+    if(ouvert){
+      h+='<div class="pal-in"><p class="desc">'+esc(c.d)+'</p>'
+        +(els.length>1?'<div class="pal-tous"><span>Pour toute la palanquée</span><div class="duo">'
+          +'<button type="button" class="g1" id="tous-'+c.id+'-1" data-action="pal-tous" data-c="'+c.id+'" data-n="1">À travailler</button>'
+          +'<button type="button" class="g2" id="tous-'+c.id+'-2" data-action="pal-tous" data-c="'+c.id+'" data-n="2">Acquise</button></div></div>':"")
+        +els.map(p=>{
+          const s=compOf(p[1],c.id),tr=traceDe(s);
+          return '<div class="pal-l" id="pall-'+esc(p[0])+'"><h3>'+esc(p[1].nom)+'</h3>'+(tr?'<p class="trace">'+tr+'</p>':"")+troisReponses(p[0],c.id,s,p[1].nom+", "+c.t,false)+'</div>';
+        }).join("")+'</div>';
+    }
+    h+='</li>';
+  });
+  return h+'</ol>'
+    +'<label class="lbl" for="pal-mot">Un mot pour la séance</label>'
+    +'<textarea class="mot-in court" id="pal-mot" maxlength="800" placeholder="Par exemple, vidage de masque et palmage.">'+esc(P.mot!=null?P.mot:motCommun())+'</textarea>'
+    +'<p class="hint">Facultatif. Il sera noté sur la fiche de chacun.</p>'
+    +'<button type="button" class="btn primary wide go" id="pal-termine" data-action="pal-termine">Terminé</button>'
+    +'<p class="hint center">Chaque appui sur une compétence est enregistré tout de suite.</p>';
+}
+
+/* Tableau du groupe : tous les élèves en lignes, les dix compétences en colonnes.
+   Dessous, compétence par compétence, qui doit encore la travailler : de quoi préparer la séance. */
+function viewTableau(){
+  const els=enFormation(),n=els.length;
+  let h='<h1>Tableau du groupe</h1>';
+  if(!n)return h+'<p class="empty">Aucun élève en formation pour l\'instant.</p>';
+  const etat=(p,c)=>compOf(p[1],c.id).n;
+  h+='<p class="sub">'+plur(n,"élève","élèves")+' en formation, les dix compétences de la fiche.</p>'
+    +'<div class="tabwrap"><table class="tableau"><caption class="sr">Où en est chaque élève sur chaque compétence</caption>'
+    +'<thead><tr><th scope="col" class="coin">Élève</th>'+COMPS.map((c,i)=>'<th scope="col"><abbr title="'+esc(c.t)+'">'+(i+1)+'</abbr></th>').join("")+'</tr></thead><tbody>'
+    +els.map(p=>{
+      const g="e-"+esc(p[0]);
+      return '<tr id="tr-'+esc(p[0])+'"><th scope="row"><a href="#'+g+'" data-go="'+g+'">'+esc(p[1].nom)+'<small>'+stats(p[1]).acq+'/'+NC+'</small></a></th>'
+        +COMPS.map(c=>{const s=etat(p,c);return '<td class="s'+s+'"><i aria-hidden="true">'+(s===2?"✓":s===1?"•":"")+'</i><span class="sr">'+NIV[s]+'</span></td>';}).join("")+'</tr>';
+    }).join("")
+    +'</tbody><tfoot><tr><th scope="row">Acquises</th>'+COMPS.map(c=>'<td>'+els.filter(p=>etat(p,c)===2).length+'</td>').join("")+'</tr></tfoot></table></div>'
+    +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>À travailler</li><li class="s0"><i aria-hidden="true"></i>Pas vue</li></ul>'
+    +'<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
+  COMPS.forEach((c,i)=>{
+    const at=els.filter(p=>etat(p,c)===1),pv=els.filter(p=>etat(p,c)===0),reste=at.length+pv.length,ouvert=S.ui.prep===c.id;
+    h+='<li class="prep-c'+(reste?"":" fait")+(ouvert?" ouvert":"")+'" id="prep-'+c.id+'">'
+      +'<button type="button" class="pal-t" id="prept-'+c.id+'" data-action="prep-ouvrir" data-c="'+c.id+'" aria-expanded="'+ouvert+'"><span class="num">'+(i+1)+'</span><span class="tt">'+esc(c.t)+'</span>'
+      +'<span class="cpt">'+(reste?reste+" à faire":"Acquise par tous")+'</span></button>';
+    if(ouvert){
+      h+='<div class="pal-in">'
+        +(at.length?'<p class="grp">À travailler</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +(pv.length?'<p class="grp">Pas encore vue</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +'<p class="hint">'+(reste?(n-reste)+" sur "+n+" l'ont déjà acquise.":"Tous les élèves l'ont acquise.")+'</p>'
+        +(reste&&!readOnly()?'<p><button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
+        +'</div>';
+    }
+    h+='</li>';
+  });
+  return h+'</ol>';
 }
 
 /* Moniteurs */
@@ -1127,6 +1352,34 @@ const A={
   },
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
+  /* Ma palanquée */
+  "pal-eleve"(b){
+    palIds();
+    const P=S.ui.pal,id=b.dataset.id,i=P.ids.indexOf(id);
+    if(i>=0)P.ids.splice(i,1);else P.ids.push(id);
+    P.ids=P.ids.filter(x=>{const e=S.eleves.get(x);return e&&!e.archive;});
+    palGarder();render();
+  },
+  "pal-continuer"(){if(!palIds().length)return;S.ui.pal.choix=false;render();try{window.scrollTo(0,0);}catch(e){}},
+  "pal-changer"(){S.ui.pal.choix=true;render();try{window.scrollTo(0,0);}catch(e){}},
+  "pal-ouvrir"(b){const c=b.dataset.c;S.ui.pal.open=S.ui.pal.open===c?"":c;render();},
+  "pal-tous"(b){niveauPourTous(b.dataset.c,Number(b.dataset.n));},
+  "pal-termine"(){
+    const ids=palIds();
+    saveMotPalanquee();
+    const n=ids.filter(id=>noteParMoi(S.eleves.get(id))).length;
+    go("eleves");
+    if(n)toast("Séance notée pour "+plur(n,"élève","élèves"));
+  },
+  /* Tableau du groupe */
+  "prep-ouvrir"(b){const c=b.dataset.c;S.ui.prep=S.ui.prep===c?"":c;render();},
+  "prep-palanquee"(b){
+    const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
+    if(!ids.length)return;
+    palIds();
+    const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
+    palGarder();go("palanquee");
+  },
   "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
   "voir-archives"(){S.ui.arch=!S.ui.arch;render();},
   "aller-archives"(){S.ui.arch=true;go("eleves");},
@@ -1193,6 +1446,7 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
   if(t.id==="k-code"){S.login.code=t.value;return;}
   if(t.id==="k-mail"){S.login.mail=t.value;return;}
   if(t.dataset&&t.dataset.draft&&S.route.name==="eleve")S.ui.drafts[S.route.id+"|"+t.dataset.draft]=t.value;
@@ -1200,11 +1454,22 @@ document.addEventListener("input",ev=>{
 document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
-  if(t.id==="seance-date"){S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;render();}
+  if(t.id==="seance-date"){
+    // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
+    const pal=S.route.name==="palanquee";
+    if(pal)palIds();
+    S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;
+    if(pal){S.ui.pal.cle=palCle();palGarder();}
+    render();
+  }
 });
 document.addEventListener("visibilitychange",()=>{
   // L'appli passe à l'arrière-plan : le mot en cours est mis à l'abri sans rien changer à l'écran.
-  if(document.hidden){if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});return;}
+  if(document.hidden){
+    if(S.route.name==="eleve")saveNote(S.route.id,{quiet:true,keep:true});
+    else if(S.route.name==="palanquee")saveMotPalanquee({keep:true});
+    return;
+  }
   if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});
