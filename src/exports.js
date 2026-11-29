@@ -27,7 +27,8 @@ function csvGroupe(){
   return String.fromCharCode(0xFEFF)+rows.map(r=>r.map(csvCell).join(";")).join("\r\n");
 }
 function slug(s){return String(s||"eleve").normalize("NFD").replace(/[^\x00-\x7F]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"eleve";}
-/* La fiche téléchargée reprend la présentation de la fiche du club : en-tête, puis la grille Acquise / À travailler.
+/* La fiche téléchargée reprend la présentation de la fiche du club, avec ses mots à elle : en-tête, puis la grille Acquise / À travailler
+   (dans l'appli, « En cours »).
    Le suivi séance par séance et les mots des moniteurs viennent en plus, sans rien demander à personne. */
 function ficheHTML(e){
   const st=stats(e),all=seances(e);

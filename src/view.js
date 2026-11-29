@@ -45,7 +45,7 @@ function niveauPourTous(cid,n){
       if(x.p){fait++;ps.push(x.p);}
     });
     if(!fait){toast(deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.");return;}
-    const quoi=nomCourt(cid)+(n===2?", acquise pour ":", à travailler pour ")+plur(fait,"élève","élèves")+"."
+    const quoi=nomCourt(cid)+(n===2?", acquise pour ":", en cours pour ")+plur(fait,"élève","élèves")+"."
       +(deja?" "+(deja>1?deja+" élèves l'avaient":"Un élève l'avait")+" déjà acquise.":"");
     Promise.all(ps).then(rs=>{
       if(!rs.every(Boolean))return;
@@ -211,7 +211,7 @@ const moniteursActifs=()=>Array.from(S.moniteurs).filter(p=>p[1].actif!==false).
 const introuvable=()=>'<a class="back" href="#eleves" data-go="eleves">Élèves</a><p class="empty">Cet élève n\'existe pas ou a été supprimé.</p>';
 /* Les mots laissés un jour donné. S'ils étaient plusieurs moniteurs, chacun signe le sien. */
 const mots=j=>j.xs.filter(x=>x.txt).map(x=>'<p class="quote">'+esc(x.txt)+(j.who.length>1?' <small>'+esc(monNom(x.m))+'</small>':"")+'</p>').join("");
-const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"à travailler")).join(", "))+'.</p>':"";};
+const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"en cours")).join(", "))+'.</p>':"";};
 
 /* Connexion : qui tient l'appareil */
 function quiEtesVous(){
@@ -271,7 +271,7 @@ function viewEleve(id){
     +mots(prec)+ceJour(prec.xs)+'</section>';
   else h+='<p class="last">Aucune séance notée avant celle-ci.</p>';
   const reste=COMPS.filter(c=>compOf(e,c.id).n<2);
-  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, à travailler</span>':"")+'</li>';}).join("")+'</ul></section>';
+  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, en cours</span>':"")+'</li>';}).join("")+'</ul></section>';
   if(!ro){
     const val=noteValue(id,e),rep=val?null:motDeCeSoir(id);
     h+='<div class="seance"><h2>Séance du '+longDate(S.seance)+'</h2><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
@@ -294,8 +294,8 @@ function traceDe(s){
 function troisReponses(id,cid,s,label,ro){
   const bid="lv-"+esc(id)+"-"+cid+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+cid+'"'+(ro?" disabled":"");
   return '<div class="seg" role="group" aria-label="'+esc(label)+'">'
-    +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
-    +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
+    +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Non acquise</button>'
+    +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">En cours</button>'
     +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div>';
 }
 
@@ -332,7 +332,7 @@ function viewFiche(id){
     +(st.limite&&!st.complet?" Tout doit être acquis avant le "+fmt(st.limite)+", c'est la règle fédérale des 15 mois.":"")+'</p><ol class="grille">';
   COMPS.forEach((c,i)=>{
     const s=compOf(e,c.id);
-    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"À travailler, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Pas encore vue";
+    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"En cours, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Non acquise";
     h+='<li class="s'+s.n+'"><span class="num">'+(i+1)+'</span><div><b>'+esc(c.g||c.t)+'</b><span class="et">'+et+'</span></div></li>';
   });
   h+='</ol><h2>Séances passées</h2>';
@@ -376,7 +376,7 @@ function viewPalanquee(){
     if(ouvert){
       h+='<div class="pal-in"><p class="desc">'+esc(c.d)+'</p>'
         +(els.length>1?'<div class="pal-tous"><span>Pour toute la palanquée</span><div class="duo">'
-          +'<button type="button" class="g1" id="tous-'+c.id+'-1" data-action="pal-tous" data-c="'+c.id+'" data-n="1">À travailler</button>'
+          +'<button type="button" class="g1" id="tous-'+c.id+'-1" data-action="pal-tous" data-c="'+c.id+'" data-n="1">En cours</button>'
           +'<button type="button" class="g2" id="tous-'+c.id+'-2" data-action="pal-tous" data-c="'+c.id+'" data-n="2">Acquise</button></div></div>':"")
         +els.map(p=>{
           const s=compOf(p[1],c.id),tr=traceDe(s);
@@ -409,7 +409,7 @@ function viewTableau(){
         +COMPS.map(c=>{const s=etat(p,c);return '<td class="s'+s+'"><i aria-hidden="true">'+(s===2?"✓":s===1?"•":"")+'</i><span class="sr">'+NIV[s]+'</span></td>';}).join("")+'</tr>';
     }).join("")
     +'</tbody><tfoot><tr><th scope="row">Acquises</th>'+COMPS.map(c=>'<td>'+els.filter(p=>etat(p,c)===2).length+'</td>').join("")+'</tr></tfoot></table></div>'
-    +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>À travailler</li><li class="s0"><i aria-hidden="true"></i>Pas vue</li></ul>'
+    +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>En cours</li><li class="s0"><i aria-hidden="true"></i>Non acquise</li></ul>'
     +'<h2>Préparer la séance</h2><p class="sub">Touchez une compétence pour voir qui doit encore la travailler.</p><ol class="prep">';
   COMPS.forEach((c,i)=>{
     const at=els.filter(p=>etat(p,c)===1),pv=els.filter(p=>etat(p,c)===0),reste=at.length+pv.length,ouvert=S.ui.prep===c.id;
@@ -418,8 +418,8 @@ function viewTableau(){
       +'<span class="cpt">'+(reste?reste+" à faire":"Acquise par tous")+'</span></button>';
     if(ouvert){
       h+='<div class="pal-in">'
-        +(at.length?'<p class="grp">À travailler</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
-        +(pv.length?'<p class="grp">Pas encore vue</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +(at.length?'<p class="grp">En cours</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +(pv.length?'<p class="grp">Non acquise</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +'<p class="hint">'+(reste?(n-reste)+" sur "+n+" l'ont déjà acquise.":"Tous les élèves l'ont acquise.")+'</p>'
         +(reste&&!readOnly()?'<p><button type="button" class="btn small" id="prep-pal-'+c.id+'" data-action="prep-palanquee" data-c="'+c.id+'">Noter '+(reste>1?"ces "+reste+" élèves ensemble":"cet élève")+'</button></p>':"")
         +'</div>';
