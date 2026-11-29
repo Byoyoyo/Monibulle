@@ -196,9 +196,7 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .ia-choix{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .ia-choix .btn{min-height:48px}
 /* L'assistant de séance : le choix du thème, la fiche du club, la séance proposée. */
-.themes{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.theme{width:100%;height:100%;min-height:60px;padding:8px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:85%;font-weight:720;font-size:1.08rem;text-align:left;cursor:pointer}
-.theme[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#sea-theme{font-weight:700;font-size:1.08rem}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .fiche-club{margin-top:10px;padding:2px 16px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
 .fiche-club h3,.plan h3{font-size:1.14rem;font-weight:740;margin-top:18px}
@@ -879,7 +877,53 @@ const FICHES=[
     aRevoir:true}
 ];
 const ficheDe=id=>FICHES.find(f=>f.id===id)||null;
-const ficheDeComp=cid=>FICHES.find(f=>f.comp===cid)||null;
+
+/* ===== Tous les thèmes de séance du Niveau 1 =====
+   Rangés par compétence de la fiche de suivi : [compétence, identifiant, titre, but de la séance en une phrase].
+   Un thème qui porte l'identifiant d'une fiche ci-dessus s'appuie sur elle. Les autres suivent la méthode générale,
+   en attendant leur fiche. Les trois derniers sont des séances entières, sans compétence attitrée. */
+const THEMES=[
+  ["c1","greer","Gréer et dégréer son scaphandre","Monter son bloc, son gilet et son détendeur, vérifier que tout fonctionne, puis tout démonter et ranger."],
+  ["c1","pmt","Palmes, masque et tuba","Choisir, régler et utiliser son petit matériel."],
+  ["c1","lestage","Combinaison et lestage","S'équiper d'une combinaison et régler son lestage pour ne pas être trop lourd."],
+  ["c1","capelage","Capelage et décapelage en surface","Enlever puis remettre son scaphandre en surface, gilet gonflé."],
+  ["c1","entretien","Rinçage et entretien du matériel","Rincer, désinfecter et ranger son matériel après la séance."],
+  ["c2","mise-eau","Mises à l'eau","Entrer dans l'eau en sécurité avec la technique adaptée au bord, puis faire le signe OK."],
+  ["c2","sortie","Sortie de l'eau","Sortir de l'eau en sécurité, à l'échelle ou au bord, sans gêner les autres."],
+  ["c3","immersion","Immersions, canard et phoque","S'immerger depuis la surface sans effort, en canard ou en phoque."],
+  ["c3","oreilles","Descente et équilibrage des oreilles","Descendre sans précipitation en équilibrant ses oreilles et son masque."],
+  ["c4","sustentation","Palmage de sustentation","Se maintenir en surface, la tête hors de l'eau, par le seul palmage."],
+  ["c4","ventral","Palmage ventral","Se déplacer sur le ventre avec un palmage ample et souple, sans s'essouffler."],
+  ["c4","dorsal","Palmage dorsal","Se déplacer sur le dos en surface, pour se reposer ou revenir au bord."],
+  ["c5","dbn","Dissociation bucco-nasale","Respirer par la bouche sans masque, le nez dans l'eau."],
+  ["c5","vdm","Vidage de masque",""],
+  ["c5","eau-masque","Respirer avec de l'eau dans le masque","Continuer à respirer calmement avec un masque en partie rempli."],
+  ["c5","lre","Lâcher et reprise d'embout","Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration."],
+  ["c5","embout-tuba","Passage embout et tuba","Passer du détendeur au tuba, puis du tuba au détendeur, en surface."],
+  ["c5","tuba","Respirer au tuba","Respirer au tuba en surface et le vider après une immersion."],
+  ["c5","apnee","Initiation à l'apnée","Réaliser une courte apnée, calmement, sous la surveillance directe du moniteur."],
+  ["c5","apnee2","Perfectionnement à l'apnée","Allonger un peu son apnée et son déplacement, toujours sous la surveillance directe du moniteur."],
+  ["c6","ballast","Poumon-ballast","Monter et descendre de quelques dizaines de centimètres avec sa seule respiration."],
+  ["c6","gilet","Découverte du gilet",""],
+  ["c6","gilet-surface","Le gilet, bouée en surface","Gonfler son gilet pour se reposer en surface sans palmer."],
+  ["c6","stab","Stabilisation au gilet","Rester stable en pleine eau en combinant le gilet et le poumon-ballast."],
+  ["c8","signes","Signes de plongée","Connaître les signes, y répondre et les utiliser à bon escient."],
+  ["c10","air","Surveiller son air","Lire son manomètre et prévenir son moniteur à la mi-pression, puis à la réserve."],
+  ["c10","panne","Réagir à une panne d'air",""],
+  ["c10","palanquee","Évoluer en palanquée","Rester groupé, à portée de vue et à la profondeur de son moniteur."],
+  ["c10","essoufflement","Réagir à un essoufflement","Reconnaître un essoufflement, arrêter tout effort et prévenir son moniteur."],
+  ["c7","respect","Palmage respectueux du milieu","Palmer sans toucher le fond ni soulever de sédiment."],
+  ["c7","especes","Approche des espèces","Observer la faune et la flore sans toucher ni déranger."],
+  ["c9","rec","Remontée en expirant","Remonter en soufflant en continu, pour ne jamais bloquer sa respiration."],
+  ["c9","remontee","Remontée contrôlée et tour d'horizon","Remonter à la vitesse de son moniteur, faire un tour d'horizon, puis le signe OK en surface."],
+  ["c9","perte","Perte de palanquée","Connaître la conduite à tenir quand on a perdu sa palanquée."],
+  ["","apres-bapteme","Première séance après un baptême","Faire découvrir le matériel et les premières sensations, sans précipiter les exercices."],
+  ["","evaluation","Évaluation de fin de Niveau 1","Faire le point sur les dix compétences avant la validation."],
+  ["","milieu-naturel","Avant la première plongée en milieu naturel","Préparer l'élève à ce qui change en milieu naturel, la visibilité, le froid et la mise à l'eau."]
+].map(x=>{const f=ficheDe(x[1]);return {comp:x[0],id:x[1],t:f?f.titre:x[2],but:f?f.objectif:x[3],fiche:!!f};});
+const themeDe=id=>THEMES.find(t=>t.id===id)||null;
+/* Le thème proposé d'office pour une compétence : celui qui a une fiche du club, sinon le premier. */
+const themeDeComp=cid=>THEMES.find(t=>t.comp===cid&&t.fiche)||THEMES.find(t=>t.comp===cid)||null;
 /* Les parties d'une fiche, dans l'ordre où on les lit. */
 const FICHE_PARTIES=[["pourquoi","Pourquoi"],["prerequis","Prérequis"],["technique","Le geste"],["progression","Progression"],["criteres","Critères de réussite"],["securite","Sécurité"]];
 /* La fiche en texte simple, telle qu'elle est donnée à l'IA. */
@@ -1427,21 +1471,26 @@ function planHTML(P){
 }
 function viewSeance(){
   if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
-  const A=sea(),ids=palIds(),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  const A=sea(),ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
   let h='<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a><h1>Préparer une séance</h1>'
     +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
-    +'<h2>Thème</h2><ul class="themes">'
-    +FICHES.map(x=>'<li><button type="button" class="theme" id="th-'+x.id+'" data-action="sea-theme" data-t="'+x.id+'" aria-pressed="'+(A.theme===x.id)+'">'+esc(x.titre)+'</button></li>').join("")
-    +'<li><button type="button" class="theme" id="th-autre" data-action="sea-theme" data-t="autre" aria-pressed="'+(A.theme==="autre")+'">Autre thème</button></li></ul>';
-  if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, lâcher et reprise d\'embout" value="'+esc(A.libre)+'">'
-    +'<p class="hint">Ce thème n\'a pas encore de fiche du club. La proposition suivra la méthode générale, relisez-la d\'autant plus.</p></div>';
-  if(f){
-    h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
-    if(A.fiche)h+=ficheClubHTML(f);
+    +'<h2>Thème</h2><div class="field"><label class="sr" for="sea-theme">Thème de la séance</label><select id="sea-theme"><option value="">Choisir un thème</option>'
+    +COMPS.map(c=>'<optgroup label="'+esc(c.t)+'">'+THEMES.filter(t=>t.comp===c.id).map(optTheme).join("")+'</optgroup>').join("")
+    +'<optgroup label="Séances particulières">'+THEMES.filter(t=>!t.comp).map(optTheme).join("")+'</optgroup>'
+    +'<option value="autre"'+(A.theme==="autre"?" selected":"")+'>Autre thème, à écrire</option></select></div>';
+  if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, nage capelée" value="'+esc(A.libre)+'">'
+    +'<p class="hint">Sans fiche du club, la proposition suit la méthode générale. Relisez-la d\'autant plus.</p></div>';
+  else if(th){
+    h+='<p class="sub" id="sea-but">'+esc(th.but)+'</p>';
+    if(f){
+      h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
+      if(A.fiche)h+=ficheClubHTML(f);
+    }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
   }
   h+='<h2>Conditions</h2><div class="duo">'
     +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
@@ -1462,9 +1511,9 @@ function derniereNote(e){
 }
 /* Ce qui part vers l'IA : le thème, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
 function demandeSeance(){
-  const A=S.ui.sea,ids=palIds(),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
-  const titre=f?f.titre:A.libre.trim(),comp=f?COMPS.find(c=>c.id===f.comp):null;
-  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")
+  const A=S.ui.sea,ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
+  const titre=th?th.t:A.libre.trim(),comp=th&&th.comp?COMPS.find(c=>c.id===th.comp):null;
+  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(th&&!f?"\nBut de la séance : "+th.but:"")
     +"\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
     +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
   if(ids.length)d+="Élèves : "+ids.length+"\n"+ids.map((id,i)=>{
@@ -1481,6 +1530,7 @@ async function lancerSeance(){
   if(!iaFn||A.etat==="attente")return;
   if(!A.theme){toast("Choisissez d'abord un thème.","err");return;}
   if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
+  if(A.theme!=="autre"&&!themeDe(A.theme)){toast("Choisissez d'abord un thème.","err");return;}
   if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
   const q=demandeSeance(),n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
   A.etat="attente";A.n=n;A.ctl=ctl;A.delai=false;render();
@@ -1908,12 +1958,11 @@ const A={
     palIds();
     const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
     palGarder();
-    const Z=sea(),f=ficheDeComp(c),k=COMPS.find(x=>x.id===c);
-    Z.theme=f?f.id:"autre";Z.fiche=false;if(!f)Z.libre=k?k.t:"";
+    const Z=sea(),t=themeDeComp(c);
+    Z.theme=t?t.id:"";Z.fiche=false;
     go("seance");
   },
   /* Assistant de séance */
-  "sea-theme"(b){const Z=sea();Z.theme=b.dataset.t;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}},
   "sea-fiche"(){const Z=sea();Z.fiche=!Z.fiche;render();},
   "sea-go"(){lancerSeance();},
   "sea-annuler"(){arreterSeance();render();},
@@ -2009,6 +2058,7 @@ document.addEventListener("input",ev=>{
 document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
+  if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
   if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
   if(t.id==="sea-prof"){S.ui.sea.prof=t.value;return;}
   if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}

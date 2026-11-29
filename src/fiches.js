@@ -123,7 +123,53 @@ const FICHES=[
     aRevoir:true}
 ];
 const ficheDe=id=>FICHES.find(f=>f.id===id)||null;
-const ficheDeComp=cid=>FICHES.find(f=>f.comp===cid)||null;
+
+/* ===== Tous les thèmes de séance du Niveau 1 =====
+   Rangés par compétence de la fiche de suivi : [compétence, identifiant, titre, but de la séance en une phrase].
+   Un thème qui porte l'identifiant d'une fiche ci-dessus s'appuie sur elle. Les autres suivent la méthode générale,
+   en attendant leur fiche. Les trois derniers sont des séances entières, sans compétence attitrée. */
+const THEMES=[
+  ["c1","greer","Gréer et dégréer son scaphandre","Monter son bloc, son gilet et son détendeur, vérifier que tout fonctionne, puis tout démonter et ranger."],
+  ["c1","pmt","Palmes, masque et tuba","Choisir, régler et utiliser son petit matériel."],
+  ["c1","lestage","Combinaison et lestage","S'équiper d'une combinaison et régler son lestage pour ne pas être trop lourd."],
+  ["c1","capelage","Capelage et décapelage en surface","Enlever puis remettre son scaphandre en surface, gilet gonflé."],
+  ["c1","entretien","Rinçage et entretien du matériel","Rincer, désinfecter et ranger son matériel après la séance."],
+  ["c2","mise-eau","Mises à l'eau","Entrer dans l'eau en sécurité avec la technique adaptée au bord, puis faire le signe OK."],
+  ["c2","sortie","Sortie de l'eau","Sortir de l'eau en sécurité, à l'échelle ou au bord, sans gêner les autres."],
+  ["c3","immersion","Immersions, canard et phoque","S'immerger depuis la surface sans effort, en canard ou en phoque."],
+  ["c3","oreilles","Descente et équilibrage des oreilles","Descendre sans précipitation en équilibrant ses oreilles et son masque."],
+  ["c4","sustentation","Palmage de sustentation","Se maintenir en surface, la tête hors de l'eau, par le seul palmage."],
+  ["c4","ventral","Palmage ventral","Se déplacer sur le ventre avec un palmage ample et souple, sans s'essouffler."],
+  ["c4","dorsal","Palmage dorsal","Se déplacer sur le dos en surface, pour se reposer ou revenir au bord."],
+  ["c5","dbn","Dissociation bucco-nasale","Respirer par la bouche sans masque, le nez dans l'eau."],
+  ["c5","vdm","Vidage de masque",""],
+  ["c5","eau-masque","Respirer avec de l'eau dans le masque","Continuer à respirer calmement avec un masque en partie rempli."],
+  ["c5","lre","Lâcher et reprise d'embout","Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration."],
+  ["c5","embout-tuba","Passage embout et tuba","Passer du détendeur au tuba, puis du tuba au détendeur, en surface."],
+  ["c5","tuba","Respirer au tuba","Respirer au tuba en surface et le vider après une immersion."],
+  ["c5","apnee","Initiation à l'apnée","Réaliser une courte apnée, calmement, sous la surveillance directe du moniteur."],
+  ["c5","apnee2","Perfectionnement à l'apnée","Allonger un peu son apnée et son déplacement, toujours sous la surveillance directe du moniteur."],
+  ["c6","ballast","Poumon-ballast","Monter et descendre de quelques dizaines de centimètres avec sa seule respiration."],
+  ["c6","gilet","Découverte du gilet",""],
+  ["c6","gilet-surface","Le gilet, bouée en surface","Gonfler son gilet pour se reposer en surface sans palmer."],
+  ["c6","stab","Stabilisation au gilet","Rester stable en pleine eau en combinant le gilet et le poumon-ballast."],
+  ["c8","signes","Signes de plongée","Connaître les signes, y répondre et les utiliser à bon escient."],
+  ["c10","air","Surveiller son air","Lire son manomètre et prévenir son moniteur à la mi-pression, puis à la réserve."],
+  ["c10","panne","Réagir à une panne d'air",""],
+  ["c10","palanquee","Évoluer en palanquée","Rester groupé, à portée de vue et à la profondeur de son moniteur."],
+  ["c10","essoufflement","Réagir à un essoufflement","Reconnaître un essoufflement, arrêter tout effort et prévenir son moniteur."],
+  ["c7","respect","Palmage respectueux du milieu","Palmer sans toucher le fond ni soulever de sédiment."],
+  ["c7","especes","Approche des espèces","Observer la faune et la flore sans toucher ni déranger."],
+  ["c9","rec","Remontée en expirant","Remonter en soufflant en continu, pour ne jamais bloquer sa respiration."],
+  ["c9","remontee","Remontée contrôlée et tour d'horizon","Remonter à la vitesse de son moniteur, faire un tour d'horizon, puis le signe OK en surface."],
+  ["c9","perte","Perte de palanquée","Connaître la conduite à tenir quand on a perdu sa palanquée."],
+  ["","apres-bapteme","Première séance après un baptême","Faire découvrir le matériel et les premières sensations, sans précipiter les exercices."],
+  ["","evaluation","Évaluation de fin de Niveau 1","Faire le point sur les dix compétences avant la validation."],
+  ["","milieu-naturel","Avant la première plongée en milieu naturel","Préparer l'élève à ce qui change en milieu naturel, la visibilité, le froid et la mise à l'eau."]
+].map(x=>{const f=ficheDe(x[1]);return {comp:x[0],id:x[1],t:f?f.titre:x[2],but:f?f.objectif:x[3],fiche:!!f};});
+const themeDe=id=>THEMES.find(t=>t.id===id)||null;
+/* Le thème proposé d'office pour une compétence : celui qui a une fiche du club, sinon le premier. */
+const themeDeComp=cid=>THEMES.find(t=>t.comp===cid&&t.fiche)||THEMES.find(t=>t.comp===cid)||null;
 /* Les parties d'une fiche, dans l'ordre où on les lit. */
 const FICHE_PARTIES=[["pourquoi","Pourquoi"],["prerequis","Prérequis"],["technique","Le geste"],["progression","Progression"],["criteres","Critères de réussite"],["securite","Sécurité"]];
 /* La fiche en texte simple, telle qu'elle est donnée à l'IA. */

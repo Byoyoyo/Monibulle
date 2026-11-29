@@ -539,21 +539,26 @@ function planHTML(P){
 }
 function viewSeance(){
   if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
-  const A=sea(),ids=palIds(),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  const A=sea(),ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
   let h='<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a><h1>Préparer une séance</h1>'
     +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
-    +'<h2>Thème</h2><ul class="themes">'
-    +FICHES.map(x=>'<li><button type="button" class="theme" id="th-'+x.id+'" data-action="sea-theme" data-t="'+x.id+'" aria-pressed="'+(A.theme===x.id)+'">'+esc(x.titre)+'</button></li>').join("")
-    +'<li><button type="button" class="theme" id="th-autre" data-action="sea-theme" data-t="autre" aria-pressed="'+(A.theme==="autre")+'">Autre thème</button></li></ul>';
-  if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, lâcher et reprise d\'embout" value="'+esc(A.libre)+'">'
-    +'<p class="hint">Ce thème n\'a pas encore de fiche du club. La proposition suivra la méthode générale, relisez-la d\'autant plus.</p></div>';
-  if(f){
-    h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
-    if(A.fiche)h+=ficheClubHTML(f);
+    +'<h2>Thème</h2><div class="field"><label class="sr" for="sea-theme">Thème de la séance</label><select id="sea-theme"><option value="">Choisir un thème</option>'
+    +COMPS.map(c=>'<optgroup label="'+esc(c.t)+'">'+THEMES.filter(t=>t.comp===c.id).map(optTheme).join("")+'</optgroup>').join("")
+    +'<optgroup label="Séances particulières">'+THEMES.filter(t=>!t.comp).map(optTheme).join("")+'</optgroup>'
+    +'<option value="autre"'+(A.theme==="autre"?" selected":"")+'>Autre thème, à écrire</option></select></div>';
+  if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, nage capelée" value="'+esc(A.libre)+'">'
+    +'<p class="hint">Sans fiche du club, la proposition suit la méthode générale. Relisez-la d\'autant plus.</p></div>';
+  else if(th){
+    h+='<p class="sub" id="sea-but">'+esc(th.but)+'</p>';
+    if(f){
+      h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+A.fiche+'">'+(A.fiche?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
+      if(A.fiche)h+=ficheClubHTML(f);
+    }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
   }
   h+='<h2>Conditions</h2><div class="duo">'
     +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
@@ -574,9 +579,9 @@ function derniereNote(e){
 }
 /* Ce qui part vers l'IA : le thème, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
 function demandeSeance(){
-  const A=S.ui.sea,ids=palIds(),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
-  const titre=f?f.titre:A.libre.trim(),comp=f?COMPS.find(c=>c.id===f.comp):null;
-  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")
+  const A=S.ui.sea,ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),M=masqueNoms(ids),m=actifM();
+  const titre=th?th.t:A.libre.trim(),comp=th&&th.comp?COMPS.find(c=>c.id===th.comp):null;
+  let d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(th&&!f?"\nBut de la séance : "+th.but:"")
     +"\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
     +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
   if(ids.length)d+="Élèves : "+ids.length+"\n"+ids.map((id,i)=>{
@@ -593,6 +598,7 @@ async function lancerSeance(){
   if(!iaFn||A.etat==="attente")return;
   if(!A.theme){toast("Choisissez d'abord un thème.","err");return;}
   if(A.theme==="autre"&&A.libre.trim().length<3){toast("Écrivez le thème de la séance.","err");return;}
+  if(A.theme!=="autre"&&!themeDe(A.theme)){toast("Choisissez d'abord un thème.","err");return;}
 /*SITE*/
   if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
 /*FIN-SITE*/

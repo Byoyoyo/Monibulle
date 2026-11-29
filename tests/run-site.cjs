@@ -540,7 +540,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pi.click('#pal-continuer');
     await pi.click('#go-seance');
     await pi.waitForSelector('#sea-go');
-    await pi.click('#th-vdm');
+    await pi.selectOption('#sea-theme', 'vdm');
     await pi.click('#sea-go');
     await pi.waitForSelector('#sea-plan');
     assert.strictEqual(recus.length, 1);

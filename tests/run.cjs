@@ -1113,7 +1113,15 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await txt(page, 'h1'), 'Préparer une séance');
       assert.strictEqual(await page.getAttribute('#tab-palanquee', 'aria-current'), 'page');
       assert.deepStrictEqual(await textes('.pal-qui .tags li'), ['Camille R.', 'Hugo T.', 'Inès M.']);
-      assert.deepStrictEqual(await textes('.themes .theme'), ['Vidage de masque', 'Découverte du gilet', 'Réagir à une panne d\'air', 'Autre thème']);
+      // Tous les thèmes du Niveau 1, rangés par compétence dans l'ordre de la fiche de suivi, puis les séances particulières.
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#sea-theme optgroup')].map(g => g.label + ' ' + g.children.length)),
+        ["S'équiper et se déséquiper 5", "Se mettre à l'eau et en sortir 2", "S'immerger 2", 'Se propulser 3', 'Se ventiler 8', "S'équilibrer 4", 'Communiquer 1', 'Appliquer les conduites de sécurité 4', 'Respecter le milieu 2', 'Retourner en surface 3', 'Séances particulières 3']);
+      const options = await textes('#sea-theme option');
+      assert.strictEqual(options.length, 39);
+      assert.strictEqual(options[0], 'Choisir un thème');
+      assert.strictEqual(options[38], 'Autre thème, à écrire');
+      assert.deepStrictEqual(options.filter(o => /fiche du club/.test(o)), ['Vidage de masque (fiche du club)', 'Découverte du gilet (fiche du club)', 'Réagir à une panne d\'air (fiche du club)']);
+      assert.strictEqual(await page.inputValue('#sea-theme'), '');
       // Seb est E1 : pas de profondeur au-delà de 6 mètres.
       assert.deepStrictEqual(await textes('#sea-prof option'), ['1,5 m', '2 m', '3 m', '5 m', '6 m']);
       assert.strictEqual(await page.locator('#sea-plan').count(), 0);
@@ -1123,8 +1131,9 @@ const LONGWAIT = { timeout: 12000 };
       await noOverflow(page);
     });
     await step('la fiche du club se lit avant de demander quoi que ce soit', async () => {
-      await page.click('#th-vdm');
-      assert.strictEqual(await page.getAttribute('#th-vdm', 'aria-pressed'), 'true');
+      await page.selectOption('#sea-theme', 'vdm');
+      assert.strictEqual(await txt(page, '#sea-but'), 'Vider son masque sous l\'eau, sans remonter et sans stress, en gardant les yeux ouverts.');
+      assert.strictEqual(await page.locator('#sea-sans-fiche').count(), 0);
       await page.click('#sea-fiche');
       await page.waitForSelector('#fiche-vdm');
       assert.deepStrictEqual(await textes('#fiche-vdm h4'), ['Pourquoi', 'Prérequis', 'Le geste', 'Progression', 'Critères de réussite', 'Sécurité', 'Fautes fréquentes', 'Pour la suite']);
@@ -1134,10 +1143,10 @@ const LONGWAIT = { timeout: 12000 };
       await shot(page, 'sea-1-fiche');
       await page.click('#sea-fiche');
       assert.strictEqual(await page.locator('#fiche-vdm').count(), 0);
-      await page.click('#th-panne');
+      await page.selectOption('#sea-theme', 'panne');
       await page.click('#sea-fiche');
       assert.match(await txt(page, '#fiche-panne .box.warn'), /^Fiche à compléter et à valider par un moniteur du club\.$/);
-      await page.click('#th-vdm');
+      await page.selectOption('#sea-theme', 'vdm');
     });
     await step('« Proposer une séance » : la demande part sans prénoms, avec la fiche et ce que l\'appli sait des élèves', async () => {
       await page.selectOption('#sea-lieu', 'fosse');
@@ -1178,7 +1187,7 @@ const LONGWAIT = { timeout: 12000 };
     await step('la proposition reste sur l\'appareil : on la retrouve après avoir fermé l\'appli', async () => {
       await page.reload();
       await page.waitForSelector('#sea-plan', LONGWAIT);
-      assert.strictEqual(await page.getAttribute('#th-vdm', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.inputValue('#sea-theme'), 'vdm');
       assert.strictEqual(await page.inputValue('#sea-prof'), '5');
       await page.click('a.back');
       await page.waitForSelector('#go-seance');
@@ -1191,15 +1200,33 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForSelector('#sea-go', LONGWAIT);
       assert.strictEqual(await page.locator('#sea-plan').count(), 0);
     });
-    await step('un thème sans fiche : il faut l\'écrire, et la proposition le dit', async () => {
-      await page.click('#th-autre');
+    await step('un thème de la liste sans fiche du club : son but part à la place de la fiche, et l\'écran le dit', async () => {
+      await page.selectOption('#sea-theme', 'lre');
+      assert.strictEqual(await txt(page, '#sea-but'), 'Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration.');
+      assert.match(await txt(page, '#sea-sans-fiche'), /^Ce thème n'a pas encore de fiche du club\. La proposition suit la méthode générale, relisez-la d'autant plus\.$/);
+      assert.strictEqual(await page.locator('#sea-fiche').count(), 0);
+      await page.click('#sea-go');
+      await page.waitForSelector('#sea-plan');
+      const envoi = await dernierEnvoi();
+      assert.match(envoi, /<demande>\nThème : Lâcher et reprise d'embout \(compétence « Se ventiler » du Niveau 1\)\nBut de la séance : Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration\.\nLieu : /);
+      assert.ok(!envoi.includes('<fiche>\n'), 'pas de fiche jointe');
+      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA, sans fiche du club\./);
+      assert.match(await txt(page, '#sea-plan .by'), /^Lâcher et reprise d'embout, /);
+      // Une séance entière, sans compétence attitrée.
+      await page.selectOption('#sea-theme', 'evaluation');
+      await page.click('#sea-go');
+      await page.waitForFunction(() => /^Évaluation de fin de Niveau 1, /.test(document.querySelector('#sea-plan .by').textContent));
+      assert.match(await dernierEnvoi(), /<demande>\nThème : Évaluation de fin de Niveau 1\nBut de la séance : Faire le point sur les dix compétences avant la validation\.\nLieu : [^\n]+\nTemps dans l'eau : [^\n]+\nNiveau du moniteur : E1\nÉlèves : 3\n- \[E1\] : 8 compétences acquises sur 10\./);
+    });
+    await step('un thème libre : il faut l\'écrire, et la proposition le dit', async () => {
+      await page.selectOption('#sea-theme', 'autre');
       await page.waitForSelector('#sea-libre');
       assert.strictEqual(await page.locator('#sea-fiche').count(), 0);
       await page.click('#sea-go');
       await toastDit(/^Écrivez le thème de la séance\.$/);
       await page.fill('#sea-libre', 'Lâcher et reprise d\'embout avec Inès');
       await page.click('#sea-go');
-      await page.waitForSelector('#sea-plan');
+      await page.waitForFunction(() => /^Lâcher et reprise d'embout avec Inès, /.test(document.querySelector('#sea-plan .by').textContent));
       const envoi = await dernierEnvoi();
       assert.match(envoi, /<demande>\nThème : Lâcher et reprise d'embout avec \[E3\]\nLieu : /);
       assert.ok(!envoi.includes('<fiche>\n'), 'pas de fiche jointe');
@@ -1232,14 +1259,15 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#prep-sea-c6');
       await page.waitForSelector('#sea-go');
       assert.strictEqual(await hash(page), '#seance');
-      assert.strictEqual(await page.getAttribute('#th-gilet', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.inputValue('#sea-theme'), 'gilet', 'le thème qui a une fiche du club');
       assert.deepStrictEqual(await textes('.pal-qui .tags li'), ['Inès M.']);
-      // Une compétence sans fiche : le thème libre est rempli avec son nom.
+      // Une compétence sans fiche : son premier thème est proposé, on en change en un geste.
       await page.click('#tab-tableau');
       await page.click('#prept-c9');
       await page.click('#prep-sea-c9');
-      await page.waitForSelector('#sea-libre');
-      assert.strictEqual(await page.inputValue('#sea-libre'), 'Retourner en surface');
+      await page.waitForSelector('#sea-sans-fiche');
+      assert.strictEqual(await page.inputValue('#sea-theme'), 'rec');
+      assert.strictEqual(await txt(page, '#sea-but'), 'Remonter en soufflant en continu, pour ne jamais bloquer sa respiration.');
       assert.deepStrictEqual(errors, []);
     });
     await ctx.close();
@@ -1247,10 +1275,10 @@ const LONGWAIT = { timeout: 12000 };
     await step('sans IA disponible : pas de bouton, mais les fiches du club restent lisibles', async () => {
       await sans.page.waitForSelector('#qui-mseb', LONGWAIT);
       await sans.page.click('#qui-mseb');
-      await aller(sans.page, '#seance', '.themes');
+      await aller(sans.page, '#seance', '#sea-theme');
       assert.strictEqual(await sans.page.locator('#sea-go').count(), 0);
       assert.match(await txt(sans.page, '.box'), /^L'assistant n'est pas disponible ici\. Les fiches du club restent lisibles\.$/);
-      await sans.page.click('#th-gilet');
+      await sans.page.selectOption('#sea-theme', 'gilet');
       await sans.page.click('#sea-fiche');
       await sans.page.waitForSelector('#fiche-gilet');
     });
