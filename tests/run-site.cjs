@@ -17,6 +17,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const IDENT = 'moniteurs@lpc-suivi-n1.firebaseapp.com', UID = 'uid-club-test';
 const CODE = 'palanquee-de-test-42';   // un code inventé pour les tests, il n'ouvre rien de réel
 const VENDOR = 'vendor/firebase-13.4.0/';
+const MFT = 'https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b';
 
 let failures = 0, passed = 0;
 async function step(name, fn) {
@@ -190,6 +191,14 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.click('#continuer');
     await page.waitForSelector('.seg');
     await toastDit(page, /Gardé sur cet appareil\. L'envoi se fera au retour du réseau\./);
+    // Le MFT est à portée de main quand on demande de l'aide, et seulement à ce moment-là.
+    assert.strictEqual(await page.locator('#aide-mft').count(), 0);
+    await page.click('#aide-btn');
+    assert.deepStrictEqual(await page.$eval('#aide-mft', a => [a.textContent, a.getAttribute('href'), a.target, a.rel]), ['Voir le détail dans le MFT Niveau 1 de la FFESSM', MFT, '_blank', 'noopener']);
+    await noOverflow(page);
+    await page.screenshot({ path: path.join(SHOTS, 'site-3-aide-mft.png') });
+    await page.click('#aide-btn');
+    assert.strictEqual(await page.locator('#aide-mft').count(), 0);
     await page.click('#lv-' + camille + '-c1-1'); await settle(page);
     await page.click('#lv-' + camille + '-c1-2'); await settle(page);
     await page.click('#lv-' + camille + '-c3-1'); await settle(page);
@@ -270,6 +279,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     const t = await txt(page, '#main');
     assert.ok(!/personnes invitées/.test(t) && !/exemples/i.test(t));
     assert.strictEqual(await page.locator('#del-ex').count(), 0);
+    assert.deepStrictEqual(await page.$eval('#go-mft', a => [a.textContent, a.getAttribute('href'), a.target, a.rel]), ['Le MFT Niveau 1 de la FFESSM', MFT, '_blank', 'noopener']);
     await page.click('#deco');
     await toastDit(page, /Des saisies ne sont pas encore parties\. Attendez le retour du réseau avant de vous déconnecter\./);
     assert.strictEqual(await page.locator('#modal .sheet').count(), 0);

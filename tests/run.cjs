@@ -237,6 +237,8 @@ const LONGWAIT = { timeout: 12000 };
       const t = await txt(page, '#main');
       assert.match(t, /Savoir mettre son matériel, vérifier son fonctionnement et signaler une anomalie\./);
       assert.match(t, /Les dix lignes et leur ordre sont ceux de la fiche de suivi que la FFESSM propose à la fin du MFT Niveau 1, version de décembre 2025\./);
+      assert.deepStrictEqual(await page.$eval('#ref-mft', a => [a.textContent, /^https:\/\/api\.ffessm\.fr\//.test(a.getAttribute('href')), a.target, a.rel]), ['Ouvrir le MFT Niveau 1 de la FFESSM', true, '_blank', 'noopener']);
+      assert.strictEqual(await page.locator('#main a[target="_blank"]').count(), 1, 'un seul lien vers le MFT sur cette page');
       assert.strictEqual(await page.getAttribute('#tab-club', 'aria-current'), 'page');
       await noOverflow(page);
       await page.click('a.back');
