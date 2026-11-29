@@ -162,7 +162,7 @@ const moniteursActifs=()=>Array.from(S.moniteurs).filter(p=>p[1].actif!==false).
 const introuvable=()=>'<a class="back" href="#eleves" data-go="eleves">Élèves</a><p class="empty">Cet élève n\'existe pas ou a été supprimé.</p>';
 /* Les mots laissés un jour donné. S'ils étaient plusieurs moniteurs, chacun signe le sien. */
 const mots=j=>j.xs.filter(x=>x.txt).map(x=>'<p class="quote">'+esc(x.txt)+(j.who.length>1?' <small>'+esc(monNom(x.m))+'</small>':"")+'</p>').join("");
-const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"à travailler")).join(", "))+'.</p>':"";};
+const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"en cours")).join(", "))+'.</p>':"";};
 
 /* Connexion : qui tient l'appareil */
 function quiEtesVous(){
@@ -220,7 +220,7 @@ function viewEleve(id){
     +mots(prec)+ceJour(prec.xs)+'</section>';
   else h+='<p class="last">Aucune séance notée avant celle-ci.</p>';
   const reste=COMPS.filter(c=>compOf(e,c.id).n<2);
-  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, à travailler</span>':"")+'</li>';}).join("")+'</ul></section>';
+  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, en cours</span>':"")+'</li>';}).join("")+'</ul></section>';
   if(!ro){
     const val=noteValue(id,e),rep=val?null:motDeCeSoir(id);
     h+='<div class="seance"><h2>Séance du '+longDate(S.seance)+'</h2><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
@@ -253,8 +253,8 @@ function viewComps(id){
     h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
       +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
       +'<div class="seg" role="group" aria-label="'+esc(c.t)+'">'
-      +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Pas vue</button>'
-      +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">À travailler</button>'
+      +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Non acquise</button>'
+      +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">En cours</button>'
       +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div></li>';
   });
   h+='</ol>';
@@ -273,7 +273,7 @@ function viewFiche(id){
     +(st.limite&&!st.complet?" Tout doit être acquis avant le "+fmt(st.limite)+", c'est la règle fédérale des 15 mois.":"")+'</p><ol class="grille">';
   COMPS.forEach((c,i)=>{
     const s=compOf(e,c.id);
-    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"À travailler, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Pas encore vue";
+    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"En cours, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Non acquise";
     h+='<li class="s'+s.n+'"><span class="num">'+(i+1)+'</span><div><b>'+esc(c.g||c.t)+'</b><span class="et">'+et+'</span></div></li>';
   });
   h+='</ol><h2>Séances passées</h2>';

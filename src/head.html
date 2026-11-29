@@ -20,7 +20,7 @@
 <style>
 :root{
   /* Ardoise de bord de bassin : une seule colonne, une chose par écran, de gros boutons.
-     Vert pour acquise, orange pour à travailler, violet d'encre pour ce qui se touche. */
+     Vert pour acquise, orange pour en cours, violet d'encre pour ce qui se touche. */
   --paper:#EDF2F4; --surface:#FFFFFF; --sunk:#E1E9ED;
   --ink:#0F2A36; --muted:#4D616B; --line:#C2D0D7;
   --accent:#4336A6; --on-accent:#FFFFFF; --accent-soft:#E7E4F8;
@@ -195,7 +195,8 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .ct h3{margin-top:6px;font-size:1.18rem}
 .desc{margin-top:3px;color:var(--muted);font-size:.95rem}
 .trace{margin-top:2px;color:var(--muted);font-size:.92rem}
-.seg{display:grid;grid-template-columns:1fr 1.22fr 1fr;gap:6px}
+/* La première réponse, « Non acquise », est la plus longue : sa colonne est un peu plus large. */
+.seg{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:6px}
 .seg button{min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:86%;font-weight:720;font-size:1.05rem;cursor:pointer;color:var(--ink);padding:6px 2px}
 .seg button:hover:not([disabled]){border-color:var(--muted)}
 .seg button:active:not([disabled]){transform:scale(.97)}
