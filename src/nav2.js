@@ -1,7 +1,7 @@
 /* ===== La nouvelle navigation : deux onglets, « Séance » et « Promo » =====
    « Séance » suit la soirée du moniteur en trois temps : composer sa palanquée, préparer, débriefer.
    « Promo » réunit le suivi de la saison : les élèves, les compétences, le tableau.
-   Les moniteurs, les réglages et les exports sont derrière la pastille du moniteur, en haut à droite.
+   Un troisième onglet, « Club », garde les moniteurs, les réglages et les exports. La pastille en haut à droite change de moniteur.
    Pendant l'essai, l'ancienne navigation reste dans le code : le site la garde, et « ?nav=1 » la rappelle dans la maquette. */
 const LS_SOIR="suivi-n1-soir";
 const ETIQUETTES=["À l'aise","Appréhension","Lestage à revoir","Prêt pour la validation"];

@@ -226,14 +226,13 @@ function chrome(){
   pn.hidden=!np;pn.textContent=np?String(np):"";
   $("#tab-pal-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
   if(NAV2){
-    // Deux onglets seulement. Le reste est derrière la pastille du moniteur.
-    ["tab-eleves","tab-palanquee","tab-tableau","tab-club"].forEach(i=>{document.getElementById(i).hidden=true;});
+    // Trois onglets : la séance, la promo, et le club pour les moniteurs, les réglages et les exports.
+    ["tab-eleves","tab-palanquee","tab-tableau"].forEach(i=>{document.getElementById(i).hidden=true;});
     [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"]].forEach(p=>{
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     const sn=$("#tab-soir-n");sn.hidden=!np;sn.textContent=np?String(np):"";
     $("#tab-soir-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
-    if(m)$("#who-sub").textContent="Menu";
   }
   let b="";
 /*SITE*/
@@ -320,7 +319,7 @@ function viewEleves(){
       +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
       +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
   }).join("")+'</ul>';
-  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans '+(NAV2?"le menu, en haut à droite":"l\'onglet Club")+'.</p>';
+  if(!S.ui.arch&&!q&&list.some(x=>x.e.exemple))h+='<p class="hint center mt16" id="note-ex">Les élèves marqués «\u00A0exemple\u00A0» servent à essayer. Ils se suppriment dans l\'onglet Club.</p>';
   return h;
 }
 
@@ -670,7 +669,6 @@ function viewClub(){
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
   const nm=moniteursActifs().length;
   let h='<h1>Club</h1>'
-    +(NAV2&&!ro?'<button type="button" class="card lien" id="changer-mon" data-action="changer-moniteur"><span class="nm">Changer de moniteur</span><span class="info">'+(actifM()?"Vous êtes "+esc(actifM().nom)+".":"Dites qui tient l'appareil.")+'</span></button>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
