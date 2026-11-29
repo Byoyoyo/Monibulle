@@ -137,7 +137,7 @@ const S={
     /* La mise au propre par l'IA du mot en cours : sur quel champ, où elle en est, et le texte d'avant pour y revenir. */
     ia:{cible:"",etat:"",avant:"",n:0,ctl:null,delai:false},
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
-    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"45",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
+    sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"2",duree:"60",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
     soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
     /* La vue ouverte dans l'onglet Promo. */

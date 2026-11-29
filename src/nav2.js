@@ -88,7 +88,7 @@ function viewSoir(){
     }
     // L'assistant prépare une seule séance pour tous les gestes choisis. Le débrief, lui, s'ouvre par l'étape « Débrief » en haut de l'écran.
     const P=sea().plan,memes=!!P&&Array.isArray(P.themes)&&P.themes.join("|")===Z.gestes.join("|"),noms=gestes.map(t=>t.t).join(gestes.length===2?" et ":", ");
-    h+='<button type="button" class="card lien" id="go-seance" data-action="soir-assistant"><span class="nm">'+(memes?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
+    h+='<button type="button" class="card lien ia" id="go-seance" data-action="soir-assistant"><span class="nm">'+(memes?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
       +'<span class="info">'+(memes?esc(P.titre)+". Touchez pour la relire.":gestes.length?"L'assistant prépare la séance « "+esc(noms)+" » pour ces élèves.":"Choisissez d'abord un geste.")+'</span></button>';
     return h+'<p class="hint center" id="soir-apres">Après la plongée, touchez « Débrief » en haut de l\'écran pour noter la séance.</p>';
   }

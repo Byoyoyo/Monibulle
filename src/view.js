@@ -545,7 +545,7 @@ function arreterSeance(){const A=S.ui.sea,c=A.ctl;if(A.etat!=="attente")return;A
 /* Sur l'écran de la palanquée : l'entrée vers l'assistant, ou la séance déjà préparée pour ce soir. */
 function carteSeance(){
   const A=sea(),P=A.plan;
-  return '<a class="card lien" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
+  return '<a class="card lien ia" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
     +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant propose un déroulé adapté à ces élèves.")+'</span></a>';
 }
 function ficheClubHTML(f){
