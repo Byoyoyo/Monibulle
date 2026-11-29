@@ -5,14 +5,14 @@ rules_version = '2';
 //   L'administrateur peut tout : ajouter, modifier et supprimer les élèves et les moniteurs, changer les réglages du club.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function courriel() {
-      return request.auth != null ? request.auth.token.email : '';
-    }
     function admin() {
-      return courriel() == 'admin@lpc-suivi-n1.firebaseapp.com';
+      return request.auth != null && request.auth.token.email == 'admin@lpc-suivi-n1.firebaseapp.com';
+    }
+    function moniteur() {
+      return request.auth != null && request.auth.token.email == 'moniteurs@lpc-suivi-n1.firebaseapp.com';
     }
     function club() {
-      return admin() || courriel() == 'moniteurs@lpc-suivi-n1.firebaseapp.com';
+      return admin() || moniteur();
     }
     // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
     function noteSeulement() {
