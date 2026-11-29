@@ -250,7 +250,20 @@ function chrome(){
   else if(S.slow)b='<div class="banner"><div class="wrap">Les données tardent à répondre. Ce qui s\'affiche peut ne pas être à jour.</div></div>';
   const bn=$("#banner");if(bn.innerHTML!==b)bn.innerHTML=b;
 }
+/* Tant qu'un doigt ou la souris appuie sur un bouton, on ne redessine pas l'écran : le bouton serait remplacé sous le doigt
+   et l'appui perdu. C'est ce qui arrivait en touchant « Terminer la séance » juste après avoir écrit un mot : quitter le champ
+   enregistre le mot, ce qui redessinait la page avant la fin de l'appui. Le dessin attend donc la fin de l'appui, 0,7 s au plus. */
+let appui=0,renduDu=false,tAppui=0;
+const enAppui=()=>appui>0&&Date.now()-appui<700;
+function debutAppui(ev){const t=ev.target;if(t&&t.closest&&t.closest("button,a,[data-action],[data-go]"))appui=Date.now();}
+function finAppui(){if(!appui)return;appui=0;if(renduDu)setTimeout(renduAttendu,0);}
+function renduAttendu(){if(renduDu&&!enAppui()){appui=0;render();}}
 function render(){
+  if(enAppui()){
+    if(!renduDu){renduDu=true;clearTimeout(tAppui);tAppui=setTimeout(()=>{appui=0;renduAttendu();},750);}
+    return;
+  }
+  renduDu=false;
   chrome();
   const main=$("#main"),act=document.activeElement;
   let keep=null;

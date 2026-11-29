@@ -166,6 +166,9 @@ const F={
 /*FIN-SITE*/
 };
 
+// Voir render() : pas de nouveau dessin entre le début et la fin d'un appui sur un bouton.
+["pointerdown","mousedown"].forEach(n=>document.addEventListener(n,debutAppui,true));
+["pointerup","mouseup","pointercancel"].forEach(n=>document.addEventListener(n,finAppui,true));
 document.addEventListener("click",ev=>{
   const t=ev.target;if(!t||!t.closest)return;
   if(t.hasAttribute&&t.hasAttribute("data-overlay")){closeModal();S.after=null;return;}
