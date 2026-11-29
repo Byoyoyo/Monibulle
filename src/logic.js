@@ -1,9 +1,9 @@
 /* La même page sert deux fois : publiée dans Claude (l'artefact) et posée sur le site public du club.
    Le script d'assemblage met ici true pour le site. */
 const SITE=/*@SITE*/false;
-/* La nouvelle navigation (deux onglets, Séance et Promo) est à l'essai dans la maquette. Le site garde l'ancienne,
-   et « ?nav=1 » dans l'adresse la rappelle dans la maquette, pour les tests. */
-const NAV2=!SITE&&!/[?&]nav=1(&|$)/.test(location.search);
+/* La navigation en trois onglets (Séance, Promo, Club) est celle du site et de la maquette.
+   L'ancienne reste dans le code le temps de s'assurer de la nouvelle : « ?nav=1 » dans l'adresse la rappelle. */
+const NAV2=!/[?&]nav=1(&|$)/.test(location.search);
 
 /* ===== Référentiel : la grille de la fiche de suivi et d'évaluation du club =====
    s = nom court, t = intitulé courant, g = intitulé exact de la grille quand il diffère, d = ce qu'il faut observer.
@@ -139,7 +139,7 @@ const S={
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
     sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",prof:"3",duree:"20",info:"",fiche:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
-    soir:{cle:"",etape:1,comps:[],plus:""},
+    soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
     /* La vue ouverte dans l'onglet Promo. */
     promo:"eleves"},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
@@ -314,7 +314,7 @@ function journal(e){
     .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:t(a)<t(b)?-1:t(a)>t(b)?1:0);
 }
 /* Ce qui compte comme une séance : une compétence notée ou un mot laissé. */
-function seances(e){return journal(e).filter(x=>(x.k==="comp"||x.k==="note")&&(x.n>0||x.txt));}
+function seances(e){return journal(e).filter(x=>x.k==="geste"||((x.k==="comp"||x.k==="note")&&(x.n>0||x.txt)));}
 function jour(xs,d){const day=xs.filter(x=>x.d===d);return {d:d,xs:day,who:uniq(day.map(x=>x.m))};}
 function derniere(e){const xs=seances(e);return xs.length?jour(xs,xs[xs.length-1].d):null;}
 /* La séance d'avant : tout ce qui précède la séance en cours de saisie, ou ce qu'un autre moniteur a noté le même jour. */

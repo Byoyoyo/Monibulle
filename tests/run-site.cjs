@@ -102,7 +102,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   let seb = '', camille = '';
 
   await step('le site demande le code du club et ne montre rien d\'autre', async () => {
-    await page.goto(srv.url + '/');
+    await page.goto(srv.url + '/?nav=1');
     await page.waitForSelector('#k-code');
     assert.strictEqual(await txt(page, 'h1'), 'Connexion');
     assert.strictEqual(await page.locator('#tabs').isHidden(), true);
@@ -359,7 +359,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   surveiller(neuf, errors2);
   await police(neuf);
   await step('un appareil jamais synchronisé attend le réseau au lieu de proposer un club vide', async () => {
-    await neuf.goto(srv.url + '/');
+    await neuf.goto(srv.url + '/?nav=1');
     await neuf.waitForSelector('#k-code');
     await connexion(neuf, CODE);
     await neuf.waitForSelector('#attente-reseau', { timeout: 25000 });
@@ -391,7 +391,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   let noa = '';
 
   await step('en ligne : connexion, premier moniteur, élève, et chaque saisie est confirmée « Enregistré »', async () => {
-    await p.goto(srv.url + '/');
+    await p.goto(srv.url + '/?nav=1');
     await p.waitForSelector('#k-code');
     await connexion(p, 'faux');
     await p.waitForSelector('#k-err');
@@ -423,7 +423,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await q.addInitScript({ content: CLOCK });
     await police(q);
     await q.addInitScript(() => { try { if (!sessionStorage.getItem('une-fois')) { sessionStorage.setItem('une-fois', '1'); localStorage.removeItem('suivi-n1-moniteur'); } } catch (e) {} });
-    await q.goto(srv.url + '/');
+    await q.goto(srv.url + '/?nav=1');
     await q.waitForSelector('.pick');
     assert.strictEqual(await txt(q, 'h1'), 'Qui êtes-vous ?');
     assert.strictEqual(await q.locator('.pick').count(), 1);
@@ -476,7 +476,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   const ctx5 = await browser.newContext(tel);
   ctx5.setDefaultTimeout(6000);
   await fauxSdk(ctx5);
-  await ctx5.route(u => u.href === srv.url + '/' || u.href === srv.url + '/index.html', async r => {
+  await ctx5.route(u => { const h = u.href.split('?')[0]; return h === srv.url + '/' || h === srv.url + '/index.html'; }, async r => {
     const corps = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
     assert.ok(corps.includes('const IA_URL="https://lpc-ia.seb-pham.workers.dev/";'));
     await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace(/const IA_URL="[^"]*";/, 'const IA_URL=' + JSON.stringify(RELAIS) + ';') });
@@ -496,7 +496,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   surveiller(pi, errors5);
   await police(pi);
   await step('le bouton envoie la note sans prénom, avec le jeton du club, et pose la réponse', async () => {
-    await pi.goto(srv.url + '/');
+    await pi.goto(srv.url + '/?nav=1');
     await pi.waitForSelector('#k-code');
     await connexion(pi, CODE);
     await pi.waitForSelector('#add-mon');
@@ -559,6 +559,81 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('aucune erreur JavaScript (C)', async () => assert.deepStrictEqual(errors5, []));
   await ctx5.close();
+
+  console.log('D. Nouvelle navigation sur le site (base simulée)');
+  const ctx6 = await browser.newContext(tel);
+  ctx6.setDefaultTimeout(6000);
+  await fauxSdk(ctx6);
+  const pn = await ctx6.newPage();
+  await pn.addInitScript({ content: CLOCK });
+  await pn.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: {} })); } catch (e) {} }, CODE);
+  const errors6 = [];
+  surveiller(pn, errors6);
+  await police(pn);
+  let cam = '', noa2 = '';
+  await step('le site ouvre sur la séance, avec trois onglets', async () => {
+    await pn.goto(srv.url + '/');
+    await pn.waitForSelector('#k-code');
+    await connexion(pn, CODE);
+    await pn.waitForSelector('#add-mon');
+    await ajouterMoniteur(pn, 'Seb', 'E1');
+    await pn.waitForSelector('#tab-promo');
+    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Club']);
+    assert.strictEqual(await txt(pn, 'h1'), 'Séance');
+    assert.match(await txt(pn, '.empty'), /Aucun élève en formation pour l'instant\. Ajoutez-les dans l'onglet Promo\./);
+    await pn.click('#tab-promo');
+    await pn.waitForSelector('#add-eleve');
+    await ajouterEleve(pn, 'Camille R.');
+    await ajouterEleve(pn, 'Noa B.');
+    cam = await idDe(pn, 'Camille R.'); noa2 = await idDe(pn, 'Noa B.');
+  });
+  await step('une soirée complète : palanquée, préparation, débrief, et tout est dans la base', async () => {
+    await pn.click('#tab-soir');
+    await pn.click('#pal-' + cam); await pn.click('#pal-' + noa2);
+    await pn.click('#soir-suite');
+    await pn.waitForSelector('.gr-comp');
+    await pn.click('#ge-greer');
+    await pn.click('#soir-debrief');
+    await pn.waitForSelector('#carte-' + cam);
+    await pn.click('#gv-' + cam + '-greer-1');
+    await toastDit(pn, /Enregistré/);
+    await pn.click('#lv-' + cam + '-c1-2');
+    await pn.waitForFunction(id => { const st = JSON.parse(localStorage.getItem('__fauxfb')), e = st.docs['eleves/' + id]; return !!(e && e.comp && e.comp.c1); }, cam);
+    assert.strictEqual(await pn.locator('#ia-e-' + cam).count(), 1, 'la correction par l\'IA est sur chaque carte');
+    await pn.locator('#carte-' + noa2 + ' .etq').nth(1).click();
+    await pn.fill('#note-' + cam, 'Très bonne séance.');
+    await pn.click('#soir-termine');
+    await pn.waitForSelector('#row-' + cam);
+    await toastDit(pn, /Séance notée pour 2 élèves/);
+    await pn.waitForTimeout(400);
+    const st = await pn.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
+    const mid = Object.keys(st.docs).find(k => k.indexOf('moniteurs/') === 0).split('/')[1];
+    assert.deepStrictEqual(st.docs['eleves/' + cam].comp, { c1: { n: 2, d: '2026-11-28', m: mid } });
+    assert.strictEqual(st.docs['eleves/' + cam].j['20261128_note_' + mid].txt, 'Très bonne séance.');
+    const g = st.docs['eleves/' + cam].j['20261128_g-greer_' + mid];
+    assert.deepStrictEqual([g.k, g.ref, g.n, g.e, g.d, g.m], ['geste', 'greer', 1, 1, '2026-11-28', mid]);
+    assert.strictEqual(st.docs['eleves/' + noa2].j['20261128_note_' + mid].txt, 'Appréhension.');
+  });
+  await step('un élève sur une page, l\'assistant à portée, le club dans son onglet', async () => {
+    await pn.click('#row-' + cam);
+    await pn.waitForSelector('#comp-c1');
+    assert.strictEqual(await pn.locator('.comps .comp').count(), 10);
+    assert.strictEqual(await pn.locator('#noter-eleve').count(), 1);
+    assert.strictEqual(await pn.locator('#exp-fiche').count(), 1);
+    await pn.click('#tab-soir');
+    await pn.click('#soir-2');
+    await pn.click('#ge-saut-droit');
+    await pn.click('#go-seance');
+    await pn.waitForSelector('#sea-go');
+    assert.strictEqual(await pn.inputValue('#sea-theme'), 'saut-droit');
+    assert.strictEqual(await pn.locator('#sea-theme optgroup').count(), 11);
+    await pn.click('#tab-club');
+    await pn.waitForSelector('#deco');
+    assert.strictEqual(await pn.locator('#go-mon').count(), 1);
+    await noOverflow(pn);
+  });
+  await step('aucune erreur JavaScript (D)', async () => assert.deepStrictEqual(errors6, []));
+  await ctx6.close();
 
   const ctx4 = await browser.newContext(tel);
   ctx4.setDefaultTimeout(6000);

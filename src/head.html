@@ -227,6 +227,19 @@ button.card{width:100%;text-align:left;cursor:pointer}
 .etiquettes{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .etq{min-height:48px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-weight:650;font-size:.98rem;cursor:pointer}
 .etq:active{border-color:var(--accent)}
+/* Le geste est le fil de la soirée : on le choisit par compétence, on voit le cursus de chacun, on le note au débrief. */
+.gr-comp{margin-top:18px}
+.gr-comp h3{font-size:1.1rem;font-weight:740}
+.gr-comp .by{color:var(--muted);font-size:.95rem}
+.etq.geste{background:var(--surface);font-family:var(--display);font-stretch:88%;font-weight:700;font-size:1.04rem;border-width:2px;min-height:52px}
+.etq.geste[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.etq.geste[aria-pressed="true"]::before{content:"✓\00A0"}
+.ce-soir{margin-top:12px;padding:12px 14px 14px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
+.ce-soir h3{font-family:var(--display);font-stretch:85%;font-weight:760;font-size:1.25rem}
+.cursus{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;color:var(--muted)}
+.cursus b{color:var(--ink)}
+.geste-fait{color:var(--muted);font-size:.95rem;margin-top:2px}
+.carte-el .grp{margin-top:16px}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}

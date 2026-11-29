@@ -98,7 +98,7 @@ function saveNote(eid,o){
   return true;
 }
 /* Ce moniteur a-t-il déjà noté quelque chose pour cet élève à la séance en cours ? */
-function noteParMoi(e){return !!(e&&S.actif)&&Object.keys(e.j||{}).some(k=>{const x=e.j[k];return x&&x.d===S.seance&&x.m===S.actif&&(x.n>0||!!x.txt);});}
+function noteParMoi(e){return !!(e&&S.actif)&&Object.keys(e.j||{}).some(k=>{const x=e.j[k];return x&&x.d===S.seance&&x.m===S.actif&&(x.n>0||!!x.txt||x.k==="geste");});}
 /* Le mot que ce moniteur a déjà écrit ce soir pour un autre élève : souvent le même pour toute la palanquée. */
 function motDeCeSoir(eid){
   if(!S.actif)return null;
@@ -289,7 +289,12 @@ const moniteursActifs=()=>Array.from(S.moniteurs).filter(p=>p[1].actif!==false).
 const introuvable=()=>'<a class="back" href="#eleves" data-go="eleves">Élèves</a><p class="empty">Cet élève n\'existe pas ou a été supprimé.</p>';
 /* Les mots laissés un jour donné. S'ils étaient plusieurs moniteurs, chacun signe le sien. */
 const mots=j=>j.xs.filter(x=>x.txt).map(x=>'<p class="quote">'+esc(x.txt)+(j.who.length>1?' <small>'+esc(monNom(x.m))+'</small>':"")+'</p>').join("");
-const ceJour=xs=>{const vus=xs.filter(x=>x.k==="comp"&&x.n>0);return vus.length?'<p class="vus">'+esc(vus.map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"en cours")).join(", "))+'.</p>':"";};
+const ceJour=xs=>{
+  // Ce qui a été travaillé ce jour-là : les gestes d'abord, puis les compétences de la fiche qui ont bougé.
+  const ges=xs.filter(x=>x.k==="geste").map(x=>{const t=themeDe(x.ref);return (t?t.t:"Geste")+" "+GNIV[x.n===1||x.n===2?x.n:0].toLowerCase();});
+  const vus=ges.concat(xs.filter(x=>x.k==="comp"&&x.n>0).map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"en cours")));
+  return vus.length?'<p class="vus">'+esc(vus.join(", "))+'.</p>':"";
+};
 
 /* Connexion : qui tient l'appareil */
 function quiEtesVous(){
@@ -611,7 +616,7 @@ function demandeSeance(){
   if(ids.length)d+="Élèves : "+ids.length+"\n"+ids.map((id,i)=>{
     const e=S.eleves.get(id),n=comp?compOf(e,comp.id).n:-1,note=derniereNote(e);
     return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","en cours","acquise"][n]:"")
-      +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
+      +(th&&th.comp?". Sur ce geste, "+cursusTexte(e,th.id):"")+(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
   }).join("\n")+"\n";
   else d+="Élèves : groupe non précisé\n";
   d+="Étape de la progression : "+stadeNom(A.stade).toLowerCase()+"\n";

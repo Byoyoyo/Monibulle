@@ -23,10 +23,12 @@ function soir(){
     Z.cle=cle;Z.plus="";
     Z.etape=ok&&(o.etape===2||o.etape===3)?o.etape:1;
     Z.comps=ok&&Array.isArray(o.comps)?o.comps.filter(c=>COMPS.some(x=>x.id===c)):[];
+    Z.gestes=ok&&Array.isArray(o.gestes)?o.gestes.filter(t=>!!themeDe(t)):[];
+    Z.stades=ok&&o.stades&&typeof o.stades==="object"?o.stades:{};Z.tout=false;
   }
   return Z;
 }
-function soirGarder(){try{const Z=S.ui.soir;localStorage.setItem(LS_SOIR,JSON.stringify({cle:Z.cle,etape:Z.etape,comps:Z.comps}));}catch(e){}}
+function soirGarder(){try{const Z=S.ui.soir;localStorage.setItem(LS_SOIR,JSON.stringify({cle:Z.cle,etape:Z.etape,comps:Z.comps,gestes:Z.gestes,stades:Z.stades}));}catch(e){}}
 /* Les mots en cours sur les cartes du débrief partent tous ensemble, sans rien changer à l'écran si on le demande. */
 function soirNotes(o){palIds().forEach(id=>saveNote(id,Object.assign({quiet:true},o||{})));}
 
@@ -58,35 +60,89 @@ function viewSoir(){
   }
 
   const qui='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul></div>';
+  const gestes=Z.gestes.map(themeDe).filter(Boolean);
   if(et===2){
-    // Ce qu'il reste à travailler, en commençant par ce qui concerne le plus d'élèves.
-    const reste=COMPS.map((c,i)=>({c:c,i:i,qui:els.filter(p=>compOf(p[1],c.id).n<2)})).filter(x=>x.qui.length).sort((a,b)=>b.qui.length-a.qui.length||a.i-b.i);
-    h+=qui+'<h2>Que travaillez-vous ce soir ?</h2>';
-    if(!reste.length)h+='<p class="box ok">Ces élèves ont déjà tout acquis.</p>';
-    else h+='<p class="sub">Cochez ce que vous prévoyez. Vous le retrouverez au débrief, prêt à noter.</p><ul class="prevu">'+reste.map(x=>{
-        const on=Z.comps.indexOf(x.c.id)>=0,tousLa=x.qui.length===els.length;
-        return '<li><button type="button" class="pal-el" id="prevu-'+x.c.id+'" data-action="soir-comp" data-c="'+x.c.id+'" aria-pressed="'+on+'"><span class="nm">'+esc(x.c.t)+'</span>'
-          +'<small>'+(tousLa?(els.length>1?"À travailler par tous":"À travailler"):"À travailler par "+x.qui.map(p=>esc(prenom(p[1]))).join(", "))+'</small></button></li>';
-      }).join("")+'</ul>';
+    // Le geste est le fil de la soirée. On propose ceux des compétences qui restent à ces élèves, les plus partagées d'abord.
+    const parComp=COMPS.map((c,i)=>({c:c,i:i,qui:els.filter(p=>compOf(p[1],c.id).n<2)}));
+    const reste=parComp.filter(x=>x.qui.length).sort((a,b)=>b.qui.length-a.qui.length||a.i-b.i);
+    h+=qui+'<h2>Quel geste travaillez-vous ce soir ?</h2>'
+      +(reste.length||Z.tout?'<p class="sub">Un ou deux gestes suffisent pour une séance. Ils sont rangés par compétence.</p>':'<p class="box ok">Ces élèves ont déjà tout acquis.</p>');
+    (Z.tout?parComp:reste).forEach(x=>{
+      const tousLa=x.qui.length===els.length;
+      h+='<section class="gr-comp" id="gr-'+x.c.id+'"><h3>'+esc(x.c.t)+'</h3><p class="by">'
+        +(!x.qui.length?"Acquise par tous":tousLa?(els.length>1?"À travailler par tous":"À travailler"):"À travailler par "+x.qui.map(p=>esc(prenom(p[1]))).join(", "))+'</p><ul class="etiquettes">'
+        +THEMES.filter(t=>t.comp===x.c.id).map(t=>'<li><button type="button" class="etq geste" id="ge-'+t.id+'" data-action="soir-geste" data-t="'+t.id+'" aria-pressed="'+(Z.gestes.indexOf(t.id)>=0)+'">'+esc(t.t)+'</button></li>').join("")+'</ul></section>';
+    });
+    h+='<p><button type="button" class="link" id="soir-tout" data-action="soir-tout" aria-pressed="'+!!Z.tout+'">'+(Z.tout?"Ne montrer que ce qui reste à travailler":"Voir tous les gestes")+'</button></p>';
+    if(gestes.length){
+      // Pour chaque geste choisi, où en est chacun dans le cursus, et l'étape qui en découle pour ce soir.
+      h+='<h2>Ce soir</h2>';
+      gestes.forEach(t=>{
+        const st=stadeSoir(t.id,els);
+        h+='<section class="ce-soir" id="cs-'+t.id+'"><h3>'+esc(t.t)+'</h3><ul class="cursus">'
+          +els.map(p=>'<li><b>'+esc(prenom(p[1]))+'</b>, '+cursusTexte(p[1],t.id)+'</li>').join("")+'</ul>'
+          +'<div class="field"><label for="stade-'+t.id+'">Étape de ce soir</label><select id="stade-'+t.id+'" data-stade="'+t.id+'">'
+          +STADES.map(s=>'<option value="'+s[0]+'"'+(st===s[0]?" selected":"")+'>'+s[1].split(",")[0]+'</option>').join("")+'</select>'
+          +(Z.stades[t.id]?"":'<p class="hint">Étape proposée d\'après le cursus. Vous pouvez la changer.</p>')+'</div></section>';
+      });
+    }
     const P=sea().plan;
     h+='<button type="button" class="card lien" id="go-seance" data-action="soir-assistant"><span class="nm">'+(P?"Séance préparée":"Proposer un déroulé avec l'IA")+'</span>'
-      +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant prépare une séance adaptée à ces élèves.")+'</span></button>';
+      +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":gestes.length?"L'assistant prépare la séance « "+esc(gestes[0].t)+" » pour ces élèves.":"Choisissez d'abord un geste.")+'</span></button>';
     return h+'<button type="button" class="btn primary wide go" id="soir-debrief" data-action="soir-etape" data-e="3">Après la plongée, noter la séance</button>';
   }
 
-  const prevues=COMPS.filter(c=>Z.comps.indexOf(c.id)>=0);
-  h+='<h2>Débrief</h2><p class="sub">'+(prevues.length?"Les compétences prévues sont en tête de chaque élève.":"Aucune compétence n'a été cochée à la préparation. Ouvrez « Autres compétences » pour noter.")+' Chaque appui est enregistré tout de suite.</p>';
+  // Les compétences du soir : celles des gestes choisis, et celles demandées depuis l'onglet Promo.
+  const compsSoir=COMPS.filter(c=>Z.comps.indexOf(c.id)>=0||gestes.some(t=>t.comp===c.id));
+  h+='<h2>Débrief</h2><p class="sub">'+(gestes.length?"Dites où en est chacun sur le geste du soir. Validez la compétence quand vous la jugez acquise.":compsSoir.length?"Les compétences prévues sont en tête de chaque élève.":"Aucun geste n'a été choisi à la préparation. Ouvrez « Autres compétences » pour noter.")+' Chaque appui est enregistré tout de suite.</p>';
   els.forEach(p=>{
     const id=p[0],e=p[1],st=stats(e),ouvert=Z.plus===id;
     h+='<section class="carte-el" id="carte-'+esc(id)+'"><div class="carte-t"><h3>'+esc(e.nom)+'</h3><span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small></span></div>'
-      +(ouvert?COMPS:prevues).map(c=>{
+      +gestes.map(t=>{
+        const moi=e.j&&e.j[jkey(S.seance,"g-"+t.id,S.actif)],n=moi?moi.n:-1,at=' data-action="geste" data-id="'+esc(id)+'" data-t="'+t.id+'"';
+        return '<div class="pal-l geste-l" id="dg-'+esc(id)+'-'+t.id+'"><h4>'+esc(t.t)+'</h4><p class="trace">'+cap(cursusTexte(e,t.id))+'</p>'
+          +'<div class="seg" role="group" aria-label="'+esc(e.nom+", "+t.t)+'">'+GNIV.map((lib,k)=>'<button type="button" class="g'+k+'" id="gv-'+esc(id)+'-'+t.id+'-'+k+'" aria-pressed="'+(n===k)+'"'+at+' data-n="'+k+'">'+lib+'</button>').join("")+'</div></div>';
+      }).join("")
+      +(gestes.length&&(ouvert||compsSoir.length)?'<p class="grp">'+(ouvert||compsSoir.length>1?"Les compétences de la fiche":"La compétence de la fiche")+'</p>':"")
+      +(ouvert?COMPS:compsSoir).map(c=>{
         const s=compOf(e,c.id),tr=traceDe(s);
         return '<div class="pal-l" id="deb-'+esc(id)+'-'+c.id+'"><h4>'+esc(c.t)+'</h4>'+(tr?'<p class="trace">'+tr+'</p>':"")+troisReponses(id,c.id,s,e.nom+", "+c.t,false)+'</div>';
       }).join("")
-      +'<p><button type="button" class="link" id="plus-'+esc(id)+'" data-action="soir-plus" data-id="'+esc(id)+'" aria-expanded="'+ouvert+'">'+(ouvert?"Revenir aux compétences prévues":"Autres compétences")+'</button></p>'
+      +'<p><button type="button" class="link" id="plus-'+esc(id)+'" data-action="soir-plus" data-id="'+esc(id)+'" aria-expanded="'+ouvert+'">'+(ouvert?"Revenir aux compétences du soir":"Autres compétences")+'</button></p>'
       +noteCarte(id,e)+'</section>';
   });
   return h+'<button type="button" class="btn primary wide go" id="soir-termine" data-action="soir-termine">Terminer la séance</button>';
+}
+/* ===== Le cursus : pour chaque élève, les gestes travaillés, séance après séance =====
+   Une séance sur un geste est une ligne du journal de l'élève : le geste, l'étape travaillée, et où il en est à la fin. */
+const GNIV=["À revoir","En progrès","Maîtrisé"];
+function cursus(e,tid){
+  return Object.keys((e&&e.j)||{}).map(k=>e.j[k]).filter(x=>x&&x.k==="geste"&&x.ref===tid)
+    .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:String(a.ts||"")<String(b.ts||"")?-1:1);
+}
+/* Ce qui a été fait avant la séance en cours de saisie : c'est ce qui décide de l'étape de ce soir. */
+function cursusAvant(e,tid){return cursus(e,tid).filter(x=>x.d<S.seance||(x.d===S.seance&&x.m!==S.actif));}
+function cursusTexte(e,tid,tout){
+  const c=tout?cursus(e,tid):cursusAvant(e,tid);
+  if(!c.length)return "jamais travaillé";
+  const d=c[c.length-1];
+  return plur(c.length,"séance","séances")+", "+GNIV[d.n].toLowerCase()+" le "+fmtC(d.d)+" avec "+esc(monNom(d.m));
+}
+/* L'étape qui attend un élève sur un geste : initiation s'il ne l'a jamais travaillé, maîtrise s'il l'a réussi, sinon perfectionnement. */
+function stadeDe(e,tid){const c=cursusAvant(e,tid);return !c.length?1:c[c.length-1].n===2?3:2;}
+/* L'étape du soir pour la palanquée : celle du moins avancé, sauf si le moniteur en a choisi une autre. */
+function stadeSoir(tid,els){const Z=S.ui.soir;return Z.stades[tid]||String(els.length?Math.min.apply(null,els.map(p=>stadeDe(p[1],tid))):1);}
+/* Où en est l'élève sur le geste, noté par le moniteur à la fin de la séance. */
+function poserGeste(eid,tid,n){
+  withActor(()=>{
+    const e=S.eleves.get(eid),t=themeDe(tid);
+    if(!e||!t||e.archive||readOnly())return;
+    const key=jkey(S.seance,"g-"+tid,S.actif),prev=e.j&&e.j[key];
+    if(prev&&prev.n===n){toast("C'est déjà noté pour ce soir.");return;}
+    const els=palIds().map(id=>[id,S.eleves.get(id)]),patch={j:{},maj:now()};
+    patch.j[key]={k:"geste",ref:tid,n:n,e:+stadeSoir(tid,els),d:S.seance,m:S.actif,uid:S.uid,ts:now()};
+    saved(patchDoc("eleves",eid,patch));
+  });
 }
 /* Le mot sur un élève, dans sa carte de débrief : on dicte, on touche une étiquette, ou on reprend le mot déjà écrit pour un autre. */
 function noteCarte(id,e){
@@ -128,7 +184,8 @@ function viewEleve2(id){
   COMPS.forEach((c,i)=>{
     const s=compOf(e,c.id),tr=traceDe(s);
     h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
-      +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")+'</div></div>'
+      +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")
+      +THEMES.filter(t=>t.comp===c.id&&cursus(e,t.id).length).map(t=>'<p class="geste-fait">'+esc(t.t)+', '+cursusTexte(e,t.id,true)+'</p>').join("")+'</div></div>'
       +troisReponses(id,c.id,s,c.t,ro)+'</li>';
   });
   h+='</ol><h2>Séances passées</h2>';

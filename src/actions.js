@@ -3,19 +3,22 @@ const A={
   "choisir-moniteur"(){S.after=null;openChooser();},
   /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
   "soir-etape"(b){const Z=soir(),e=+b.dataset.e;if(e>1&&!palIds().length)return;if(Z.etape===3&&e!==3)soirNotes({keep:true});Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}},
-  "soir-comp"(b){const Z=soir(),c=b.dataset.c,i=Z.comps.indexOf(c);if(i>=0)Z.comps.splice(i,1);else Z.comps.push(c);soirGarder();render();},
+  "soir-geste"(b){const Z=soir(),t=b.dataset.t,i=Z.gestes.indexOf(t);if(i>=0){Z.gestes.splice(i,1);delete Z.stades[t];}else Z.gestes.push(t);soirGarder();render();},
+  "soir-tout"(){const Z=soir();Z.tout=!Z.tout;render();},
+  "geste"(b){poserGeste(b.dataset.id,b.dataset.t,+b.dataset.n);},
   "soir-plus"(b){const Z=soir(),id=b.dataset.id;Z.plus=Z.plus===id?"":id;render();},
   "soir-assistant"(){
-    // L'assistant s'ouvre sur le thème de la première compétence cochée, s'il n'en a pas déjà un.
-    const Z=soir(),Y=sea(),c=COMPS.find(x=>Z.comps.indexOf(x.id)>=0),t=c?themeDeComp(c.id):null;
-    if(!Y.plan&&t&&(!Y.theme||!themeDe(Y.theme)||Z.comps.indexOf(themeDe(Y.theme).comp)<0)){Y.theme=t.id;Y.fiche=false;}
+    // L'assistant prépare la séance du premier geste choisi, à l'étape qui découle du cursus.
+    const Z=soir(),Y=sea(),t=Z.gestes.length?themeDe(Z.gestes[0]):null;
+    if(!Y.plan&&!t){toast("Choisissez d'abord un geste.","err");return;}
+    if(t&&(!Y.plan||Y.plan.theme!==t.id)){Y.theme=t.id;Y.fiche=false;Y.stade=stadeSoir(t.id,palIds().map(id=>[id,S.eleves.get(id)]));}
     go("seance");
   },
   "soir-termine"(){
     const ids=palIds();
     soirNotes();
     const n=ids.filter(id=>noteParMoi(S.eleves.get(id))).length,Z=soir();
-    Z.etape=1;Z.comps=[];Z.plus="";soirGarder();
+    Z.etape=1;Z.comps=[];Z.gestes=[];Z.stades={};Z.plus="";soirGarder();
     S.ui.promo="eleves";go("promo");
     if(n)toast("Séance notée pour "+plur(n,"élève","élèves"));
   },
@@ -206,6 +209,7 @@ document.addEventListener("change",ev=>{
 /*FIN-SITE*/
   if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
   if(t.id==="sea-stade"){S.ui.sea.stade=t.value;return;}
+  if(t.dataset&&t.dataset.stade){const Z=soir();Z.stades[t.dataset.stade]=t.value;soirGarder();render();return;}
   // Dans une carte de débrief, le mot part dès qu'on quitte le champ.
   if(t.dataset&&t.dataset.note){saveNote(t.dataset.note,{quiet:true,keep:true});return;}
   if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
@@ -213,7 +217,7 @@ document.addEventListener("change",ev=>{
   if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
   if(t.id==="seance-date"){
     // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
-    const pal=S.route.name==="palanquee";
+    const pal=S.route.name==="palanquee"||S.route.name==="soir";
     if(pal)palIds();
     S.seance=validISO(t.value)?t.value:defaultSeance();S.seanceAuto=S.seance===defaultSeance();S.ui.dateOpen=false;
     if(pal){S.ui.pal.cle=palCle();palGarder();}
