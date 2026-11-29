@@ -1,6 +1,6 @@
 # Le relais IA de la mise au propre
 
-Le bouton « Mettre au propre » du site envoie le mot de la séance à ce relais, qui le fait corriger par un modèle
+Le bouton « Corriger avec l'IA » du site envoie le mot de la séance à ce relais, qui le fait corriger par un modèle
 d'IA hébergé chez Cloudflare (Workers AI) et renvoie le texte.
 
 - **Gratuit.** Le plan gratuit de Workers AI donne chaque jour une part de calcul, largement assez pour un club.

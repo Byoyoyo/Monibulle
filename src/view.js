@@ -124,11 +124,11 @@ function outilsMot(cible,dictee){
   let h='<div class="mot-outils">'+(dictee?'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>':"");
   if(S.ia&&!(moi&&I.etat==="fait")){
     const att=moi&&I.etat==="attente";
-    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Mise au propre…":"Mettre au propre")+'</span></button>'
+    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Correction par l'IA…":"Corriger avec l'IA")+'</span></button>'
       +(att?'<button type="button" class="link" id="ia-annuler" data-action="ia-annuler">Annuler</button>':"")+'</p>';
   }
   h+='</div>';
-  if(moi&&I.etat==="fait")h+='<div class="ia-fait" id="ia-fait" role="status"><p>Texte mis au propre par l\'IA. Relisez-le, vous pouvez encore le modifier.</p>'
+  if(moi&&I.etat==="fait")h+='<div class="ia-fait" id="ia-fait" role="status"><p>Texte corrigé par l\'IA. Relisez-le, vous pouvez encore le modifier.</p>'
     +'<p class="ia-choix"><button type="button" class="btn small primary" id="ia-garder" data-action="ia-garder">Garder</button>'
     +'<button type="button" class="btn small" id="ia-revenir" data-action="ia-revenir">Revenir à mon texte</button></p></div>';
   return h;

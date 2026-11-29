@@ -189,8 +189,8 @@ function messageIA(e){
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
   if(c==="reseau")return "Pas de réseau pour l'instant. Votre texte n'a pas bougé.";
   if(c==="delai")return "L'IA met trop de temps à répondre. Votre texte n'a pas bougé.";
-  if(c==="refuse"||c==="not_granted")return "La mise au propre n'est pas autorisée ici.";
-  return "La mise au propre n'a pas marché. Votre texte n'a pas bougé.";
+  if(c==="refuse"||c==="not_granted")return "La correction par l'IA n'est pas autorisée ici.";
+  return "La correction par l'IA n'a pas marché. Votre texte n'a pas bougé.";
 }
 
 const compOf=(e,c)=>(e.comp&&e.comp[c])||{n:0,d:"",m:""};

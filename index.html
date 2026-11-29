@@ -553,8 +553,8 @@ function messageIA(e){
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
   if(c==="reseau")return "Pas de réseau pour l'instant. Votre texte n'a pas bougé.";
   if(c==="delai")return "L'IA met trop de temps à répondre. Votre texte n'a pas bougé.";
-  if(c==="refuse"||c==="not_granted")return "La mise au propre n'est pas autorisée ici.";
-  return "La mise au propre n'a pas marché. Votre texte n'a pas bougé.";
+  if(c==="refuse"||c==="not_granted")return "La correction par l'IA n'est pas autorisée ici.";
+  return "La correction par l'IA n'a pas marché. Votre texte n'a pas bougé.";
 }
 
 const compOf=(e,c)=>(e.comp&&e.comp[c])||{n:0,d:"",m:""};
@@ -788,11 +788,11 @@ function outilsMot(cible,dictee){
   let h='<div class="mot-outils">'+(dictee?'<p class="hint dictee">'+MIC+'<span>Pour dicter, touchez le micro de votre clavier.</span></p>':"");
   if(S.ia&&!(moi&&I.etat==="fait")){
     const att=moi&&I.etat==="attente";
-    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Mise au propre…":"Mettre au propre")+'</span></button>'
+    h+='<p class="ia-ligne"><button type="button" class="btn small ia" id="ia-'+cible+'" data-action="ia-mettre" data-cible="'+cible+'"'+(att?' disabled aria-busy="true"':"")+'>'+PLUME+'<span>'+(att?"Correction par l'IA…":"Corriger avec l'IA")+'</span></button>'
       +(att?'<button type="button" class="link" id="ia-annuler" data-action="ia-annuler">Annuler</button>':"")+'</p>';
   }
   h+='</div>';
-  if(moi&&I.etat==="fait")h+='<div class="ia-fait" id="ia-fait" role="status"><p>Texte mis au propre par l\'IA. Relisez-le, vous pouvez encore le modifier.</p>'
+  if(moi&&I.etat==="fait")h+='<div class="ia-fait" id="ia-fait" role="status"><p>Texte corrigé par l\'IA. Relisez-le, vous pouvez encore le modifier.</p>'
     +'<p class="ia-choix"><button type="button" class="btn small primary" id="ia-garder" data-action="ia-garder">Garder</button>'
     +'<button type="button" class="btn small" id="ia-revenir" data-action="ia-revenir">Revenir à mon texte</button></p></div>';
   return h;
@@ -1313,7 +1313,7 @@ S.login={code:"",mail:"",voir:false,busy:false,err:""};
 
 /* ===== La mise au propre par l'IA passe par un petit relais Cloudflare (cloudflare/relais-ia.js) =====
    Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
-   Tant que l'adresse est vide, le bouton « Mettre au propre » n'apparaît pas. */
+   Tant que l'adresse est vide, le bouton « Corriger avec l'IA » n'apparaît pas. */
 const IA_URL="https://lpc-ia.seb-pham.workers.dev/";
 async function iaRelais(t,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};

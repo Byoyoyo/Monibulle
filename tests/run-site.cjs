@@ -521,10 +521,10 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pi.locator('#ia-note').count(), 1);
     reponse = { status: 502, body: { erreur: 'ia' } };
     await pi.click('#ia-note');
-    await toastDit(pi, /La mise au propre n'a pas marché\. Votre texte n'a pas bougé\./);
+    await toastDit(pi, /La correction par l'IA n'a pas marché\. Votre texte n'a pas bougé\./);
     reponse = { status: 401, body: { erreur: 'connexion' } };
     await pi.click('#ia-note');
-    await toastDit(pi, /La mise au propre n'est pas autorisée ici\./);
+    await toastDit(pi, /La correction par l'IA n'est pas autorisée ici\./);
     assert.strictEqual(await pi.locator('#ia-note').count(), 0, 'le bouton s\'efface');
     assert.strictEqual(await pi.inputValue('#note-seance'), 'palmage a revoir en surface');
   });
