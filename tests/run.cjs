@@ -1421,13 +1421,16 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#ia-garder');
     });
     await step('« Terminer la séance » : tout est enregistré, on arrive sur la promo', async () => {
+      // On complète un mot et on appuie aussitôt : quitter le champ enregistre le mot, et l'appui ne doit pas se perdre.
+      await page.waitForTimeout(300);
+      await page.fill('#note-ex1', "À l'aise. Lestage à revoir. Bonne séance.");
       await page.click('#soir-termine');
       await page.waitForSelector('#row-ex1');
       await toastDit(/^Séance notée pour 2 élèves$/);
       assert.strictEqual(await hash(page), '#promo');
       assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
       await noteEcrite('ex3', 'Remontée à revoir avec Inès.');
-      assert.strictEqual(await noteDe('ex1'), "À l'aise. Lestage à revoir.");
+      assert.strictEqual(await noteDe('ex1'), "À l'aise. Lestage à revoir. Bonne séance.");
       assert.match(await txt(page, '#row-ex3'), /5\/10[\s\S]*Vous avez noté la séance du 27\/11\./);
       // La palanquée reste pour la soirée, la séance repart du premier temps.
       await page.click('#tab-soir');

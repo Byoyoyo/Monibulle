@@ -619,6 +619,9 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pn.waitForFunction(id => { const st = JSON.parse(localStorage.getItem('__fauxfb')), e = st.docs['eleves/' + id]; return !!(e && e.comp && e.comp.c1); }, cam);
     assert.strictEqual(await pn.locator('#ia-e-' + cam).count(), 1, 'la correction par l\'IA est sur chaque carte');
     await pn.locator('#carte-' + noa2 + ' .etq').nth(1).click();
+    await pn.waitForFunction(id => { const e = JSON.parse(localStorage.getItem('__fauxfb')).docs['eleves/' + id]; return Object.keys(e.j || {}).some(k => /_note_/.test(k)); }, noa2);
+    await pn.waitForTimeout(300);
+    // On écrit un mot et on appuie aussitôt sur « Terminer » : quitter le champ enregistre le mot, et l'appui ne doit pas se perdre.
     await pn.fill('#note-' + cam, 'Très bonne séance.');
     await pn.click('#soir-termine');
     await pn.waitForSelector('#row-' + cam);
