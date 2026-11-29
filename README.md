@@ -9,7 +9,12 @@ puis dit où en est l'élève sur chaque compétence. Le moniteur suivant retrou
 
 ## Où la voir
 
-Le site est servi par GitHub Pages à l'adresse https://byoyoyo.github.io/Suivi-n1/
+Le site est à l'adresse https://lpc-moniteurs.fr/
+
+Il est servi par GitHub Pages. Le nom de domaine `lpc-moniteurs.fr` est enregistré chez OVHcloud :
+quatre enregistrements A vers GitHub Pages pour le nom lui-même, un CNAME `www` vers `byoyoyo.github.io.`,
+et le fichier `CNAME` à la racine de ce dépôt qui dit à GitHub quel nom servir.
+L'ancienne adresse https://byoyoyo.github.io/Suivi-n1/ renvoie vers la nouvelle.
 
 Il demande le code du club une fois par appareil, puis chaque moniteur touche son nom.
 Les données sont dans la base Firestore du projet Firebase `lpc-suivi-n1`, hébergée à Paris.
@@ -34,6 +39,7 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 | `index.html` | Le site tel qu'il est servi. Ne pas le modifier à la main, il est assemblé. |
 | `vendor/` | Les trois fichiers du SDK Firebase, servis par le site lui-même. Voir `vendor/LISEZMOI.md`. |
 | `firestore.rules` | La copie de référence des règles d'accès de la base. |
+| `CNAME` | Le nom de domaine du site, lu par GitHub Pages. Ne pas le supprimer. |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Ce qui permet d'ajouter le site à l'écran d'accueil d'un téléphone. |
 | `src/` | Les sources, en sept morceaux (en-tête et styles, données, écrans, exports, base Firebase, actions, démarrage). |
 | `build.py` | Assemble `index.html` (le site) et `build/artefact.html` (la maquette publiée dans Claude, avec ses élèves d'exemple). |
