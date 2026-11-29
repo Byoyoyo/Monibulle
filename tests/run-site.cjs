@@ -403,7 +403,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     noa = await idDe(p, 'Noa B.');
     await carte(p, 'Noa B.').click();
     await p.waitForSelector('#continuer');
-    assert.strictEqual(await p.locator('#ia-note').count(), 0, 'pas de bouton IA tant que le relais n\'est pas branché');
+    assert.strictEqual(await p.locator('#ia-note').count(), 1, 'le bouton IA est là, le relais est branché');
     await p.fill('#note-seance', 'Première séance.');
     await p.click('#continuer');
     await p.waitForSelector('.seg');
@@ -471,15 +471,15 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await ctx3.close();
 
   console.log('C. Mise au propre par le relais Cloudflare (relais imité)');
-  // Le site tel qu'il sera une fois l'adresse du relais renseignée : on la pose dans la page servie, le relais est imité.
+  // Le vrai relais est remplacé par une imitation : on change son adresse dans la page servie.
   const RELAIS = 'https://relais-ia.exemple.workers.dev/';
   const ctx5 = await browser.newContext(tel);
   ctx5.setDefaultTimeout(6000);
   await fauxSdk(ctx5);
   await ctx5.route(u => u.href === srv.url + '/' || u.href === srv.url + '/index.html', async r => {
     const corps = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
-    assert.ok(corps.includes('const IA_URL="";'));
-    await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace('const IA_URL="";', 'const IA_URL=' + JSON.stringify(RELAIS) + ';') });
+    assert.ok(corps.includes('const IA_URL="https://lpc-ia.seb-pham.workers.dev/";'));
+    await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace(/const IA_URL="[^"]*";/, 'const IA_URL=' + JSON.stringify(RELAIS) + ';') });
   });
   const recus = [];
   let reponse = { status: 200, body: { texte: '[E1] a bien travaillé le poumon-ballast.' } };

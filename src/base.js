@@ -15,7 +15,7 @@ S.login={code:"",mail:"",voir:false,busy:false,err:""};
 /* ===== La mise au propre par l'IA passe par un petit relais Cloudflare (cloudflare/relais-ia.js) =====
    Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
    Tant que l'adresse est vide, le bouton « Mettre au propre » n'apparaît pas. */
-const IA_URL="";
+const IA_URL="https://lpc-ia.seb-pham.workers.dev/";
 async function iaRelais(t,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;

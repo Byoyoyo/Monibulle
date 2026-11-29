@@ -33,8 +33,9 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 - **Trois collections** : `eleves`, `moniteurs`, et `club` (un seul document, `config`).
 - **La mise au propre par l'IA** passe par un petit relais Cloudflare (`cloudflare/relais-ia.js`), sur le plan
   gratuit de Workers AI. Le site remplace les prénoms des élèves par des repères avant l'envoi. Le relais n'accepte
-  que le site et le compte du club, garde la consigne, et ne conserve rien. Tant que `IA_URL` est vide dans
-  `src/base.js`, le bouton « Mettre au propre » n'apparaît pas. Mise en place dans `cloudflare/LISEZMOI.md`.
+  que le site et le compte du club, garde la consigne, et ne conserve rien. Le relais est à l'adresse
+  https://lpc-ia.seb-pham.workers.dev (constante `IA_URL` de `src/base.js`). Vide, le bouton n'apparaîtrait pas.
+  Mise en place dans `cloudflare/LISEZMOI.md`.
 
 ## Ce qu'il y a dans ce dépôt
 
