@@ -1367,6 +1367,20 @@ const LONGWAIT = { timeout: 12000 };
       assert.ok(envoi.includes("<fiche>\nThème : Réagir à une panne d'air\nObjectif : ") && envoi.includes('\n\nThème : Vidage de masque\nObjectif : '), 'les deux fiches du club sont jointes');
       assert.ok(!/Étape de la progression/.test(envoi.split('<demande>')[2] || envoi.split('<demande>')[1]), 'les étapes sont données thème par thème');
       assert.match(await txt(page, '#sea-plan .by'), /^Réagir à une panne d'air et Vidage de masque, grand bain, 2 m au plus, 60 minutes dans l'eau$/);
+      // Sous la proposition, un gros bouton mène au débrief, pour noter après la plongée.
+      assert.deepStrictEqual(await page.evaluate(() => { const e = document.querySelector('#sea-effacer'), n = document.querySelector('#sea-noter'); return [n.textContent, !!(e.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)]; }), ['Noter la séance', true]);
+      assert.match(await txt(page, '#sea-noter-aide'), /^Après la plongée\. Vous arrivez au débrief, pour dire où en est chaque élève\.$/);
+      await noOverflow(page);
+      await page.click('#sea-noter');
+      await page.waitForSelector('.carte-el');
+      assert.strictEqual(await etape(), 'Débrief');
+      assert.strictEqual(await hash(page), '#soir');
+      assert.deepStrictEqual(await textes('#carte-ex3 h4'), ["Réagir à une panne d'air", 'Vidage de masque', 'Se ventiler', 'Appliquer les conduites de sécurité']);
+      // La séance proposée se relit depuis l'étape « Préparer ».
+      await page.click('#soir-2');
+      await page.waitForSelector('#go-seance');
+      await page.click('#go-seance');
+      await page.waitForSelector('#sea-plan');
       await page.click('a.back');
       await page.waitForSelector('#cs-vdm');
       assert.strictEqual(await page.getAttribute('#ge-vdm', 'aria-pressed'), 'true');
