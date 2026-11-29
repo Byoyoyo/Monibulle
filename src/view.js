@@ -278,6 +278,7 @@ function render(){
 function view(){
 /*SITE*/
   if(S.fatal)return viewPanne();
+  if(S.depart)return '<p class="empty" id="depart">Déconnexion…</p>';
   if(S.mode==="login")return viewConnexion();
   if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
 /*FIN-SITE*/

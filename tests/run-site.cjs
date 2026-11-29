@@ -757,11 +757,16 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('avec le code administrateur, sur le même appareil : tout est ouvert', async () => {
     await pm.waitForTimeout(700);
+    // Le site est ouvert dans un autre onglet : effacer les données gardées n'aboutit jamais. La déconnexion ne doit pas rester en plan.
+    await pm.evaluate(() => { const st = JSON.parse(localStorage.getItem('__fauxfb')); st.efface = 'bloque'; localStorage.setItem('__fauxfb', JSON.stringify(st)); });
     await pm.click('#tab-club');
     await pm.click('#deco');
     await pm.waitForSelector('#modal [data-action="confirmer-deconnexion"]');
     await pm.click('#modal [data-action="confirmer-deconnexion"]');
+    await pm.waitForSelector('#depart');
+    assert.strictEqual(await pm.locator('#k-code').count(), 0, 'pas d\'écran du code avant le rechargement');
     await pm.waitForSelector('#k-code', { timeout: 15000 });
+    assert.strictEqual(await pm.evaluate(() => { try { firebase.firestore().collection('eleves').onSnapshot({}, () => {}, () => {}); return 'ouverte'; } catch (e) { return 'fermée'; } }), 'ouverte', 'la page a été rechargée, la base est neuve');
     await connexion(pm, CODE);
     await pm.waitForSelector('#qui-m1, #tab-promo', { timeout: 15000 });
     if (await pm.locator('#qui-m1').count()) await pm.click('#qui-m1');
@@ -775,6 +780,20 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await ajouterEleve(pm, 'Noa B.');
     assert.strictEqual(await pm.locator('.card.el').count(), 2);
     assert.strictEqual((await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')))).user.email, IDENT_ADMIN);
+  });
+  await step('une base restée fermée sur la page : après le code, la page se relance toute seule et s\'ouvre', async () => {
+    await pm.waitForTimeout(500);
+    await pm.click('#tab-club');
+    await pm.click('#deco');
+    await pm.click('#modal [data-action="confirmer-deconnexion"]');
+    await pm.waitForSelector('#k-code', { timeout: 15000 });
+    await pm.evaluate(() => firebase.firestore().terminate());
+    await connexion(pm, CODE);
+    await pm.waitForSelector('#qui-m1, #tab-promo', { timeout: 15000 });
+    if (await pm.locator('#qui-m1').count()) await pm.click('#qui-m1');
+    await pm.click('#tab-promo');
+    await pm.waitForSelector('#row-e1');
+    assert.strictEqual(await pm.locator('.card.el').count(), 2);
   });
   await step('aucune erreur JavaScript (E)', async () => assert.deepStrictEqual(errors7, []));
   await ctx7.close();

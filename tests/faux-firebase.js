@@ -36,14 +36,18 @@
     if (!permis(st, path, avant, st.docs[path])) return ko(err('permission-denied'));
     ecrire(st); prevenir(); ok();
   }, 40));
+  let fermee = false;
+  const ouverte = () => { if (fermee) throw err('failed-precondition'); };
   const store = {
-    settings() {}, enablePersistence() { return Promise.resolve(); }, terminate() { return Promise.resolve(); }, clearPersistence() { return Promise.resolve(); },
+    settings() {}, enablePersistence() { return Promise.resolve(); }, terminate() { fermee = true; return Promise.resolve(); },
+    // « efface: 'bloque' » imite un autre onglet qui garde la base ouverte : l'effacement ne finit jamais.
+    clearPersistence() { return lire().efface === 'bloque' ? new Promise(() => {}) : Promise.resolve(); },
     collection(nom) {
-      return { onSnapshot(opt, cb, ko) { return ecoute(() => { const docs = Object.keys(lire().docs || {}).filter(p => p.indexOf(nom + '/') === 0).map(docSnap); return { size: docs.length, docs: docs, forEach: g => docs.forEach(g), metadata: meta }; }, cb, ko); } };
+      return { onSnapshot(opt, cb, ko) { ouverte(); return ecoute(() => { const docs = Object.keys(lire().docs || {}).filter(p => p.indexOf(nom + '/') === 0).map(docSnap); return { size: docs.length, docs: docs, forEach: g => docs.forEach(g), metadata: meta }; }, cb, ko); } };
     },
     doc(path) {
       return {
-        onSnapshot(opt, cb, ko) { return ecoute(() => docSnap(path), cb, ko); },
+        onSnapshot(opt, cb, ko) { ouverte(); return ecoute(() => docSnap(path), cb, ko); },
         get() { return Promise.resolve(docSnap(path)); },
         set(data) { return op(path, st => { st.docs[path] = copie(data); }); },
         update(...a) {

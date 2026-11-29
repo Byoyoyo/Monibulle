@@ -10,6 +10,7 @@ const IDENTIFIANT="moniteurs@lpc-suivi-n1.firebaseapp.com";
    L'écran de connexion n'a qu'un champ. Le code tapé est essayé comme code moniteur, puis comme code administrateur. */
 const IDENT_ADMIN="admin@lpc-suivi-n1.firebaseapp.com";
 const LS_VU="suivi-n1-vu";
+const SS_RELANCE="suivi-n1-relance";
 let auth=null,store=null,arrets=[],enCours=0,tSync=0;
 const metas={e:null,m:null,c:null};
 S.sync={hors:false,attente:false,persist:true};
@@ -58,7 +59,7 @@ function ecouter(){
   const carte=snap=>{const m=new Map();snap.forEach(d=>{m.set(d.id,d.data());});return m;};
   const panne=err=>{S.loaded={e:true,m:true};S.fatal=(err&&err.code)||"unavailable";render();};
   arrets=[
-    store.collection("eleves").onSnapshot(opt,snap=>{S.eleves=carte(snap);S.loaded.e=true;metas.e=snap.metadata;majSync();render();},panne),
+    store.collection("eleves").onSnapshot(opt,snap=>{try{sessionStorage.removeItem(SS_RELANCE);}catch(x){}S.eleves=carte(snap);S.loaded.e=true;metas.e=snap.metadata;majSync();render();},panne),
     store.collection("moniteurs").onSnapshot(opt,snap=>{
       S.moniteurs=carte(snap);
       if(!snap.metadata.fromCache)dejaVu(true);
@@ -121,7 +122,14 @@ function ouvrir(u){
   if(S.mode==="live")return;
   S.login={code:"",mail:"",voir:false,busy:false,err:""};
   S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
-  ecouter();render();
+  // Une base déjà fermée (déconnexion restée en plan) refuse toute écoute : on repart d'une page neuve, une seule fois.
+  try{ecouter();}
+  catch(e){
+    let deja=false;try{deja=sessionStorage.getItem(SS_RELANCE)==="1";sessionStorage.setItem(SS_RELANCE,"1");}catch(x){deja=true;}
+    if(!deja){location.reload();return;}
+    S.loaded={e:true,m:true};S.fatal="init";
+  }
+  render();
 }
 function fermer(){
   arrets.forEach(f=>{try{f();}catch(e){}});arrets=[];
@@ -194,6 +202,11 @@ function viewPanne(){
 /* Se déconnecter efface aussi les données gardées sur l'appareil : il ne reste rien du club sur un téléphone prêté ou partagé. */
 function deconnecter(){
   const fin=()=>{try{localStorage.removeItem(LS_VU);}catch(e){}lsSet(null);location.reload();};
-  auth.signOut().then(()=>store.terminate()).then(()=>store.clearPersistence()).then(fin,fin);
+  // Si le site est ouvert dans un autre onglet, effacer les données gardées peut attendre sans fin : on ne patiente pas plus de deux secondes
+  // avant de recharger la page. Sans ce rechargement, la base resterait fermée et la connexion suivante tournerait dans le vide.
+  const patience=()=>new Promise(r=>setTimeout(r,2000));
+  // En attendant, on n'affiche pas l'écran du code : ce qu'on y taperait serait perdu au rechargement.
+  S.depart=true;render();
+  auth.signOut().then(()=>Promise.race([store.terminate().then(()=>store.clearPersistence()),patience()])).then(fin,fin);
 }
 /*FIN-SITE*/
