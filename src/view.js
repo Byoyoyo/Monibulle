@@ -160,7 +160,7 @@ async function lancerIA(c){
   const avant=texteCible(c);
   if(avant.trim().split(/\s+/).filter(Boolean).length<3){toast("Écrivez ou dictez d'abord quelques mots.","err");return;}
 /*SITE*/
-  if(S.sync.hors){toast(messageIA({code:"reseau"}),"err");return;}
+  if(navigator.onLine===false){toast(messageIA({code:"reseau"}),"err");return;}
 /*FIN-SITE*/
   poserCible(c,avant);
   const n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
@@ -661,7 +661,7 @@ async function lancerSeance(){
     if(A.theme!=="autre"&&!themeDe(A.theme)){toast("Choisissez d'abord un thème.","err");return;}
   }
 /*SITE*/
-  if(S.sync.hors){toast(messageSeance({code:"reseau"}),"err");return;}
+  if(navigator.onLine===false){toast(messageSeance({code:"reseau"}),"err");return;}
 /*FIN-SITE*/
   const q=demandeSeance(),n=++iaSeq,ctl=typeof AbortController==="function"?new AbortController():null;
   A.etat="attente";A.n=n;A.ctl=ctl;A.delai=false;render();

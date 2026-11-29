@@ -489,6 +489,9 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await ctx5.route(RELAIS, async r => {
     const q = r.request();
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': srv.url, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
+    // « bloque » : l'appel n'aboutit pas, comme derrière un filtre réseau. « coupe » : la liaison tombe pendant l'attente.
+    if (reponse.bloque) return r.abort();
+    if (reponse.coupe) { await new Promise(f => setTimeout(f, 4300)); return r.abort(); }
     recus.push({ auth: q.headers()['authorization'], corps: q.postDataJSON() });
     await r.fulfill({ status: reponse.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': srv.url }, body: JSON.stringify(reponse.body) });
   });
@@ -525,6 +528,18 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     reponse = { status: 502, body: { erreur: 'ia' } };
     await pi.click('#ia-note');
     await toastDit(pi, /La correction par l'IA n'a pas marché\. Votre texte n'a pas bougé\./);
+    // Le relais injoignable n'est pas une panne de réseau : le message le dit, pour qu'on cherche au bon endroit.
+    reponse = { bloque: true };
+    await pi.click('#ia-note');
+    await toastDit(pi, /^L'IA n'a pas pu être jointe depuis cet appareil\. Votre texte n'a pas bougé\.$/);
+    reponse = { coupe: true };
+    await pi.click('#ia-note');
+    await toastDit(pi, /^La liaison avec l'IA s'est coupée en route\. Votre texte n'a pas bougé\.$/);
+    await ctx5.setOffline(true);
+    await pi.click('#ia-note');
+    await toastDit(pi, /^Pas de réseau pour l'instant\. Votre texte n'a pas bougé\.$/);
+    await ctx5.setOffline(false);
+    assert.strictEqual(await pi.inputValue('#note-seance'), 'palmage a revoir en surface');
     reponse = { status: 401, body: { erreur: 'connexion' } };
     await pi.click('#ia-note');
     await toastDit(pi, /La correction par l'IA n'est pas autorisée ici\./);
@@ -558,6 +573,9 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     reponse = { status: 400, body: { erreur: 'texte' } };
     await pi.click('#sea-go');
     await toastDit(pi, /L'assistant de séance n'est pas encore branché sur ce site\./);
+    reponse = { bloque: true };
+    await pi.click('#sea-go');
+    await toastDit(pi, /^L'assistant n'a pas pu être joint depuis cet appareil\. La fiche du club reste lisible\.$/);
     assert.strictEqual(await pi.locator('#sea-plan').count(), 1, 'la proposition d\'avant reste');
   });
   await step('aucune erreur JavaScript (C)', async () => assert.deepStrictEqual(errors5, []));
@@ -714,6 +732,19 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('aucune erreur JavaScript (E)', async () => assert.deepStrictEqual(errors7, []));
   await ctx7.close();
+
+  console.log('F. Le site ouvert en http bascule en https');
+  const ctx8 = await browser.newContext(tel);
+  const ph = await ctx8.newPage();
+  const page8 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  await ctx8.route('http://lpc-moniteurs.fr/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page8 }));
+  await ctx8.route('https://lpc-moniteurs.fr/**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!DOCTYPE html><title>https</title><p id="arrive">ok</p>' }));
+  await step('ouvert en http, le site repart tout seul en https, à la même page', async () => {
+    await ph.goto('http://lpc-moniteurs.fr/?nav=1#seance', { waitUntil: 'commit' });
+    await ph.waitForSelector('#arrive');
+    assert.strictEqual(ph.url(), 'https://lpc-moniteurs.fr/?nav=1#seance');
+  });
+  await ctx8.close();
 
   const ctx4 = await browser.newContext(tel);
   ctx4.setDefaultTimeout(6000);

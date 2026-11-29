@@ -23,9 +23,12 @@ async function iaRelais(tache,c,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;
   try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
+  /* L'appel n'a pas abouti. Trois cas à ne pas confondre : l'appareil est hors ligne ; le relais est injoignable
+     (adresse bloquée par le réseau, relais en panne) ; ou la liaison est tombée pendant que le modèle travaillait. */
+  const t0=Date.now(),echec=()=>({code:navigator.onLine===false||S.sync.hors?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
   let r;
   try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
-  catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:{code:"reseau"};}
+  catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:echec();}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&typeof j.texte==="string")return j.texte;
   // Un relais resté à l'ancienne version ne connaît pas encore la tâche « seance » : il répond 400.
