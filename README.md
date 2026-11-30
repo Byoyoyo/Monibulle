@@ -1,20 +1,39 @@
-# Suivi Niveau 1 LPC
+# Monibulle
 
-Une appli pour suivre les élèves plongeurs Niveau 1 du club, séance après séance.
-Elle reprend la fiche de suivi et d'évaluation N1 du club (les 10 compétences, Acquise ou À travailler),
-qui est elle-même celle que la FFESSM propose à la fin du MFT Niveau 1.
+Monibulle aide les moniteurs d'un club de plongée à suivre leurs élèves Niveau 1, séance après séance.
+Il reprend la fiche de suivi et d'évaluation que la FFESSM propose à la fin du MFT Niveau 1,
+avec ses 10 compétences notées Acquise ou À travailler.
 
-Le moniteur touche son nom, choisit un élève, dicte ce qu'il a fait pendant la séance,
-puis dit où en est l'élève sur chaque compétence. Le moniteur suivant retrouve tout.
+Le moniteur touche son nom, compose sa palanquée et prépare sa séance. Au débrief, il note ce que chaque élève
+a fait et où il en est sur chaque compétence. Le moniteur suivant retrouve tout.
+
+Le projet est né au club LPC sous le nom « Suivi Niveau 1 LPC ». Il s'ouvre maintenant à d'autres clubs.
+
+## Ce que fait l'appli
+
+- Le suivi de chaque élève sur les 10 compétences du Niveau 1, avec le journal de ses séances.
+- Un assistant qui propose un déroulé de séance selon le lieu, la profondeur, la durée et les élèves présents.
+- Le rappel des règles de sécurité qui s'appliquent à la séance, chacune avec sa référence au Code du sport
+  ou au manuel de l'initiateur FFESSM. Ce rappel ne remplace ni les textes ni le directeur de plongée.
+- La mise au propre par l'IA des notes dictées au bord du bassin.
+- Deux codes d'accès, un pour les moniteurs et un pour l'administrateur qui gère les élèves et les moniteurs.
+- Le tableau de la promotion et des exports.
+
+## Où en est le projet
+
+- Le site est en ligne pour le LPC, et ce README décrit ce site-là.
+- Le mode plusieurs clubs est prêt et testé sur la branche `monibulle-clubs`. Chaque club y a son espace étanche,
+  ses deux codes et son administrateur.
+- La suite est le passage à l'adresse monibulle.fr, avec un projet Firebase et un relais Cloudflare au nom de Monibulle.
 
 ## Où la voir
 
-Le site est à l'adresse https://lpc-moniteurs.fr/
+Le site du LPC est à l'adresse https://lpc-moniteurs.fr/
 
-Il est servi par GitHub Pages. Le nom de domaine `lpc-moniteurs.fr` est enregistré chez OVHcloud :
-quatre enregistrements A vers GitHub Pages pour le nom lui-même, un CNAME `www` vers `byoyoyo.github.io.`,
-et le fichier `CNAME` à la racine de ce dépôt qui dit à GitHub quel nom servir.
-Le dépôt s'appelle `Monibulle` depuis le 30 novembre 2026. La toute première adresse,
+Il est servi par GitHub Pages depuis ce dépôt. Le nom de domaine `lpc-moniteurs.fr` est enregistré chez OVHcloud,
+avec quatre enregistrements A vers GitHub Pages pour le nom lui-même et un CNAME `www` vers `byoyoyo.github.io.`.
+Le fichier `CNAME` à la racine de ce dépôt dit à GitHub quel nom servir.
+Le dépôt s'appelait `Suivi-n1` jusqu'au 30 novembre 2026. La toute première adresse du site,
 byoyoyo.github.io/Suivi-n1, ne répond plus depuis ce renommage.
 
 Il demande le code du club une fois par appareil, puis chaque moniteur touche son nom.
