@@ -13,7 +13,8 @@
   class FieldPath { constructor(...s) { this.s = s; } }
   const docSnap = path => { const v = (lire().docs || {})[path]; return { id: path.split('/').pop(), exists: v !== undefined, data: () => v === undefined ? undefined : copie(v), metadata: meta }; };
   function ecoute(lecture, cb, ko, chemin) {
-    const f = () => { const st = lire(); if (st.refus || !lisible(st, chemin)) { ecoutes.delete(f); ko(err('permission-denied')); } else cb(lecture()); };
+    // « muet » : la base ne répond jamais, comme quand un autre onglet la tient.
+    const f = () => { const st = lire(); if (st.muet) return; if (st.refus || !lisible(st, chemin)) { ecoutes.delete(f); ko(err('permission-denied')); } else cb(lecture()); };
     ecoutes.add(f); setTimeout(f, 30);
     return () => ecoutes.delete(f);
   }

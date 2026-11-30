@@ -283,6 +283,13 @@ function view(){
   if(S.mode==="login")return viewConnexion();
   if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
 /*FIN-SITE*/
+/*SITE*/
+  // La base ne répond pas : plutôt qu'un « Chargement… » sans fin, une sortie.
+  if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal&&Date.now()-(S.debutCharge||0)>10000)
+    return '<h1 id="lent">Le chargement est long</h1><p class="sub">La base ne répond pas encore. Si Monibulle est ouvert dans d\'autres onglets, fermez-les, puis rechargez la page. Vérifiez aussi la connexion.</p>'
+      +'<div class="actions"><button type="button" class="btn primary" id="lent-recharger" data-action="recharger">Recharger la page</button>'
+      +'<button type="button" class="btn" id="lent-deco" data-action="deconnexion">Se déconnecter</button></div>';
+/*FIN-SITE*/
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
 /*SITE*/
   // Le compte de la plateforme n'a pas de club : il ne voit que la liste des clubs.

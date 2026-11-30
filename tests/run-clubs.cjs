@@ -446,6 +446,22 @@ const essais = (page, liste) => page.evaluate(async liste => {
     assert.strictEqual(await page.locator('#deco-porte').count(), 1);
   });
 
+  await step('une base qui ne répond pas : au bout de dix secondes, l\'écran le dit et laisse recharger ou se déconnecter', async () => {
+    await page.goto(srv.url + '/?club=abysse');
+    await porte(page, PORTE('Abysse Plongée'));
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('__fauxfb')); st.muet = true; localStorage.setItem('__fauxfb', JSON.stringify(st)); });
+    await connexion(page, 'abysse-moniteurs-1');
+    await page.waitForSelector('.empty', { timeout: 15000 });
+    assert.strictEqual(await txt(page, '.empty'), 'Chargement…');
+    await page.waitForSelector('#lent', { timeout: 15000 });
+    assert.strictEqual(await txt(page, '#lent'), 'Le chargement est long');
+    await noOverflow(page);
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('__fauxfb')); delete st.muet; localStorage.setItem('__fauxfb', JSON.stringify(st)); });
+    await page.click('#lent-deco');
+    await page.click('#modal [data-action="confirmer-deconnexion"]');
+    await porte(page, PORTE('Abysse Plongée'));
+  });
+
   await step('des comptes sans club ouvert n\'ont accès à rien : la base refuse, et l\'écran le dit', async () => {
     await page.goto(srv.url + '/?club=pirate');
     await porte(page, INCONNU('pirate'));

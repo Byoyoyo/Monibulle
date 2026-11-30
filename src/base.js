@@ -222,6 +222,8 @@ function ouvrir(u){
   if(S.mode==="live")return;
   S.login={code:"",mail:"",voir:false,busy:false,err:""};
   S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  // Si la base tarde à répondre, l'écran le dit au bout de dix secondes et laisse recharger ou se déconnecter.
+  S.debutCharge=Date.now();setTimeout(()=>{if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))render();},10100);
   // Une base déjà fermée (déconnexion restée en plan) refuse toute écoute : on repart d'une page neuve, une seule fois.
   try{ecouter();}
   catch(e){
