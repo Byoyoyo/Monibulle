@@ -14,7 +14,8 @@ Le site est à l'adresse https://lpc-moniteurs.fr/
 Il est servi par GitHub Pages. Le nom de domaine `lpc-moniteurs.fr` est enregistré chez OVHcloud :
 quatre enregistrements A vers GitHub Pages pour le nom lui-même, un CNAME `www` vers `byoyoyo.github.io.`,
 et le fichier `CNAME` à la racine de ce dépôt qui dit à GitHub quel nom servir.
-L'ancienne adresse https://byoyoyo.github.io/Suivi-n1/ renvoie vers la nouvelle.
+Le dépôt s'appelle `Monibulle` depuis le 30 novembre 2026. La toute première adresse,
+byoyoyo.github.io/Suivi-n1, ne répond plus depuis ce renommage.
 
 Il demande le code du club une fois par appareil, puis chaque moniteur touche son nom.
 Les données sont dans la base Firestore du projet Firebase `lpc-suivi-n1`, hébergée à Paris.
