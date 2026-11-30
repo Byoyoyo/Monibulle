@@ -2,7 +2,7 @@
 /* ===== La base du club : Firebase (connexion par code, données dans Firestore) =====
    Ces valeurs ne sont pas un secret. Firebase les prévoit publiques : ce qui protège les données,
    c'est le code du club et les règles d'accès de la base (fichier firestore.rules). */
-const FB={apiKey:"A_RECEVOIR",authDomain:"monibulle-app.firebaseapp.com",projectId:"monibulle-app",storageBucket:"monibulle-app.firebasestorage.app",messagingSenderId:"A_RECEVOIR",appId:"A_RECEVOIR"};
+const FB={apiKey:"AIzaSyBK8tdFYmp5GQKdOib6FJjYJ1ytXKG27oU",authDomain:"monibulle-app.firebaseapp.com",projectId:"monibulle-app",storageBucket:"monibulle-app.firebasestorage.app",messagingSenderId:"152522749330",appId:"1:152522749330:web:5ea1cd1e2233f40489fd4b"};
 /* Deux comptes par club, celui des moniteurs et celui de l'administrateur : moniteurs.<identifiant>@… et admin.<identifiant>@…
    Ce ne sont pas de vraies boîtes mail, seulement des identifiants : les moniteurs ne tapent que le mot de passe, le « code du club ».
    L'écran de connexion n'a qu'un champ, et le code tapé est essayé comme code moniteur, puis comme code administrateur.
