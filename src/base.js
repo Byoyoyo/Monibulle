@@ -93,6 +93,32 @@ async function iaRelais(tache,c,signal){
   throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&tache==="seance"?"indispo":"panne"};
 }
 if(IA_URL){iaFn=iaRelais;S.ia=true;}
+/* Les comptes des clubs passent par le même relais, qui seul a le droit de les créer (voir cloudflare/relais-ia.js).
+   Les codes partent dans la demande et ne sont gardés nulle part, ni ici ni là-bas. */
+async function relaisComptes(corps){
+  const u=auth&&auth.currentUser;if(!u)throw {code:"connexion"};
+  let tok;try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
+  let r;
+  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(corps)});}
+  catch(e){throw {code:navigator.onLine===false?"reseau":"injoignable"};}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(r.ok&&j&&j.ok)return true;
+  throw {code:(j&&j.erreur)||"panne"};
+}
+function messageComptes(e){
+  const c=e&&e.code;
+  return c==="cle"?"La création des comptes n'est pas encore branchée dans Cloudflare. Créez les deux comptes dans la console Firebase."
+    :c==="deja"?"Ce club est déjà ouvert."
+    :c==="ferme"?"Ce club n'est pas ouvert."
+    :c==="meme"?"Les deux comptes d'un club doivent avoir des codes différents."
+    :c==="code"?"Un code fait six caractères au moins, sans espace au début ni à la fin."
+    :c==="club"?"Cet identifiant n'est pas valable."
+    :c==="google"?"Google n'a pas répondu. Réessayez dans un instant."
+    :c==="connexion"?"Le relais refuse cette demande. Reconnectez-vous à l'espace Monibulle."
+    :c==="reseau"?"Pas de réseau. Réessayez quand la connexion revient."
+    :c==="injoignable"?"Le relais ne répond pas. Réessayez dans un instant."
+    :"La demande n'a pas abouti. Réessayez dans un instant.";
+}
 
 /* Cet appareil a-t-il déjà reçu la liste du club au moins une fois ? */
 function dejaVu(oui){try{if(oui)localStorage.setItem(LS_VU,"1");return localStorage.getItem(LS_VU)==="1";}catch(e){return false;}}
@@ -301,15 +327,27 @@ function viewPlateforme(){
   const O=S.ui.ouverture,cl=Array.from(S.clubs).sort((a,b)=>String(a[1].nom||a[0]).localeCompare(String(b[1].nom||b[0]),"fr"));
   const copier=(t,libelle,id)=>'<button type="button" class="link" id="'+id+'" data-action="copier" data-texte="'+esc(t)+'">'+libelle+'</button>';
   let h='<h1 id="pf-t">Monibulle, les clubs</h1><p class="sub">Chaque club a son espace, ses deux codes et son lien. Vous seul pouvez en ouvrir un, et vous ne voyez pas ce qu\'il contient.</p>';
-  h+=cl.length?'<ul class="clubs" id="pf-clubs">'+cl.map(p=>'<li id="club-'+esc(p[0])+'"><span class="nm">'+esc(p[1].nom||p[0])+'</span><span class="info">'+esc(lienClub(p[0]))+'</span>'+copier(lienClub(p[0]),"Copier le lien","lien-"+esc(p[0]))+'</li>').join("")+'</ul>'
+  h+=cl.length?'<ul class="clubs" id="pf-clubs">'+cl.map(p=>'<li id="club-'+esc(p[0])+'"><span class="nm">'+esc(p[1].nom||p[0])+'</span><span class="info">'+esc(lienClub(p[0]))+'</span>'
+      +'<span class="liens">'+copier(lienClub(p[0]),"Copier le lien","lien-"+esc(p[0]))
+      +'<button type="button" class="link" id="code-'+esc(p[0])+'" data-action="club-code" data-id="'+esc(p[0])+'">Changer un code</button></span></li>').join("")+'</ul>'
     :'<p class="hint" id="pf-vide">Aucun club pour l\'instant.</p>';
-  if(O){
+  if(O&&!O.manuel){
+    const champ=(id,nom,lib)=>'<div class="field"><label for="'+id+'">'+lib+'</label><input id="'+id+'" name="'+nom+'" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"></div>';
+    h+='<form data-form="ouvrir-club" class="card ouverture" id="pf-ouverture" novalidate><h3>Ouvrir « '+esc(O.nom)+' »</h3>'
+      +'<p class="sub">Choisissez les deux codes du club. Ses deux comptes sont créés avec, puis le club est ouvert. Notez les codes, vous les enverrez au club avec son lien.</p>'
+      +champ("pf-m","moniteurs","Code des moniteurs")+champ("pf-a","admin","Code de l\'administrateur du club")
+      +'<p class="hint">Six caractères au moins, et deux codes différents.</p>'
+      +'<label class="check" for="pf-voir"><input type="checkbox" id="pf-voir">Afficher les codes</label>'
+      +'<div class="actions"><button type="submit" class="btn primary" id="pf-creer">Ouvrir le club</button>'
+      +'<button type="button" class="btn" id="pf-abandon" data-action="club-abandon">Abandonner</button></div>'
+      +'<p class="mt8"><button type="button" class="link" id="pf-manuel" data-action="club-manuel">Les comptes sont déjà créés dans la console Firebase ?</button></p></form>';
+  }else if(O){
     const c1=compte(false,O.id),c2=compte(true,O.id);
     h+='<div class="card ouverture" id="pf-ouverture"><h3>Ouvrir « '+esc(O.nom)+' »</h3>'
       +'<p class="sub">Créez d\'abord ses deux comptes dans la console Firebase, rubrique Authentication, « Ajouter un utilisateur ». Le mot de passe de chacun est un code que vous choisissez pour ce club.</p>'
       +'<ul class="comptes"><li>Le compte des moniteurs<code id="pf-c1">'+esc(c1)+'</code>'+copier(c1,"Copier l\'adresse","pf-k1")+'</li>'
       +'<li>Le compte de l\'administrateur du club<code id="pf-c2">'+esc(c2)+'</code>'+copier(c2,"Copier l\'adresse","pf-k2")+'</li></ul>'
-      +'<div class="actions"><button type="button" class="btn primary" id="pf-creer" data-action="club-creer">Les deux comptes sont créés, ouvrir le club</button>'
+      +'<div class="actions"><button type="button" class="btn primary" id="pf-ouvrir-manuel" data-action="club-creer">Les deux comptes sont créés, ouvrir le club</button>'
       +'<button type="button" class="btn" id="pf-abandon" data-action="club-abandon">Abandonner</button></div></div>';
   }else h+='<div class="actions"><button type="button" class="btn" id="pf-ouvrir" data-action="club-preparer">Ouvrir un club</button></div>';
   return h;
@@ -336,10 +374,46 @@ function preparerClub(f){
   S.ui.ouverture={nom:nom,id:id};closeModal();render();
   const c=$("#pf-ouverture");if(c){try{c.scrollIntoView({block:"start"});}catch(e){}}
 }
+/* Les comptes existent : on écrit la fiche du club dans le registre, ce qui ouvre son espace. */
 function creerClub(){
   const O=S.ui.ouverture;if(!S.plateforme||!O)return;
   S.ui.ouverture=null;S.clubs.set(O.id,{nom:O.nom});render();
   store.doc("clubs/"+O.id).set({nom:O.nom,cree:now()}).then(()=>toast("Club ouvert. Envoyez-lui son lien et ses deux codes."),e=>{S.clubs.delete(O.id);S.ui.ouverture=O;render();fail(e);});
+}
+/* Ouvrir un club d'ici : le relais crée ses deux comptes avec les codes choisis, puis on écrit sa fiche.
+   En cas d'échec, l'écran n'est pas redessiné : les codes tapés restent dans les champs. */
+function ouvrirClub(f){
+  const O=S.ui.ouverture;if(!S.plateforme||!O||O.busy)return;
+  const m=f.elements.moniteurs.value,a=f.elements.admin.value,b=f.querySelector("#pf-creer");
+  const bon=v=>v.length>=6&&v.length<=64&&v===v.trim();
+  if(!bon(m)){f.elements.moniteurs.focus();toast(messageComptes({code:"code"}),"err");return;}
+  if(!bon(a)){f.elements.admin.focus();toast(messageComptes({code:"code"}),"err");return;}
+  if(m===a){f.elements.admin.focus();toast(messageComptes({code:"meme"}),"err");return;}
+  O.busy=true;if(b){b.disabled=true;b.textContent="Ouverture…";}
+  relaisComptes({tache:"ouvrir",club:O.id,moniteurs:m,admin:a}).then(()=>{O.busy=false;creerClub();},e=>{
+    O.busy=false;if(b){b.disabled=false;b.textContent="Ouvrir le club";}
+    toast(messageComptes(e),"err");
+    // Sans la clé dans Cloudflare, on propose la voie de la console.
+    if(e&&e.code==="cle"){O.manuel=true;render();}
+  });
+}
+/* Changer le code des moniteurs ou de l'administrateur d'un club. */
+function openCodeClub(id){
+  if(!S.plateforme||!S.clubs.has(id))return;
+  const nom=(S.clubs.get(id)||{}).nom||id;
+  openModal('<form data-form="code-club" data-id="'+esc(id)+'" novalidate><h2 id="mt">Changer un code de « '+esc(nom)+' »</h2>'
+    +'<div class="field"><label for="cc-role">Quel code</label><select id="cc-role" name="role"><option value="moniteurs">Le code des moniteurs</option><option value="admin">Le code de l\'administrateur</option></select></div>'
+    +'<div class="field"><label for="cc-code">Nouveau code</label><input id="cc-code" name="code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"><p class="hint">Six caractères au moins, différent de l\'autre code du club. Les appareils déjà connectés le restent.</p></div>'
+    +'<label class="check" for="cc-voir"><input type="checkbox" id="cc-voir">Afficher le code</label>'
+    +'<div class="actions"><button type="submit" class="btn primary" id="cc-go">Changer le code</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
+}
+function changerCode(f){
+  if(!S.plateforme)return;
+  const id=f.dataset.id,role=f.elements.role.value,code=f.elements.code.value,b=f.querySelector("#cc-go");
+  if(!(code.length>=6&&code.length<=64&&code===code.trim())){f.elements.code.focus();toast(messageComptes({code:"code"}),"err");return;}
+  if(b){if(b.disabled)return;b.disabled=true;b.textContent="Changement…";}
+  relaisComptes({tache:"code",club:id,role:role,nouveau:code}).then(()=>{closeModal();toast(role==="admin"?"Code de l'administrateur changé. Prévenez le club.":"Code des moniteurs changé. Prévenez le club.");},
+    e=>{if(b){b.disabled=false;b.textContent="Changer le code";}toast(messageComptes(e),"err");});
 }
 function copierTexte(t){
   const non=()=>toast("Copie impossible ici. Sélectionnez le texte à la main.","err");

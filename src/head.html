@@ -84,11 +84,13 @@ small{font-size:.86rem}
 /* En-tête : le club, et qui tient l'appareil */
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
-.brand{display:flex;align-items:baseline;gap:9px;min-width:0;text-decoration:none;color:var(--ink)}
-.brand .club{font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.45rem;color:var(--accent)}
-.brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:1.05rem;white-space:nowrap}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1 1 auto;min-width:0;text-decoration:none;color:var(--ink)}
+/* Le nom du club tient sur deux lignes au plus, et laisse toujours sa place au nom du moniteur à droite. */
+.brand .club{max-width:100%;font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.3rem;line-height:1.1;color:var(--accent);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:.85rem;color:var(--muted);white-space:nowrap}
 .brand .club:empty{display:none}
-.who{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:4px 16px 4px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;min-width:0}
+.brand .club:empty+.app{font-size:1.05rem;color:var(--ink)}
+.who{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:4px 16px 4px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;min-width:0}
 .who:hover{border-color:var(--accent)}
 .who[hidden]{display:none}
 .who .wl{display:block;font-weight:720;line-height:1.15;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -390,6 +392,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .clubs .nm{font-weight:700}
 .clubs .info{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
 .clubs .link,.comptes .link{justify-self:start}
+.clubs .liens{display:flex;flex-wrap:wrap;gap:4px 20px}
 .ouverture{margin-top:16px;display:block}
 .comptes{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
 .comptes li{display:block}
@@ -413,7 +416,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .toast.err{background:var(--alerte);color:#fff}
 :root[data-theme="dark"] .toast.err{color:#2A0B05}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.err{color:#2A0B05}}
-@media (max-width:420px){.brand .app{font-size:.98rem}.who .wl{max-width:104px}.seg button{font-size:1rem}.tab{font-size:.86rem}}
+@media (max-width:420px){.brand .club{font-size:1.15rem}.who .wl{max-width:104px}.seg button{font-size:1rem}.tab{font-size:.86rem}}
 @media (prefers-reduced-motion:reduce){.duo button:active{transform:none}}
 </style>
 </head>

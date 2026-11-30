@@ -19,7 +19,55 @@ const pub = await crypto.subtle.exportKey('jwk', paire.publicKey);
 let lecturesCles = 0;
 const lecturesRegistre = [];
 const vraiFetch = globalThis.fetch;
-globalThis.fetch = async (url) => {
+// Google imité pour les comptes : le service de jetons d'accès, et les comptes du projet (adresse, code, identifiant).
+const cleService = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const pkcs8 = Buffer.from(await crypto.subtle.exportKey('pkcs8', cleService.privateKey)).toString('base64');
+const COMPTE_GOOGLE = JSON.stringify({ type: 'service_account', client_email: 'monibulle-comptes@monibulle-app.iam.gserviceaccount.com',
+  private_key: '-----BEGIN PRIVATE KEY-----\n' + pkcs8.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n' });
+const google = { comptes: new Map(), jetons: 0, appels: [], panne: false };
+const reponse = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
+async function fauxGoogle(u, init) {
+  const corps = init && init.body;
+  if (u === 'https://oauth2.googleapis.com/token') {
+    google.appels.push('jeton');
+    const a = new URLSearchParams(corps).get('assertion').split('.');
+    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cleService.publicKey, Buffer.from(a[2], 'base64url'), new TextEncoder().encode(a[0] + '.' + a[1]));
+    const c = JSON.parse(Buffer.from(a[1], 'base64url'));
+    if (!ok || c.iss !== 'monibulle-comptes@monibulle-app.iam.gserviceaccount.com' || c.aud !== 'https://oauth2.googleapis.com/token' || !/cloud-platform/.test(c.scope)) return reponse({ error: 'invalid_grant' }, 400);
+    google.jetons++;
+    return reponse({ access_token: 'acces-google-' + google.jetons, expires_in: 3599 });
+  }
+  const b = JSON.parse(corps || '{}');
+  if (u.startsWith('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=')) {
+    google.appels.push('essai ' + b.email);
+    const c = google.comptes.get(b.email);
+    return c && c.code === b.password ? reponse({ localId: c.id }) : reponse({ error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS' } }, 400);
+  }
+  const base = 'https://identitytoolkit.googleapis.com/v1/projects/monibulle-app/accounts';
+  if (!/^Bearer acces-google-\d+$/.test((init.headers || {}).Authorization || '')) return reponse({ error: { code: 401, message: 'UNAUTHENTICATED' } }, 401);
+  if (google.panne) return reponse({ error: { code: 500, message: 'INTERNAL' } }, 500);
+  if (u === base) {
+    google.appels.push('créer ' + b.email);
+    if (google.comptes.has(b.email)) return reponse({ error: { code: 400, message: 'EMAIL_EXISTS' } }, 400);
+    const id = 'u' + (google.comptes.size + 1);
+    google.comptes.set(b.email, { id, code: b.password });
+    return reponse({ localId: id, email: b.email });
+  }
+  if (u === base + ':lookup') {
+    const c = google.comptes.get(b.email[0]);
+    return reponse(c ? { users: [{ localId: c.id, email: b.email[0] }] } : {});
+  }
+  if (u === base + ':update') {
+    const e = [...google.comptes].find(p => p[1].id === b.localId);
+    google.appels.push('changer ' + (e ? e[0] : '?'));
+    if (!e) return reponse({ error: { code: 400, message: 'USER_NOT_FOUND' } }, 400);
+    e[1].code = b.password;
+    return reponse({ localId: b.localId });
+  }
+  throw new Error('appel Google inattendu : ' + u);
+}
+globalThis.fetch = async (url, init) => {
+  if (/^https:\/\/(oauth2|identitytoolkit)\.googleapis\.com\//.test(String(url))) return fauxGoogle(String(url), init);
   if (String(url).startsWith('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')) {
     lecturesCles++;
     return new Response(JSON.stringify({ keys: [{ ...pub, kid: 'k1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Cache-Control': 'public, max-age=20000' } });
@@ -243,6 +291,71 @@ await cas('une panne imprévue du relais part quand même avec les en-têtes que
 await cas('liaison AI oubliée dans Cloudflare : une erreur claire', async () => {
   const r = await lire(await relais.fetch(req({ jeton: await jeton() }), {}));
   assert.deepStrictEqual([r.status, r.corps], [500, { erreur: 'liaison' }]);
+});
+
+// ===== Les comptes des clubs =====
+const PF = 'plateforme@monibulle-app.firebaseapp.com', D = '@monibulle-app.firebaseapp.com';
+const AVEC = { COMPTE_GOOGLE, AI: OK.AI };
+const ouvrir = async (o, env = AVEC, mail = PF) => lire(await relais.fetch(req({ jeton: await jeton({ email: mail }), corps: { tache: 'ouvrir', ...o } }), env));
+const changer = async (o, env = AVEC, mail = PF) => lire(await relais.fetch(req({ jeton: await jeton({ email: mail }), corps: { tache: 'code', ...o } }), env));
+await cas('la plateforme ouvre un club : ses deux comptes sont créés avec leurs codes, et rien n\'est renvoyé', async () => {
+  google.appels.length = 0;
+  const r = await ouvrir({ club: 'corail', moniteurs: 'code-moniteurs-1', admin: 'code-admin-1' });
+  assert.deepStrictEqual([r.status, r.corps], [200, { ok: true }]);
+  assert.deepStrictEqual([google.comptes.get('moniteurs.corail' + D).code, google.comptes.get('admin.corail' + D).code], ['code-moniteurs-1', 'code-admin-1']);
+  assert.deepStrictEqual(google.appels, ['jeton', 'créer moniteurs.corail' + D, 'créer admin.corail' + D]);
+  assert.ok(!JSON.stringify(r).includes('code-'), 'aucun code dans la réponse');
+  // Le jeton d'accès Google est gardé : un second club n'en redemande pas.
+  google.appels.length = 0;
+  assert.strictEqual((await ouvrir({ club: 'murene', moniteurs: 'murene-mon', admin: 'murene-adm' })).status, 200);
+  assert.ok(!google.appels.includes('jeton'));
+});
+await cas('un compte déjà créé à la main reçoit le code donné, sans doublon', async () => {
+  google.comptes.set('admin.sevran' + D, { id: 'u-main', code: 'ancien-code' });
+  google.appels.length = 0;
+  const r = await ouvrir({ club: 'sevran', moniteurs: 'sevran-mon', admin: 'sevran-adm' });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual([google.comptes.get('admin.sevran' + D).code, google.comptes.get('admin.sevran' + D).id], ['sevran-adm', 'u-main']);
+  assert.deepStrictEqual(google.appels, ['créer moniteurs.sevran' + D, 'créer admin.sevran' + D, 'changer admin.sevran' + D]);
+});
+await cas('ouvrir : seul le compte de la plateforme, un identifiant valable, un club pas encore ouvert, deux codes différents', async () => {
+  const n = google.comptes.size;
+  for (const mail of ['admin.lpc' + D, 'moniteurs.lpc' + D]) assert.deepStrictEqual((await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, AVEC, mail)).status, 401, mail);
+  const cas2 = [[{ club: 'abysse', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, 409, 'deja'], [{ club: 'Pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, 400, 'club'],
+    [{ club: 'monibulle', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, 400, 'club'], [{ club: 'plateforme', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, 400, 'club'],
+    [{ club: 'pirate', moniteurs: 'court', admin: 'bbbbbb' }, 400, 'code'], [{ club: 'pirate', moniteurs: 'aaaaaa', admin: ' bbbbbb' }, 400, 'code'],
+    [{ club: 'pirate', moniteurs: 'aaaaaa' }, 400, 'code'], [{ club: 'pirate', moniteurs: 'aaaaaa', admin: 'aaaaaa' }, 400, 'meme']];
+  for (const [o, st, e] of cas2) assert.deepStrictEqual([(await ouvrir(o)).status, (await ouvrir(o)).corps], [st, { erreur: e }], JSON.stringify(o));
+  assert.strictEqual(google.comptes.size, n, 'aucun compte créé');
+  // Sans la clé dans Cloudflare : une erreur claire, et l'IA marche toujours.
+  assert.deepStrictEqual([(await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, OK)).status, (await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, OK)).corps], [503, { erreur: 'cle' }]);
+  assert.deepStrictEqual([(await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' }, { COMPTE_GOOGLE: 'pas du json', AI: OK.AI })).corps], [{ erreur: 'cle' }]);
+  // Le compte de la plateforme n'a pas accès à l'IA.
+  assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email: PF }) }), AVEC)).status, 401);
+});
+await cas('changer un code : le compte reçoit le nouveau code, le même code pour les deux comptes est refusé', async () => {
+  google.comptes.set('moniteurs.abysse' + D, { id: 'u-am', code: 'abysse-mon' });
+  google.comptes.set('admin.abysse' + D, { id: 'u-aa', code: 'abysse-adm' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'moniteurs', nouveau: 'abysse-mon-2' })).corps, { ok: true });
+  assert.strictEqual(google.comptes.get('moniteurs.abysse' + D).code, 'abysse-mon-2');
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'admin', nouveau: 'abysse-mon-2' })).corps, { erreur: 'meme' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'moniteurs', nouveau: 'abysse-adm' })).corps, { erreur: 'meme' });
+  assert.strictEqual(google.comptes.get('admin.abysse' + D).code, 'abysse-adm');
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'admin', nouveau: 'abysse-adm-2' })).corps, { ok: true });
+  assert.strictEqual(google.comptes.get('admin.abysse' + D).code, 'abysse-adm-2');
+  // Un club pas encore ouvert, un rôle inconnu, un code trop court, un autre compte que la plateforme.
+  assert.deepStrictEqual((await changer({ club: 'pirate', role: 'admin', nouveau: 'abcdefg' })).corps, { erreur: 'ferme' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'plateforme', nouveau: 'abcdefg' })).corps, { erreur: 'code' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'admin', nouveau: 'abc' })).corps, { erreur: 'code' });
+  assert.strictEqual((await changer({ club: 'abysse', role: 'admin', nouveau: 'abcdefg' }, AVEC, 'admin.abysse' + D)).status, 401);
+  assert.strictEqual(google.comptes.get('admin.abysse' + D).code, 'abysse-adm-2');
+});
+await cas('Google en panne : une erreur claire', async () => {
+  google.panne = true;
+  const r = await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' });
+  google.panne = false;
+  assert.deepStrictEqual([r.status, r.corps], [502, { erreur: 'google' }]);
+  assert.strictEqual(r.h['access-control-allow-origin'], 'https://monibulle.fr');
 });
 
 globalThis.fetch = vraiFetch;

@@ -141,6 +141,8 @@ const A={
   ,"club-preparer"(){if(S.plateforme)openClubNouveau();}
   ,"club-creer"(){creerClub();}
   ,"club-abandon"(){S.ui.ouverture=null;render();}
+  ,"club-manuel"(){if(S.ui.ouverture){S.ui.ouverture.manuel=true;render();}}
+  ,"club-code"(b){openCodeClub(b.dataset.id);}
   ,"copier"(b){copierTexte(b.dataset.texte||"");}
   ,"autre-club"(){autreClub();}
 /*FIN-SITE*/
@@ -179,6 +181,8 @@ const F={
 /*SITE*/
   ,connexion(f){connecter(f);}
   ,ouverture(f){preparerClub(f);}
+  ,"ouvrir-club"(f){ouvrirClub(f);}
+  ,"code-club"(f){changerCode(f);}
 /*FIN-SITE*/
 };
 
@@ -226,6 +230,8 @@ document.addEventListener("change",ev=>{
   const t=ev.target;if(!t)return;
 /*SITE*/
   if(t.id==="k-voir"){S.login.voir=t.checked;render();return;}
+  // Afficher les codes tapés, sans redessiner l'écran : ce qui est tapé reste en place.
+  if(t.id==="pf-voir"||t.id==="cc-voir"){const f=t.form||t.closest("form");if(f)f.querySelectorAll('input[name="moniteurs"],input[name="admin"],input[name="code"]').forEach(i=>{i.type=t.checked?"text":"password";});return;}
 /*FIN-SITE*/
   if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
   if(t.id==="sea-stade"){S.ui.sea.stade=t.value;return;}

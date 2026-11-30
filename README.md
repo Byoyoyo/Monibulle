@@ -50,9 +50,12 @@ Il faut en revanche du réseau pour ouvrir l'appli.
 - **Le compte de la plateforme.** `plateforme@monibulle-app.firebaseapp.com` est le seul à ouvrir un club. Il entre par
   le lien `https://monibulle.fr/?club=monibulle`, identifiant réservé, et ne voit que la liste des clubs. Il ne lit ni
   n'écrit rien dans l'espace d'un club.
-- **Ouvrir un club.** Dans l'espace de la plateforme, on donne le nom du club et son identifiant. On crée ensuite ses deux
-  comptes dans la console Firebase (Authentication, « Ajouter un utilisateur »), puis on confirme l'ouverture, qui écrit
-  la fiche du club dans le registre (`clubs/<identifiant>`). Tant que cette fiche n'existe pas, les règles ne laissent
+- **Ouvrir un club.** Dans l'espace de la plateforme, on donne le nom du club, son identifiant et ses deux codes. Le relais
+  Cloudflare crée les deux comptes avec ces codes, puis l'appli écrit la fiche du club dans le registre (`clubs/<identifiant>`).
+  Le relais le fait avec une clé de compte de service Google limitée à la gestion des comptes, rangée comme secret du Worker
+  (`COMPTE_GOOGLE`, voir `cloudflare/LISEZMOI.md`). Sans cette clé, l'écran propose de créer les comptes dans la console
+  Firebase (Authentication, « Ajouter un utilisateur ») et de confirmer ensuite l'ouverture. Depuis la même page, « Changer
+  un code » donne un nouveau code aux moniteurs ou à l'administrateur d'un club. Les codes ne sont gardés nulle part. Tant que cette fiche n'existe pas, les règles ne laissent
   rien passer dans l'espace du club et le relais de l'IA refuse ses comptes. Des comptes créés par quelqu'un d'autre ne
   donnent donc accès à rien. On envoie enfin au club son lien et ses deux codes.
 - **Le club d'un appareil** vient du lien, que l'appareil retient. Changer de club vide ce que l'appareil retenait.

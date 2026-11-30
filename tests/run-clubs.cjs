@@ -80,6 +80,15 @@ const essais = (page, liste) => page.evaluate(async liste => {
   ctx.setDefaultTimeout(7000);
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await fauxSdk(ctx);
+  // Le relais imité : il garde les demandes reçues et répond ce que le test lui dit de répondre.
+  const relais = { recu: [], repondre: () => ({ status: 200, body: { ok: true } }) };
+  await ctx.route('https://monibulle-ia.seb-pham.workers.dev/', r => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const b = r.request().postDataJSON(); relais.recu.push(b);
+    const x = relais.repondre(b);
+    return r.fulfill({ status: x.status, headers: Object.assign({ 'content-type': 'application/json' }, cors), body: JSON.stringify(x.body) });
+  });
   const page = await ctx.newPage();
   await page.addInitScript({ content: CLOCK });
   await semer(page, BASE);
@@ -184,19 +193,43 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.click('#modal button[type=submit]');
     await page.waitForSelector('#pf-ouverture');
     assert.strictEqual(await txt(page, '#pf-ouverture h3'), 'Ouvrir « Abysse Plongée »');
+    // On choisit les deux codes ici. L'écran vérifie leur forme avant de rien envoyer.
+    assert.deepStrictEqual([await page.getAttribute('#pf-m', 'type'), await page.getAttribute('#pf-a', 'type')], ['password', 'password']);
+    const essai = async (m, a, re) => { await page.evaluate(() => { document.getElementById('toast').textContent = ''; }); await page.fill('#pf-m', m); await page.fill('#pf-a', a); await page.click('#pf-creer'); await toastDit(page, re); };
+    await essai('court', 'abysse-admin-1', /Un code fait six caractères au moins/);
+    await essai('abysse-admin-1', 'abysse-admin-1', /Les deux comptes d'un club doivent avoir des codes différents\./);
+    assert.strictEqual(relais.recu.length, 0);
+    // Le relais n'a pas encore sa clé : l'écran le dit et propose la voie de la console, sans rien écrire.
+    relais.repondre = () => ({ status: 503, body: { erreur: 'cle' } });
+    await essai('abysse-moniteurs-1', 'abysse-admin-1', /La création des comptes n'est pas encore branchée dans Cloudflare\./);
+    await page.waitForSelector('#pf-c1');
     assert.strictEqual(await txt(page, '#pf-c1'), 'moniteurs.abysse' + D);
     assert.strictEqual(await txt(page, '#pf-c2'), 'admin.abysse' + D);
     await page.click('#pf-k2');
     await toastDit(page, /Copié/);
     assert.strictEqual(await page.evaluate(() => navigator.clipboard.readText()), 'admin.abysse' + D);
-    // Tant que l'ouverture n'est pas confirmée, rien n'est écrit : le club reste fermé.
     assert.deepStrictEqual(await cles(page, 'clubs/abysse'), []);
+    // On recommence, cette fois avec un relais qui a sa clé.
+    await page.click('#pf-abandon');
+    relais.repondre = () => ({ status: 200, body: { ok: true } }); relais.recu.length = 0;
+    await page.click('#pf-ouvrir');
+    await page.fill('#oc-nom', 'Abysse Plongée');
+    await page.fill('#oc-id', 'abysse');
+    await page.click('#modal button[type=submit]');
+    await page.waitForSelector('#pf-m');
+    await page.fill('#pf-m', 'abysse-moniteurs-1');
+    await page.fill('#pf-a', 'abysse-admin-1');
+    await page.check('#pf-voir');
+    assert.deepStrictEqual([await page.getAttribute('#pf-m', 'type'), await page.inputValue('#pf-m')], ['text', 'abysse-moniteurs-1']);
     await noOverflow(page);
     await page.click('#pf-creer');
     await toastDit(page, /Club ouvert\. Envoyez-lui son lien et ses deux codes\./);
+    assert.deepStrictEqual(relais.recu, [{ tache: 'ouvrir', club: 'abysse', moniteurs: 'abysse-moniteurs-1', admin: 'abysse-admin-1' }]);
     await page.waitForSelector('#club-abysse');
     assert.strictEqual(await page.locator('#pf-ouverture').count(), 0);
-    assert.match(await txt(page, '#club-abysse'), new RegExp('^Abysse Plongée\\s+' + srv.url.replace(/[.:/]/g, '\\$&') + '/\\?club=abysse\\s+Copier le lien$'));
+    assert.match(await txt(page, '#club-abysse'), new RegExp('^Abysse Plongée\\s+' + srv.url.replace(/[.:/]/g, '\\$&') + '/\\?club=abysse\\s+Copier le lien\\s+Changer un code$'));
+    // Les codes ne restent nulle part sur l'appareil (la fausse base, elle, garde les codes de ses comptes pour les tests).
+    assert.ok(!(await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(e => e[0] !== '__fauxfb'))) + JSON.stringify(sessionStorage))).includes('abysse-moniteurs-1'));
     const reg = (await base(page)).docs['clubs/abysse'];
     assert.strictEqual(reg.nom, 'Abysse Plongée');
     assert.ok(/^\d{4}-\d\d-\d\dT/.test(reg.cree));
@@ -209,13 +242,35 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.fill('#oc-nom', 'Côrail');
     await page.fill('#oc-id', '');
     await page.click('#modal button[type=submit]');
-    await page.waitForSelector('#pf-ouverture');
+    // Ce club-là a ses comptes créés à la main dans la console : on passe par le lien prévu pour ça.
+    await page.waitForSelector('#pf-manuel');
+    await page.click('#pf-manuel');
     assert.strictEqual(await txt(page, '#pf-c1'), 'moniteurs.corail' + D);
-    await page.click('#pf-creer');
+    await page.click('#pf-ouvrir-manuel');
     await page.waitForSelector('#club-corail');
+    assert.strictEqual(relais.recu.length, 1, 'rien n\'est demandé au relais');
     await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('__fauxfb')).docs['clubs/corail']);
     assert.deepStrictEqual((await cles(page, 'clubs/')).filter(k => k.split('/').length === 2), ['clubs/abysse', 'clubs/corail', 'clubs/lpc']);
     assert.strictEqual((await base(page)).docs['clubs/corail'].nom, 'Côrail');
+    // Changer un code : le relais reçoit le club, le compte visé et le nouveau code. Ses refus sont dits clairement.
+    await page.click('#code-abysse');
+    await page.waitForSelector('#cc-code');
+    assert.strictEqual(await txt(page, '#mt'), 'Changer un code de « Abysse Plongée »');
+    await page.fill('#cc-code', 'abc');
+    await page.click('#cc-go');
+    await toastDit(page, /Un code fait six caractères au moins/);
+    relais.repondre = () => ({ status: 400, body: { erreur: 'meme' } });
+    await page.selectOption('#cc-role', 'admin');
+    await page.fill('#cc-code', 'abysse-moniteurs-1');
+    await page.click('#cc-go');
+    await toastDit(page, /Les deux comptes d'un club doivent avoir des codes différents\./);
+    assert.strictEqual(await page.inputValue('#cc-code'), 'abysse-moniteurs-1', 'le code tapé reste dans le champ');
+    relais.repondre = () => ({ status: 200, body: { ok: true } });
+    await page.fill('#cc-code', 'abysse-admin-1');
+    await page.click('#cc-go');
+    await toastDit(page, /Code de l'administrateur changé\. Prévenez le club\./);
+    assert.strictEqual(await page.locator('#cc-code').count(), 0);
+    assert.deepStrictEqual(relais.recu.slice(-2), [{ tache: 'code', club: 'abysse', role: 'admin', nouveau: 'abysse-moniteurs-1' }, { tache: 'code', club: 'abysse', role: 'admin', nouveau: 'abysse-admin-1' }]);
     // La plateforme ouvre les clubs, elle n'entre pas dedans, pas même au LPC, et ne ferme rien d'ici.
     assert.deepStrictEqual(await essais(page, [['lire', 'lister', 'clubs/abysse/eleves'], ['ecrire', 'poser', 'clubs/abysse/eleves/x', { nom: 'X' }], ['fermer', 'supprimer', 'clubs/abysse'],
       ['lpcListe', 'lister', 'clubs/lpc/eleves'], ['lpcEleve', 'lire', 'clubs/lpc/eleves/e1'], ['lpcReglages', 'poser', 'clubs/lpc/club/config', { nom: 'X' }]]),
@@ -285,11 +340,16 @@ const essais = (page, liste) => page.evaluate(async liste => {
     assert.strictEqual((await base(page)).docs['clubs/lpc/club/config'].nom, 'LPC');
     // Le nom donné dans les réglages devient celui de la fiche du club, celle que la porte affiche. La date d'ouverture ne bouge pas.
     const ouvertLe = (await base(page)).docs['clubs/abysse'].cree;
-    for (const nom of ['Abysse Plongée 74', 'Abysse Plongée']) {
+    for (const nom of ['Les Plongeurs de Cezembres et Saint-Malo', 'Abysse Plongée']) {
       await page.fill('#c-nom', nom);
       await page.click('#club-save');
       await page.waitForFunction(n => JSON.parse(localStorage.getItem('__fauxfb')).docs['clubs/abysse'].nom === n, nom);
       assert.strictEqual(await txt(page, '#club-nom'), nom);
+      // Même un nom long laisse le nom du moniteur entier, à droite, sans déborder de l'écran ni le chevaucher.
+      const g = await page.evaluate(() => { const b = document.querySelector('.brand').getBoundingClientRect(), w = document.querySelector('#btn-moniteur').getBoundingClientRect(), c = document.querySelector('#club-nom').getBoundingClientRect();
+        return { droite: w.right, large: innerWidth, chevauche: b.right > w.left, lignes: Math.round(c.height / parseFloat(getComputedStyle(document.querySelector('#club-nom')).lineHeight)) }; });
+      assert.ok(g.droite <= g.large - 4 && !g.chevauche && g.lignes <= 2, JSON.stringify(g));
+      await noOverflow(page);
     }
     assert.deepStrictEqual((await base(page)).docs['clubs/abysse'], { nom: 'Abysse Plongée', cree: ouvertLe });
     assert.strictEqual((await base(page)).docs['clubs/lpc'].nom, 'LPC');

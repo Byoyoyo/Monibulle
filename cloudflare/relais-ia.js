@@ -1,6 +1,9 @@
 // Relais IA de Monibulle, le site https://monibulle.fr
 // Il fait deux choses avec Workers AI, sur le plan gratuit de Cloudflare : corriger le mot d'une séance,
 // et proposer un déroulé de séance à partir d'une fiche du club.
+// Pour le seul compte de la plateforme, il crée aussi les deux comptes d'un club qu'on ouvre, et change leurs codes.
+// Il le fait avec une clé de compte de service Google, rangée comme secret du Worker sous le nom COMPTE_GOOGLE.
+// Sans ce secret, tout le reste marche, et la création des comptes répond qu'elle n'est pas branchée.
 //
 // À coller tel quel dans un Worker Cloudflare qui a une liaison Workers AI nommée AI (voir LISEZMOI.md).
 // Il ne garde rien. Il vérifie que l'appel vient du site et d'un appareil connecté avec le code du club,
@@ -11,8 +14,15 @@
 
 const PROJET = "monibulle-app";
 // Les deux comptes d'un club : moniteurs.<identifiant>@… pour les moniteurs, admin.<identifiant>@… pour son administrateur.
-// Le compte de la plateforme, qui ouvre les clubs, n'a pas à passer par ici.
 const COMPTE = /^(moniteurs|admin)\.([a-z0-9][a-z0-9-]{0,28}[a-z0-9])@monibulle-app\.firebaseapp\.com$/;
+// Le compte de la plateforme n'a pas accès à l'IA. Il ne sert ici qu'à créer les comptes des clubs et à changer leurs codes.
+const PLATEFORME = "plateforme@monibulle-app.firebaseapp.com";
+const DOMAINE = "@monibulle-app.firebaseapp.com";
+const RESERVES = ["monibulle", "plateforme", "admin", "moniteurs"];
+const FORME_CLUB = /^[a-z0-9][a-z0-9-]{0,28}[a-z0-9]$/;
+// La clé d'API du site, publique comme lui : elle sert à vérifier que deux codes d'un même club ne sont pas identiques.
+const CLE_API = "AIzaSyBK8tdFYmp5GQKdOib6FJjYJ1ytXKG27oU";
+const COMPTES_URL = "https://identitytoolkit.googleapis.com/v1/projects/" + PROJET + "/accounts";
 // L'ancienne adresse du LPC reste admise le temps de la bascule vers monibulle.fr.
 const ORIGINES = ["https://monibulle.fr", "https://www.monibulle.fr", "https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr"];
 // Le premier modèle qui répond gagne. Gemma 4 est ouvert au plan gratuit, Mistral Small sert de secours.
@@ -87,12 +97,20 @@ export default {
       const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const mail = await jetonValide(jeton);
       if (!mail) return json({ erreur: "connexion" }, 401);
+
+      let b = null;
+      try { b = await req.json(); } catch (e) {}
+
+      // Les comptes des clubs : réservé au compte de la plateforme.
+      if (b && (b.tache === "ouvrir" || b.tache === "code")) {
+        if (mail !== PLATEFORME) return json({ erreur: "connexion" }, 401);
+        return await comptes(b, jeton, env, json);
+      }
+      if (mail === PLATEFORME) return json({ erreur: "connexion" }, 401);
       // Un compte au bon format ne suffit pas : il faut que la plateforme ait ouvert ce club.
       const club = COMPTE.exec(mail)[2];
       if (!(await clubOuvert(club, jeton))) return json({ erreur: "connexion" }, 401);
 
-      let b = null;
-      try { b = await req.json(); } catch (e) {}
       const chaine = v => (typeof v === "string" ? v.trim() : "");
       let consigne, contenu, jetons, limite;
       if (b && b.tache === "seance") {
@@ -205,12 +223,123 @@ async function jetonValide(jeton) {
     if (typeof c.exp !== "number" || c.exp <= n) return "";
     if (typeof c.iat !== "number" || c.iat > n + 300) return "";
     if (typeof c.auth_time === "number" && c.auth_time > n + 300) return "";
-    if (!c.sub || typeof c.email !== "string" || !COMPTE.test(c.email)) return "";
+    if (!c.sub || typeof c.email !== "string" || !(COMPTE.test(c.email) || c.email === PLATEFORME)) return "";
     const jwk = await cle(h.kid);
     if (!jwk) return "";
     const k = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     return (await crypto.subtle.verify("RSASSA-PKCS1-v1_5", k, b64url(p[2]), new TextEncoder().encode(p[0] + "." + p[1]))) ? c.email : "";
   } catch (e) {
     return "";
+  }
+}
+
+// ===== Les comptes des clubs, pour la plateforme =====
+// « ouvrir » crée les deux comptes d'un club qui n'est pas encore ouvert. Un compte qui existe déjà (créé à la main dans la
+// console, par exemple) reçoit le code donné. Le site écrit ensuite la fiche du club dans le registre.
+// « code » change le code des moniteurs ou de l'administrateur d'un club déjà ouvert.
+// Les codes ne sont ni gardés ni renvoyés : ils vont du navigateur à Google, en passant seulement par ici.
+const formeCode = v => typeof v === "string" && v.length >= 6 && v.length <= 64 && v === v.trim();
+
+async function comptes(b, jeton, env, json) {
+  const club = typeof b.club === "string" ? b.club : "";
+  if (!FORME_CLUB.test(club) || RESERVES.includes(club)) return json({ erreur: "club" }, 400);
+  let cleGoogle = null;
+  try { cleGoogle = env && env.COMPTE_GOOGLE ? JSON.parse(env.COMPTE_GOOGLE) : null; } catch (e) {}
+  if (!cleGoogle || !cleGoogle.client_email || !cleGoogle.private_key) return json({ erreur: "cle" }, 503);
+  const fiche = await ficheClub(club, jeton);
+  if (fiche === "?") return json({ erreur: "google" }, 502);
+
+  if (b.tache === "ouvrir") {
+    if (fiche === "oui") return json({ erreur: "deja" }, 409);
+    if (!formeCode(b.moniteurs) || !formeCode(b.admin)) return json({ erreur: "code" }, 400);
+    if (b.moniteurs === b.admin) return json({ erreur: "meme" }, 400);
+    const acces = await accesGoogle(cleGoogle);
+    if (!acces) return json({ erreur: "google" }, 502);
+    for (const [role, code] of [["moniteurs", b.moniteurs], ["admin", b.admin]]) {
+      if (!(await poserCode(acces, role + "." + club + DOMAINE, code))) return json({ erreur: "google" }, 502);
+    }
+    return json({ ok: true }, 200);
+  }
+
+  // Changer un code.
+  if (fiche !== "oui") return json({ erreur: "ferme" }, 409);
+  const role = b.role === "admin" ? "admin" : b.role === "moniteurs" ? "moniteurs" : "";
+  if (!role || !formeCode(b.nouveau)) return json({ erreur: "code" }, 400);
+  // Le même code pour les deux comptes ferait de l'administrateur un simple moniteur : l'écran essaie d'abord le code moniteur.
+  const autre = (role === "admin" ? "moniteurs" : "admin") + "." + club + DOMAINE;
+  const meme = await codeOuvre(autre, b.nouveau);
+  if (meme === null) return json({ erreur: "google" }, 502);
+  if (meme) return json({ erreur: "meme" }, 400);
+  const acces = await accesGoogle(cleGoogle);
+  if (!acces) return json({ erreur: "google" }, 502);
+  if (!(await poserCode(acces, role + "." + club + DOMAINE, b.nouveau))) return json({ erreur: "google" }, 502);
+  return json({ ok: true }, 200);
+}
+
+// La fiche du club dans le registre : "oui", "non", ou "?" si la base ne répond pas.
+async function ficheClub(club, jeton) {
+  try {
+    const r = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJET + "/databases/(default)/documents/clubs/" + encodeURIComponent(club), { headers: { Authorization: "Bearer " + jeton } });
+    return r.ok ? "oui" : r.status === 404 ? "non" : "?";
+  } catch (e) {
+    return "?";
+  }
+}
+
+// Crée le compte avec ce code, ou lui donne ce code s'il existe déjà.
+async function poserCode(acces, email, code) {
+  const h = { Authorization: "Bearer " + acces, "Content-Type": "application/json" };
+  try {
+    const r = await fetch(COMPTES_URL, { method: "POST", headers: h, body: JSON.stringify({ email, password: code }) });
+    if (r.ok) return true;
+    const e = await r.json().catch(() => null);
+    if (!/EMAIL_EXISTS/.test(String(e && e.error && e.error.message))) return false;
+    const l = await fetch(COMPTES_URL + ":lookup", { method: "POST", headers: h, body: JSON.stringify({ email: [email] }) });
+    const j = l.ok ? await l.json().catch(() => null) : null;
+    const id = j && Array.isArray(j.users) && j.users[0] && j.users[0].localId;
+    if (!id) return false;
+    const u = await fetch(COMPTES_URL + ":update", { method: "POST", headers: h, body: JSON.stringify({ localId: id, password: code }) });
+    return u.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Ce code ouvre-t-il ce compte ? true, false, ou null si Google ne répond pas.
+async function codeOuvre(email, code) {
+  try {
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + CLE_API, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: code, returnSecureToken: false }),
+    });
+    if (r.ok) return true;
+    const e = await r.json().catch(() => null);
+    return /INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(String(e && e.error && e.error.message)) ? false : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Un jeton d'accès Google tiré de la clé du compte de service, gardé jusqu'à cinq minutes avant son expiration.
+let acces = null, accesExpire = 0;
+async function accesGoogle(cle) {
+  const n = Math.floor(Date.now() / 1000);
+  if (acces && n < accesExpire - 300) return acces;
+  try {
+    const pem = String(cle.private_key).replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+    const k = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+    const enc = o => btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+    const corps = enc({ alg: "RS256", typ: "JWT" }) + "." + enc({ iss: cle.client_email, scope: "https://www.googleapis.com/auth/cloud-platform", aud: "https://oauth2.googleapis.com/token", iat: n, exp: n + 3600 });
+    const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k, new TextEncoder().encode(corps)));
+    const s = btoa(String.fromCharCode(...sig)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "grant_type=" + encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + corps + "." + s,
+    });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    if (!j || !j.access_token) return null;
+    acces = j.access_token; accesExpire = n + (Number(j.expires_in) || 3600);
+    return acces;
+  } catch (e) {
+    return null;
   }
 }

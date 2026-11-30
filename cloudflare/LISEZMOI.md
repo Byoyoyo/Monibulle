@@ -28,6 +28,21 @@ Dans les deux cas, le texte est traité par un modèle d'IA hébergé chez Cloud
 Les noms des menus de Cloudflare changent parfois un peu. L'essentiel tient en trois choses, un Worker avec
 ce code, une liaison Workers AI nommée `AI`, et son adresse dans `IA_URL`.
 
+## Créer les comptes des clubs (facultatif)
+
+Le relais sait aussi créer les deux comptes d'un club qu'on ouvre depuis l'espace Monibulle, et changer leurs codes.
+Seul le compte de la plateforme peut le lui demander. Il lui faut pour cela une clé de compte de service Google.
+
+1. Dans la console Google Cloud du projet `monibulle-app`, « IAM et administration », « Comptes de service »,
+   « Créer un compte de service ». Nom `monibulle-comptes`.
+2. Rôle « Administrateur Firebase Authentication », et aucun autre. Terminer.
+3. Ouvrir ce compte de service, onglet « Clés », « Ajouter une clé », « Créer une clé », format JSON. Le fichier se télécharge.
+4. Dans Cloudflare, le Worker, onglet **Settings**, rubrique **Variables and Secrets**, **Add**. Type **Secret**,
+   nom `COMPTE_GOOGLE`, valeur le contenu entier du fichier JSON. Enregistrer, puis **Deploy** si on le demande.
+5. Supprimer le fichier JSON de l'ordinateur. Cloudflare garde le secret sans jamais le réafficher.
+
+Pour retirer ce droit, il suffit de supprimer la clé dans Google Cloud. L'IA, elle, ne dépend pas de cette clé.
+
 ## Modifier les consignes
 
 Les deux consignes vivent dans `src/logic.js` (entre `/*CONSIGNE-IA*/` et `/*FIN-CONSIGNE-IA*/` pour la correction,
