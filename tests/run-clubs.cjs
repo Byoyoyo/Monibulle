@@ -412,6 +412,15 @@ const essais = (page, liste) => page.evaluate(async liste => {
       ['moniteur', 'poser', 'clubs/abysse/moniteurs/x', { nom: 'X' }], ['reglages', 'poser', 'clubs/abysse/club/config', { nom: 'X' }], ['nomDuClub', 'changer', 'clubs/abysse', 'nom', 'X'], ['lpc', 'lire', 'clubs/lpc/eleves/e1']]),
       { renommer: REFUS, ajouter: REFUS, moniteur: REFUS, reglages: REFUS, nomDuClub: REFUS, lpc: REFUS });
     await noOverflow(page);
+    // Se déconnecter depuis la pastille du moniteur, en haut à droite.
+    await page.click('#btn-moniteur');
+    await page.waitForSelector('#pk-deco');
+    assert.strictEqual(await txt(page, '#pk-deco'), 'Se déconnecter de cet appareil');
+    await noOverflow(page);
+    await page.click('#pk-deco');
+    await page.click('#modal [data-action="confirmer-deconnexion"]');
+    await porte(page, PORTE('Abysse Plongée'));
+    assert.strictEqual((await base(page)).user, null);
   });
 
   await step('dans un club tout neuf, le code moniteur ne mène pas à une impasse : l\'écran dit quoi faire et laisse se déconnecter', async () => {

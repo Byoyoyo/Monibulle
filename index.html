@@ -1919,7 +1919,10 @@ function closeModal(){$("#modal").innerHTML="";S.modal=false;}
 function openChooser(){
   const ms=moniteursActifs();
   openModal('<h2 id="mt">Qui êtes-vous ?</h2>'+(ms.length?'<ul class="big">'+ms.map(p=>pickBtn(p[0],p[1],"pk-")).join("")+'</ul>':'<p class="hint">Aucun moniteur enregistré pour l\'instant.</p>')
-    +'<div class="actions">'+(readOnly()?"":'<button type="button" class="btn" data-action="ajouter-moniteur">Je ne suis pas dans la liste</button>')+'<button type="button" class="btn" data-action="fermer-modal">Fermer</button></div>');
+    +'<div class="actions">'+(readOnly()?"":'<button type="button" class="btn" data-action="ajouter-moniteur">Je ne suis pas dans la liste</button>')+'<button type="button" class="btn" data-action="fermer-modal">Fermer</button></div>'
+    // La pastille du moniteur, en haut à droite, sert aussi à quitter l'appli : c'est là qu'on cherche son compte.
+    +'<p class="center mt16"><button type="button" class="link" id="pk-deco" data-action="deconnexion">Se déconnecter de cet appareil</button></p>'
+  );
 }
 function openMoniteur(id){
   const m=id?mon(id):null,v=m||{nom:"",niveau:"E1"};
