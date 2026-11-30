@@ -250,7 +250,9 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 .cursus{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;color:var(--muted)}
 .cursus b{color:var(--ink)}
 .geste-fait{color:var(--muted);font-size:.95rem;margin-top:2px}
-.carte-el .grp{margin-top:16px}
+/* Sur une carte, le titre d'un groupe se lit comme une étiquette, moins fort que le nom du geste ou de la compétence. */
+.carte-el .grp{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
+.carte-el .grp-g{margin-top:8px;padding-top:0;border-top:0}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}
@@ -1905,6 +1907,8 @@ function viewSoir(){
   els.forEach(p=>{
     const id=p[0],e=p[1],st=stats(e),ouvert=Z.plus===id;
     h+='<section class="carte-el" id="carte-'+esc(id)+'"><div class="carte-t"><h3>'+esc(e.nom)+'</h3><span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small></span></div>'
+      // Deux suivis sur la même carte, chacun sous son titre : les gestes travaillés ce soir, puis les compétences officielles de la fiche.
+      +(gestes.length?'<p class="grp grp-g">'+(gestes.length>1?"Les gestes de ce soir":"Le geste de ce soir")+'</p>':"")
       +gestes.map(t=>{
         const moi=e.j&&e.j[jkey(S.seance,"g-"+t.id,S.actif)],n=moi?moi.n:-1,at=' data-action="geste" data-id="'+esc(id)+'" data-t="'+t.id+'"';
         return '<div class="pal-l geste-l" id="dg-'+esc(id)+'-'+t.id+'"><h4>'+esc(t.t)+'</h4><p class="trace">'+cap(cursusTexte(e,t.id))+'</p>'

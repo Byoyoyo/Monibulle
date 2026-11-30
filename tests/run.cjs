@@ -1393,7 +1393,9 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await etape(), 'Débrief');
       assert.deepStrictEqual(await textes('.carte-t h3'), ['Camille R.', 'Inès M.']);
       assert.deepStrictEqual(await textes('#carte-ex3 h4'), ["Réagir à une panne d'air", 'Vidage de masque', 'Se ventiler', 'Appliquer les conduites de sécurité']);
-      assert.strictEqual(await txt(page, '#carte-ex3 .grp'), 'Les compétences de la fiche');
+      // Chaque suivi a son titre : les gestes du soir d'abord, les compétences officielles ensuite.
+      assert.deepStrictEqual(await textes('#carte-ex3 .grp'), ['Les gestes de ce soir', 'Les compétences de la fiche']);
+      assert.strictEqual(await page.evaluate(() => { const c = document.querySelector('#carte-ex3'), g = c.querySelector('.grp-g'), l = c.querySelector('.geste-l'); return !!(g.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING); }), true);
       assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#dg-ex3-vdm .seg button')].map(b => b.textContent)), ['À revoir', 'En progrès', 'Maîtrisé']);
       await page.click('#gv-ex3-vdm-1'); await settle(page);
       const g = (await docOf(page, 'eleves/ex3')).j[S8 + '_g-vdm_mseb'];

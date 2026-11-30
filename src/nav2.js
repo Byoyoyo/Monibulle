@@ -99,6 +99,8 @@ function viewSoir(){
   els.forEach(p=>{
     const id=p[0],e=p[1],st=stats(e),ouvert=Z.plus===id;
     h+='<section class="carte-el" id="carte-'+esc(id)+'"><div class="carte-t"><h3>'+esc(e.nom)+'</h3><span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small></span></div>'
+      // Deux suivis sur la même carte, chacun sous son titre : les gestes travaillés ce soir, puis les compétences officielles de la fiche.
+      +(gestes.length?'<p class="grp grp-g">'+(gestes.length>1?"Les gestes de ce soir":"Le geste de ce soir")+'</p>':"")
       +gestes.map(t=>{
         const moi=e.j&&e.j[jkey(S.seance,"g-"+t.id,S.actif)],n=moi?moi.n:-1,at=' data-action="geste" data-id="'+esc(id)+'" data-t="'+t.id+'"';
         return '<div class="pal-l geste-l" id="dg-'+esc(id)+'-'+t.id+'"><h4>'+esc(t.t)+'</h4><p class="trace">'+cap(cursusTexte(e,t.id))+'</p>'
