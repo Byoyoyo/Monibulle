@@ -7,11 +7,18 @@ rules_version = '2';
 // Le compte de la plateforme, plateforme@…, est le seul à ouvrir un club, en créant sa fiche clubs/<identifiant>.
 // Il ne lit ni n'écrit rien dans l'espace d'un club.
 // Tant que la fiche d'un club n'existe pas, son espace reste fermé, même à qui aurait déjà ses comptes.
+// La fiche d'un club ne contient que son nom et sa date d'ouverture. Elle se lit sans être connecté, pour que l'écran du code
+// affiche le nom du club à qui a reçu son lien. La liste des clubs, elle, n'est lisible que par la plateforme.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
     function noteSeulement() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comp', 'j', 'maj']);
+    }
+    // Renommer un club ne touche qu'à son nom, un texte de 60 caractères au plus.
+    function nomSeulement() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60;
     }
     function plateforme() {
       return request.auth != null && request.auth.token.email == 'plateforme@monibulle-app.firebaseapp.com';
@@ -29,23 +36,27 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/clubs/$(c));
     }
     match /clubs/{c} {
-      // Le registre : la plateforme ouvre et renomme un club, le club lit sa propre fiche. On ne supprime pas un club d'ici.
-      allow read: if plateforme() || membreDe(c);
-      allow create, update: if plateforme();
+      // Le registre : la plateforme ouvre un club. L'administrateur du club peut en changer le nom, et rien d'autre.
+      // On ne supprime pas un club d'ici.
+      allow get: if true;
+      allow list: if plateforme();
+      allow create: if plateforme();
+      allow update: if plateforme() || (adminDe(c) && nomSeulement());
       allow delete: if false;
 
+      // Dans l'espace d'un club, on regarde d'abord qui demande, puis si le club est ouvert.
       match /eleves/{id} {
-        allow read: if ouvert(c) && membreDe(c);
-        allow create, delete: if ouvert(c) && adminDe(c);
-        allow update: if ouvert(c) && (adminDe(c) || (moniteurDe(c) && noteSeulement()));
+        allow read: if membreDe(c) && ouvert(c);
+        allow create, delete: if adminDe(c) && ouvert(c);
+        allow update: if (adminDe(c) || (moniteurDe(c) && noteSeulement())) && ouvert(c);
       }
       match /moniteurs/{id} {
-        allow read: if ouvert(c) && membreDe(c);
-        allow write: if ouvert(c) && adminDe(c);
+        allow read: if membreDe(c) && ouvert(c);
+        allow write: if adminDe(c) && ouvert(c);
       }
       match /club/{id} {
-        allow read: if ouvert(c) && membreDe(c);
-        allow write: if ouvert(c) && adminDe(c);
+        allow read: if membreDe(c) && ouvert(c);
+        allow write: if adminDe(c) && ouvert(c);
       }
     }
   }

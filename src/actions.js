@@ -172,6 +172,9 @@ const F={
     const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40),jv=f.elements.jour.value,jour=jv===""?null:Number(jv);
     S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
     render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
+/*SITE*/
+    majNomRegistre(nom);
+/*FIN-SITE*/
   }
 /*SITE*/
   ,connexion(f){connecter(f);}

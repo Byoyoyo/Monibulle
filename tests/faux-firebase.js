@@ -20,8 +20,9 @@
   /* Les mêmes règles que firestore.rules.
      Chaque club a son espace clubs/<identifiant>/… et ses deux comptes, le LPC comme les autres.
      Dans un club, l'administrateur peut tout ; un moniteur lit tout et ne peut, sur un élève qui existe, changer que les compétences
-     (comp), le journal (j) et la date de mise à jour (maj). Le registre (clubs/<identifiant>) n'est écrit que par le compte de la
-     plateforme, qui ne voit rien d'autre, et l'espace d'un club reste fermé tant que sa fiche n'y est pas. */
+     (comp), le journal (j) et la date de mise à jour (maj). Le registre (clubs/<identifiant>) est tenu par le compte de la
+     plateforme, qui ne voit rien d'autre, et l'espace d'un club reste fermé tant que sa fiche n'y est pas. La fiche d'un club se lit
+     sans être connecté, la liste des clubs seulement par la plateforme, et l'administrateur d'un club ne peut changer que son nom. */
   const D = '@monibulle-app.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function droit(st, path, lecture, avant, apres) {
@@ -30,7 +31,13 @@
     const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && note())) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a) : false;
     if (seg[0] !== 'clubs') return false;
     const pf = mail === 'plateforme' + D, c = seg[1], a = mail === 'admin.' + c + D, m = mail === 'moniteurs.' + c + D;
-    if (seg.length <= 2) return lecture ? pf || a || m : pf && apres !== undefined;
+    if (seg.length <= 2) {
+      // « ? » tient la place de l'identifiant quand on demande la liste.
+      if (lecture) return c === '?' ? pf : true;
+      if (pf) return apres !== undefined;
+      return a && avant !== undefined && apres !== undefined && typeof apres.nom === 'string' && apres.nom.length <= 60
+        && Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k])).every(k => k === 'nom');
+    }
     return (st.docs || {})['clubs/' + c] !== undefined && dans(a, m, seg.slice(2));
   }
   // Une collection se lit comme n'importe lequel de ses dossiers : « ? » tient la place de l'identifiant.

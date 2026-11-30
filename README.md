@@ -57,6 +57,10 @@ Il faut en revanche du réseau pour ouvrir l'appli.
   donnent donc accès à rien. On envoie enfin au club son lien et ses deux codes.
 - **Le club d'un appareil** vient du lien, que l'appareil retient. Changer de club vide ce que l'appareil retenait.
   « Ce n'est pas votre club ? », sur l'écran du code, fait oublier le club.
+- **Le nom du club sur l'écran du code.** La fiche d'un club dans le registre ne contient que son nom et sa date
+  d'ouverture. Elle se lit sans être connecté, pour que l'écran du code affiche le nom du club à qui a reçu son lien.
+  La liste des clubs, elle, n'est lisible que par la plateforme. Quand l'administrateur d'un club change son nom dans
+  les réglages, la fiche suit. C'est la seule chose qu'il peut y changer.
 - **Les règles d'accès** de la base appliquent ce partage. Un moniteur ne peut changer, sur un élève, que les compétences
   et le journal, et personne ne voit le club voisin. Elles sont dans `firestore.rules` et se collent dans la console
   Firebase (Firestore, onglet Règles). L'écran ne fait que masquer ce que la base refuserait.

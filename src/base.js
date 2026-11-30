@@ -32,6 +32,42 @@ if(CLUB_LIEN){
 // Le nom du club arrive avec ses réglages, ou avec sa fiche du registre : d'ici là, l'en-tête ne montre que le nom de l'appli.
 S.club={nom:"",groupe:"",jour:null};
 const SS_RELANCE="suivi-n1-relance";
+/* Le nom du club, lu dans le registre avant même la connexion : la porte l'affiche à la place de l'identifiant.
+   Les règles laissent lire la fiche d'un club (son nom, rien d'autre) à qui connaît son identifiant, mais pas la liste des clubs.
+   « etat » dit où l'on en est : "attente", "connu", "inconnu" (aucun club sous cet identifiant) ou "muet" (pas de réponse). */
+const LS_NOM="monibulle-club-nom";
+S.porte={etat:"",nom:""};
+function nomGarde(){try{const o=JSON.parse(localStorage.getItem(LS_NOM)||"null");return o&&o.id===CLUB&&typeof o.nom==="string"?o.nom:"";}catch(e){return "";}}
+function garderNom(nom){try{localStorage.setItem(LS_NOM,JSON.stringify({id:CLUB,nom:nom}));}catch(e){}}
+function chercherClub(){
+  if(!CLUB||CLUB===PF||!store||S.porte.etat)return;
+  const g=nomGarde();
+  S.porte={etat:g?"connu":"attente",nom:g};
+  if(g)S.club.nom=g;
+  store.doc("clubs/"+CLUB).get().then(d=>{
+    if(S.mode!=="login")return;
+    if(d.exists){
+      const n=String((d.data()||{}).nom||"").trim().slice(0,60);
+      S.porte={etat:n?"connu":"muet",nom:n};
+      if(n){S.club.nom=n;garderNom(n);}
+    }else{S.porte={etat:"inconnu",nom:""};S.club.nom="";}
+    render();
+  },()=>{if(S.mode==="login"&&S.porte.etat==="attente"){S.porte={etat:"muet",nom:""};render();}});
+}
+function porteClub(){
+  const P=S.porte;
+  const t=P.etat==="connu"?"Espace du club « "+P.nom+" ». Entrez son code, cet appareil s'en souviendra."
+    :P.etat==="attente"?"Entrez le code de votre club. Cet appareil s'en souviendra."
+    :P.etat==="inconnu"?"Aucun club n'est ouvert sous l'identifiant « "+CLUB+" ». Vérifiez le lien que votre club vous a envoyé."
+    :"Espace du club « "+CLUB+" ». Entrez son code, cet appareil s'en souviendra.";
+  return '<p class="sub" id="k-quel">'+esc(t)+'</p>';
+}
+/* Le nom donné dans les réglages du club est aussi celui de sa fiche du registre : c'est lui que la porte affiche.
+   Les règles ne laissent l'administrateur du club changer que ce nom-là. */
+function majNomRegistre(nom){
+  if(!S.admin||!store)return;
+  store.doc("clubs/"+CLUB).update(new firebase.firestore.FieldPath("nom"),nom).then(()=>garderNom(nom),()=>{});
+}
 let auth=null,store=null,arrets=[],enCours=0,tSync=0;
 const metas={e:null,m:null,c:null};
 S.sync={hors:false,attente:false,persist:true};
@@ -101,7 +137,7 @@ function ecouter(){
   ];
   // Un club tout juste ouvert n'a pas encore ses réglages : il porte le nom donné à l'ouverture.
   let regle=false;
-  store.doc("clubs/"+CLUB).get().then(d=>{if(d.exists&&!regle){S.club.nom=(d.data()||{}).nom||"Club";render();}}).catch(()=>{});
+  store.doc("clubs/"+CLUB).get().then(d=>{if(d.exists){const n=(d.data()||{}).nom||"Club";garderNom(n);if(!regle){S.club.nom=n;render();}}}).catch(()=>{});
 }
 
 /* Une mise à jour partielle. Donné tel quel, un objet remplacerait tout un tiroir (toutes les séances d'un élève) :
@@ -176,6 +212,7 @@ function fermer(){
   if(S.modal){closeModal();S.after=null;}
   S.mode="login";S.fatal="";S.uid="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
   S.login.busy=false;
+  chercherClub();
   render();
 }
 function demarrerBase(){
@@ -228,7 +265,7 @@ function viewConnexion(){
   const L=S.login;
   return '<form data-form="connexion" class="inline connexion" novalidate><h1>Connexion</h1>'
     +(CLUB===PF?'<p class="sub" id="k-quel">Espace Monibulle, d\'où l\'on ouvre les clubs. Entrez son code.</p>'
-      :CLUB?'<p class="sub" id="k-quel">Espace du club « '+esc(CLUB)+' ». Entrez son code, cet appareil s\'en souviendra.</p>'
+      :CLUB?porteClub()
       :'<p class="sub">Entrez l\'identifiant de votre club et son code. Cet appareil s\'en souviendra.</p>')
     +(CLUB
       // Invisible, mais c'est ce qui permet au téléphone d'enregistrer le code et de le reproposer.
