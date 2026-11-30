@@ -567,7 +567,10 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(recus[0].corps.tache, 'seance');
     assert.match(recus[0].corps.demande, /^Thème : Vidage de masque \(compétence « Se ventiler » du Niveau 1\)\nLieu : Grand bain, profondeur maximale 2 m\nTemps dans l'eau : 60 minutes\nNiveau du moniteur : E1\nÉlèves : 1\n- \[E1\] : /);
     assert.ok(!/Camille/.test(JSON.stringify(recus[0].corps)));
-    assert.match(recus[0].corps.fiche, /^Thème : Vidage de masque\nObjectif : /);
+    // Le cadre réglementaire part en tête de la fiche, que le relais déjà en place transmet telle quelle : pas besoin de le recoller.
+    assert.match(recus[0].corps.fiche, /^Cadre réglementaire de cette séance \(Code du sport et manuel fédéral\)\.[^\n]+\n- En piscine ou en fosse de 6 m au plus, le directeur de plongée est au moins E1\./);
+    assert.match(recus[0].corps.fiche, /\n\nThème : Vidage de masque\nObjectif : /);
+    assert.ok(recus[0].corps.fiche.length <= 6000 && recus[0].corps.demande.length <= 3000, 'dans les limites du relais');
     assert.deepStrictEqual(await pi.evaluate(() => [...document.querySelectorAll('#sea-plan li')].slice(0, 2).map(x => x.textContent)), ['Camille vide son masque.', 'Masque à moitié rempli (5 min)']);
     // Le relais déployé avant l'assistant ne connaît pas cette tâche : il répond 400.
     reponse = { status: 400, body: { erreur: 'texte' } };

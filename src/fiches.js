@@ -183,6 +183,63 @@ function ficheTexte(f){
   return t+"Pour la suite : "+f.suite;
 }
 /* Ce qui vaut pour toutes les séances. Ces rappels sont toujours affichés, ils ne viennent pas de l'IA. */
+/* ===== Le cadre réglementaire d'une séance =====
+   Règles relues en novembre 2026 dans le Code du sport (articles A322-71 à A322-101, annexes III-15 a et III-16 a, dans les textes
+   consolidés que publient la FFESSM, version de juin 2026, et la FSGT) et dans le manuel de formation technique de l'initiateur FFESSM,
+   version de décembre 2025. Les annexes III-15 a et III-15 b ont été modifiées par l'arrêté du 24 novembre 2025, en vigueur le 17 janvier 2026.
+   On n'écrit ici que ce que ces textes disent, avec leur référence. Ce qu'ils laissent au directeur de plongée lui est renvoyé.
+   Ne sont pas traités : les plongeurs de moins de 14 ans, le nitrox et les mélanges, la plongée en autonomie. */
+const CADRE_SOURCE="Règles tirées du Code du sport (articles A322-71 à A322-101 et annexes) et du manuel de formation de l'initiateur FFESSM, relues en novembre 2026. Les règles propres aux plongeurs de moins de 14 ans n'y figurent pas. En cas de doute, le texte officiel et votre directeur de plongée font foi.";
+const CADRE_SECOURS="Sont sur place avant la mise à l'eau le plan de secours, un moyen d'appeler les secours, de l'eau douce potable, l'oxygène avec son ballon insufflateur, ses masques et un masque à haute concentration, une couverture isothermique, les fiches d'évacuation, un bloc d'air de secours avec son détendeur et une tablette de notation";
+/* o = {lieu, fond, prof, niveau, effectif}. Rend le régime (bassin de 6 m au plus, ou milieu naturel), ce qui demande une action (alertes) et les règles qui s'appliquent. */
+function cadreSeance(o){
+  const niv=o.niveau||"",prof=parseFloat(String(o.prof||"0").replace(",","."))||0,n=o.effectif||0;
+  const profonde=o.lieu==="fosse"&&o.fond!=="6",naturel=o.lieu==="naturel"||profonde;
+  // « ecran » : la règle s'affiche pour le moniteur mais n'est pas envoyée à l'IA, qui n'en a pas besoin pour bâtir la séance.
+  const R=[],A=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});},a=(t,ref)=>{A.push({t:t,ref:ref});};
+  if(naturel){
+    if(niv==="E1")a("Vous êtes E1. Ici vous ne pouvez pas diriger la plongée, un directeur de plongée E3 (MF1) doit être sur place. Votre palanquée reste entre 0 et 6 m.",profonde?"art. A322-98 et annexe III-15 a":"annexe III-15 a et manuel de l'initiateur FFESSM");
+    if(niv==="E2")a("Vous êtes E2. Ici la plongée est dirigée par un moniteur E3 (MF1) au moins.",profonde?"art. A322-98 et annexe III-15 a":"annexe III-15 a");
+    if(n>4)a("Vous avez "+n+" élèves. Ici une palanquée compte 4 élèves au plus. Répartissez-les en plusieurs palanquées, chacune avec son encadrant.","annexe III-16 a");
+    if(profonde)r("Une fosse de plus de 6 m suit les règles du milieu naturel.","art. A322-98");
+    r("Le directeur de plongée est au moins moniteur 1er degré (MF1, enseignant E3). Il est présent sur le lieu de mise à l'eau.","art. A322-72 et annexe III-15 a");
+    r("Il établit la fiche de sécurité, avec le nom, les aptitudes et la fonction de chacun, et les paramètres de la plongée.","art. A322-72",true);
+    if(prof<=6)r("Des débutants évoluent entre 0 et 6 m, avec un encadrant E1 au moins et 4 élèves au plus par palanquée. Un plongeur guide de palanquée ou Niveau 4 peut s'y ajouter.","art. A322-83 et annexe III-16 a");
+    else{
+      r("Entre 6 et 20 m, des élèves en formation Niveau 1 évoluent avec un encadrant E2 au moins et 4 élèves au plus par palanquée. Un plongeur guide de palanquée ou Niveau 4 peut s'y ajouter.","art. A322-83 et annexe III-16 a");
+      if(niv==="E2")r("En tant qu'E2, vous enseignez jusqu'à 20 m sous la direction d'un moniteur E3 au moins.","manuel de l'initiateur FFESSM");
+    }
+    if(niv==="E1")r("En tant qu'E1, vous enseignez du débutant au Niveau 2 entre 0 et 6 m.","manuel de l'initiateur FFESSM");
+    r("Chaque bloc porte un manomètre et chaque élève un gilet gonflable, pour regagner la surface et s'y maintenir.","art. A322-80");
+    r("L'encadrant a deux sorties indépendantes avec deux détendeurs complets, un gilet, et de quoi contrôler la plongée et la remontée de sa palanquée. La palanquée emporte un parachute de palier.","art. A322-80");
+    r(CADRE_SECOURS+(prof>6?", ainsi qu'un jeu de tables de décompression.":".")+(profonde?"":" Au départ d'un bateau, il faut aussi un moyen de rappeler les plongeurs depuis la surface."),"art. A322-78",true);
+  }else{
+    r("En piscine ou en fosse de 6 m au plus, le directeur de plongée est au moins E1. Il est présent sur le lieu de mise à l'eau.","art. A322-72 et A322-98");
+    if(niv==="E1")r("En tant qu'E1, vous pouvez diriger la plongée dans ce bassin si vous êtes majeur, et vous enseignez du débutant au Niveau 2 entre 0 et 6 m.","manuel de l'initiateur FFESSM");
+    if(niv==="E2")r("En tant qu'E2, vous pouvez diriger la plongée dans ce bassin si vous êtes majeur.","manuel de l'initiateur FFESSM");
+    r("La fiche de sécurité n'y est pas obligatoire.","art. A322-98",true);
+    r("Le plafond de 4 élèves par palanquée vaut pour le milieu naturel et les fosses de plus de 6 m. Ici, suivez l'effectif fixé par votre directeur de plongée.","annexe III-16 a");
+    r("Chaque bloc porte un manomètre.","art. A322-80");
+    r(CADRE_SECOURS+".","art. A322-78",true);
+  }
+  r("Détendeurs et tubas sont désinfectés à chaque changement d'utilisateur.","art. A322-81",true);
+  return {naturel:naturel,profonde:profonde,alertes:A,regles:R};
+}
+/* Le même cadre, en texte, pour l'IA : il passe en tête de la fiche, que la consigne lui demande de ne jamais contredire. */
+function cadreTexte(c){
+  return "Cadre réglementaire de cette séance (Code du sport et manuel fédéral). Respecte-le à la lettre, reprends dans « Sécurité » les points qui concernent la séance et n'ajoute aucune autre règle chiffrée.\n"
+    +c.alertes.concat(c.regles.filter(x=>!x.ecran)).map(x=>"- "+x.t+" ("+x.ref+")").join("\n");
+}
+/* Une fiche du club réduite à ce qui tient dans la place donnée, sans jamais couper une partie en deux.
+   L'objectif et la sécurité passent d'abord, puis le geste, la progression et les critères. Ce qui saute en dernier recours, ce sont les fautes fréquentes et la suite. */
+function ficheCourte(f,place){
+  const part=k=>{const p=FICHE_PARTIES.find(x=>x[0]===k);return p[1]+" :\n"+f[k].map(x=>"- "+x).join("\n")+"\n";};
+  const blocs=[part("securite"),part("technique"),part("progression"),part("criteres"),part("prerequis"),part("pourquoi"),
+    "Fautes fréquentes et corrections :\n"+f.fautes.map(x=>"- "+x[0]+". "+x[1]).join("\n")+"\n","Pour la suite : "+f.suite+"\n"];
+  let t="Thème : "+f.titre+"\nObjectif : "+f.objectif+"\n";
+  for(const b of blocs){if(t.length+b.length<=place)t+=b;}
+  return t.trim();
+}
 const RAPPELS_SEANCE=[
   "Suivez les consignes du directeur de plongée pour l'encadrement, l'effectif et la zone du bassin.",
   "Vérifiez votre matériel, puis celui des élèves avant la mise à l'eau.",

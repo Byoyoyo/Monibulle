@@ -541,8 +541,20 @@ const DUREES=["15","20","30","45","60","75"];
 const STADES=[["1","Initiation, première séance"],["2","Perfectionnement, déjà travaillé"],["3","Maîtrise, à consolider"]];
 const stadeNom=v=>(STADES.find(x=>x[0]===v)||STADES[0])[1];
 const lieuNom=v=>(LIEUX.find(l=>l[0]===v)||LIEUX[1])[1];
-/* Un initiateur E1 enseigne jusqu'à 6 mètres. Au-delà, la profondeur n'est proposée qu'aux moniteurs E2 et plus. */
-function profsPermises(){const m=actifM(),niv=(m&&m.niveau)||"";return PROFS.filter(p=>parseFloat(p.replace(",","."))<=6||niv==="E2"||niv==="E3"||niv==="E4");}
+const FONDS=[["6","6 m ou moins"],["plus","Plus de 6 m"]];
+/* Le cadre réglementaire de la séance en préparation : il dépend du lieu, du fond de la fosse, de la profondeur, du moniteur et du nombre d'élèves. */
+function cadreSea(){const A=S.ui.sea,m=actifM();return cadreSeance({lieu:A.lieu,fond:A.fond,prof:A.prof,niveau:(m&&m.niveau)||"",effectif:palIds().length});}
+/* Un initiateur E1 enseigne jusqu'à 6 mètres. Au-delà, la profondeur n'est proposée qu'aux moniteurs E2 et plus, et seulement là où le bassin le permet. */
+function profsPermises(){
+  const m=actifM(),niv=(m&&m.niveau)||"",A=S.ui.sea,profond=A.lieu==="naturel"||(A.lieu==="fosse"&&A.fond!=="6");
+  return PROFS.filter(p=>parseFloat(p.replace(",","."))<=6||(profond&&(niv==="E2"||niv==="E3"||niv==="E4")));
+}
+/* Les alertes et les règles du cadre, à l'écran. */
+function cadreHTML(c,ouvert,pour){
+  const li=x=>'<li>'+esc(x.t)+' <span class="ref">'+esc(cap(x.ref))+'</span></li>';
+  return c.alertes.map((x,i)=>'<p class="box warn" id="'+pour+'-a'+i+'">'+esc(x.t)+' <span class="ref">'+esc(cap(x.ref))+'</span></p>').join("")
+    +(ouvert?'<ul class="rules" id="'+pour+'-regles">'+c.regles.map(li).join("")+'</ul><p class="hint">'+esc(CADRE_SOURCE)+'</p>':"");
+}
 /* L'état de l'assistant suit la séance et le moniteur. La dernière proposition reste sur l'appareil pour être relue au bord du bassin, même sans réseau. */
 function sea(){
   const A=S.ui.sea,cle=palCle();
@@ -550,7 +562,7 @@ function sea(){
     let plan=null;
     try{const o=JSON.parse(localStorage.getItem(LS_SEA)||"null");if(o&&o.cle===cle&&o.plan&&typeof o.plan.txt==="string")plan=o.plan;}catch(e){}
     A.cle=cle;A.plan=plan;A.etat="";A.n=0;A.ctl=null;A.fiche=false;
-    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.stade)A.stade=plan.stade;if(plan.lieu)A.lieu=plan.lieu;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
+    if(plan){A.theme=plan.theme||"";A.libre=plan.libre||"";if(plan.stade)A.stade=plan.stade;if(plan.lieu)A.lieu=plan.lieu;if(plan.fond)A.fond=plan.fond;if(plan.prof)A.prof=plan.prof;if(plan.duree)A.duree=plan.duree;}
   }
   return A;
 }
@@ -575,6 +587,8 @@ function planHTML(P){
     +'<p class="by">'+esc(P.titre)+', '+(P.themes&&P.themes.length>1?"":esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', ')+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
     +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
+  // Le cadre réglementaire tel qu'il était au moment de la proposition, pour le relire au bord du bassin.
+  if(P.cadre&&P.cadre.regles)h+='<div class="cadre" id="plan-cadre"><h3>Le cadre réglementaire</h3>'+cadreHTML(P.cadre,true,"plan")+'</div>';
   return h+'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
     +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
     +'<p class="center"><button type="button" class="link" id="sea-effacer" data-action="sea-effacer">Effacer cette proposition</button></p>'
@@ -586,6 +600,8 @@ function planHTML(P){
 function viewSeance(){
   if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
   const A=sea(),ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
+  const C=cadreSea();
   const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
@@ -623,8 +639,15 @@ function viewSeance(){
     +'<h2>Conditions</h2><div class="duo">'
     +'<div class="field"><label for="sea-lieu">Lieu</label><select id="sea-lieu">'+LIEUX.map(l=>opt(l[0],l[1],A.lieu)).join("")+'</select></div>'
     +'<div class="field"><label for="sea-prof">Profondeur maximale</label><select id="sea-prof">'+profs.map(p=>opt(p,p+" m",A.prof)).join("")+'</select></div></div>'
+    +(A.lieu==="fosse"?'<div class="field"><label for="sea-fond">Fond de la fosse</label><select id="sea-fond">'+FONDS.map(x=>opt(x[0],x[1],A.fond==="6"?"6":"plus")).join("")+'</select>'
+      +'<p class="hint">Au-delà de 6 m de fond, une fosse suit les règles du milieu naturel.</p></div>':"")
     +'<div class="field"><label for="sea-duree">Temps dans l\'eau</label><select id="sea-duree">'+DUREES.map(d=>opt(d,d+" minutes",A.duree)).join("")+'</select></div>'
     +'<div class="field"><label for="sea-info">À savoir sur le groupe</label><textarea id="sea-info" rows="3" maxlength="300" placeholder="Par exemple, un élève appréhende d\'enlever son masque.">'+esc(A.info)+'</textarea><p class="hint">Facultatif. Vous pouvez dicter.</p></div>';
+  // La sécurité d'abord : ce qui demande une décision est toujours affiché, la liste complète des règles s'ouvre d'un appui.
+  h+='<div class="cadre" id="sea-cadre"><h2>Sécurité</h2>'
+    +(C.alertes.length?"":'<p class="sub" id="cadre-ok">'+(C.naturel?"Cette séance suit les règles du milieu naturel.":"Cette séance se déroule dans un bassin de 6 m au plus.")+'</p>')
+    +cadreHTML(C,A.regles,"cadre")
+    +'<p><button type="button" class="link" id="cadre-voir" data-action="cadre-voir" aria-expanded="'+(!!A.regles)+'">'+(A.regles?"Refermer les règles":"Lire les "+C.regles.length+" règles qui s'appliquent")+'</button></p></div>';
   if(S.ia)h+='<button type="button" class="btn primary wide go" id="sea-go" data-action="sea-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":A.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
     +(att?'<p class="center"><button type="button" class="link" id="sea-annuler" data-action="sea-annuler">Annuler</button></p>':'<p class="hint center">Comptez une vingtaine de secondes.</p>');
   else h+='<p class="box">L\'assistant n\'est pas disponible ici. Les fiches du club restent lisibles.</p>';
@@ -644,6 +667,16 @@ function themesSea(){
   const t=themeDe(S.ui.sea.theme);
   return {liste:t?[t]:[],soiree:false};
 }
+/* Ce que l'IA reçoit entre <fiche> et </fiche> : le cadre réglementaire d'abord, puis les fiches du club.
+   Le relais n'accepte pas plus de 6000 caractères. Quand tout ne tient pas, chaque fiche garde sa part et y loge ses parties les plus utiles. */
+function ficheEnvoi(C,fiches){
+  const tete=cadreTexte(C);
+  if(!fiches.length)return tete.slice(0,6000);
+  const entieres=tete+"\n\n"+fiches.map(ficheTexte).join("\n\n");
+  if(entieres.length<=6000)return entieres;
+  const place=Math.floor((6000-tete.length)/fiches.length)-4;
+  return (tete+"\n\n"+fiches.map(f=>ficheCourte(f,place)).join("\n\n")).slice(0,6000);
+}
 /* Ce qui part vers l'IA : le ou les thèmes, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
 function demandeSeance(){
   const A=S.ui.sea,ids=palIds(),M=masqueNoms(ids),m=actifM(),T=themesSea(),G=T.liste,els=ids.map(id=>[id,S.eleves.get(id)]);
@@ -656,19 +689,29 @@ function demandeSeance(){
       return (i+1)+". "+t.t+(c?" (compétence « "+c.t+" » du Niveau 1)":"")+", étape "+stadeNom(etapeDe(t)).split(",")[0].toLowerCase()+(ficheDe(t.id)?"":". But : "+t.but);
     }).join("\n");
   else d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(un&&!ficheDe(un.id)?"\nBut de la séance : "+un.but:"");
-  d+="\nLieu : "+lieuNom(A.lieu)+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
+  const C=cadreSea();
+  d+="\nLieu : "+lieuNom(A.lieu)+(A.lieu==="fosse"?" ("+(C.profonde?"fond à plus de 6 m":"fond à 6 m au plus")+")":"")+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
     +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
-  if(ids.length)d+="Élèves : "+ids.length+"\n"+els.map((p,i)=>{
-    const e=p[1],n=comp?compOf(e,comp.id).n:-1,note=derniereNote(e);
+  // La limite des 6 m n'est pas le fond du bassin : l'IA doit dire comment elle est tenue.
+  if(C.naturel)d+="Contrainte : la profondeur maximale est de "+A.prof+" m alors que le fond est plus bas. Dans « Sécurité », dis comment cette limite est matérialisée et surveillée.\n";
+  if(C.naturel&&ids.length>4)d+="Contrainte : 4 élèves au plus par palanquée. Dis comment les élèves sont répartis.\n";
+  const tete=d,eleves=max=>els.map((p,i)=>{
+    const e=p[1],n=comp?compOf(e,comp.id).n:-1,note=max?derniereNote(e):"";
     return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","en cours","acquise"][n]:"")
       +(G.length>1?". "+G.filter(t=>t.comp).map(t=>t.t+", "+cursusTexte(e,t.id)).join(". "):un&&un.comp?". Sur ce geste, "+cursusTexte(e,un.id):"")
-      +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,240)):"");
+      +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,max)):"");
   }).join("\n")+"\n";
-  else d+="Élèves : groupe non précisé\n";
-  if(G.length<2)d+="Étape de la progression : "+stadeNom(un?etapeDe(un):A.stade).toLowerCase()+"\n";
-  if(A.info.trim())d+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
+  let fin="";
+  if(G.length<2)fin+="Étape de la progression : "+stadeNom(un?etapeDe(un):A.stade).toLowerCase()+"\n";
+  if(A.info.trim())fin+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
+  // Le relais n'accepte pas plus de 3000 caractères : avec beaucoup d'élèves, on raccourcit les dernières notes plutôt que d'échouer.
+  const monter=max=>(tete+(ids.length?"Élèves : "+ids.length+"\n"+eleves(max):"Élèves : groupe non précisé\n")+fin).trim();
+  d=monter(240);
+  for(const max of [120,60,0]){if(d.length<=2900)break;d=monter(max);}
+  d=d.slice(0,2990);
   const fiches=G.map(t=>ficheDe(t.id)).filter(Boolean);
-  return {titre:titre,themes:G.map(t=>t.id),stade:un?etapeDe(un):"",corps:{demande:d.trim(),fiche:fiches.map(ficheTexte).join("\n\n").slice(0,6000)},M:M,fiche:fiches.length>0};
+  return {titre:titre,themes:G.map(t=>t.id),stade:un?etapeDe(un):"",cadre:{alertes:C.alertes,regles:C.regles},
+    corps:{demande:d,fiche:ficheEnvoi(C,fiches)},M:M,fiche:fiches.length>0};
 }
 async function lancerSeance(){
   const A=sea();
@@ -697,7 +740,7 @@ async function lancerSeance(){
     if(code==="refuse"||code==="not_granted"){iaFn=null;S.ia=false;}
     render();toast(messageSeance({code:code}),"err");return;
   }
-  A.plan={theme:A.theme,themes:q.themes,libre:A.libre.trim(),titre:q.titre,stade:q.themes.length>1?"":q.stade||A.stade,lieu:A.lieu,prof:A.prof,duree:A.duree,fiche:q.fiche,txt:q.M.montrer(res).slice(0,6000),ts:now()};
+  A.plan={theme:A.theme,themes:q.themes,libre:A.libre.trim(),titre:q.titre,stade:q.themes.length>1?"":q.stade||A.stade,lieu:A.lieu,fond:A.fond,prof:A.prof,duree:A.duree,fiche:q.fiche,cadre:q.cadre,txt:q.M.montrer(res).slice(0,6000),ts:now()};
   seaGarder();render();
   // On peut avoir changé d'écran pendant l'attente : la proposition est gardée, on le dit.
   const p=$("#sea-plan");

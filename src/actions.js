@@ -108,6 +108,7 @@ const A={
   /* Assistant de séance */
   "sea-fiche"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
   "sea-go"(){lancerSeance();},
+  "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
   "sea-eleves"(){palIds();if(NAV2){const Z=soir();Z.etape=1;soirGarder();go("soir");return;}S.ui.pal.choix=true;go("palanquee");},
@@ -222,8 +223,10 @@ document.addEventListener("change",ev=>{
   if(t.dataset&&t.dataset.stade){const Z=soir();Z.stades[t.dataset.stade]=t.value;soirGarder();render();return;}
   // Dans une carte de débrief, le mot part dès qu'on quitte le champ.
   if(t.dataset&&t.dataset.note){saveNote(t.dataset.note,{quiet:true,keep:true});return;}
-  if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;return;}
-  if(t.id==="sea-prof"){S.ui.sea.prof=t.value;return;}
+  // Le lieu, le fond de la fosse et la profondeur changent le cadre réglementaire affiché : on redessine.
+  if(t.id==="sea-lieu"){S.ui.sea.lieu=t.value;render();return;}
+  if(t.id==="sea-fond"){S.ui.sea.fond=t.value==="6"?"6":"plus";render();return;}
+  if(t.id==="sea-prof"){S.ui.sea.prof=t.value;render();return;}
   if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
   if(t.id==="seance-date"){
     // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
