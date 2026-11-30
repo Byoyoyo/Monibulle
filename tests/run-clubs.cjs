@@ -43,8 +43,8 @@ const base = page => page.evaluate(() => JSON.parse(localStorage.getItem('__faux
 const cles = async (page, debut) => Object.keys((await base(page)).docs).filter(k => k.indexOf(debut) === 0).sort();
 async function connexion(page, code) { await page.fill('#k-code', code); await page.click('#k-go'); }
 async function deconnexion(page) {
-  await page.click('#tab-club');
-  await page.click('#deco');
+  await page.click('#btn-moniteur');
+  await page.click('#pk-deco');
   await page.click('#modal [data-action="confirmer-deconnexion"]');
   await page.waitForSelector('#k-code', { timeout: 15000 });
 }
@@ -116,7 +116,8 @@ const essais = (page, liste) => page.evaluate(async liste => {
     assert.strictEqual((await base(page)).user.email, 'moniteurs.lpc' + D);
     assert.strictEqual(await txt(page, '#club-nom'), 'LPC');
     await page.click('#tab-club');
-    await page.waitForSelector('#deco');
+    await page.waitForSelector('#go-mon');
+    assert.strictEqual(await page.locator('#deco').count(), 0, 'plus de déconnexion dans l\'onglet Club');
     assert.strictEqual(await page.locator('#pf-t').count(), 0, 'ouvrir un club n\'est pas l\'affaire d\'un club');
     // Un moniteur du LPC lit la fiche de son club, mais ni le registre ni l'espace d'un autre club. Et plus rien ne vit à la racine.
     assert.deepStrictEqual(await essais(page, [['saFiche', 'lire', 'clubs/lpc'], ['registre', 'lister', 'clubs'], ['voisin', 'lister', 'clubs/abysse/eleves'], ['ouvrir', 'poser', 'clubs/abysse', { nom: 'Abysse' }],

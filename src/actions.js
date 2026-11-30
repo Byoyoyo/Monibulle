@@ -134,7 +134,7 @@ const A={
 /*SITE*/
   ,"recharger"(){location.reload();}
   ,"deconnexion"(){
-    if(S.sync.attente){toast("Des saisies ne sont pas encore parties. Attendez le retour du réseau avant de vous déconnecter.","err");return;}
+    if(S.sync.attente){closeModal();toast("Des saisies ne sont pas encore parties. Attendez le retour du réseau avant de vous déconnecter.","err");return;}
     openConfirm("Se déconnecter ?","Il faudra retaper le code du club pour utiliser l'appli sur cet appareil.","Se déconnecter","confirmer-deconnexion","");
   }
   ,"confirmer-deconnexion"(){closeModal();deconnecter();}

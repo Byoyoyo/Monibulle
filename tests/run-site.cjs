@@ -293,7 +293,8 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.ok(!/personnes invitées/.test(t) && !/exemples/i.test(t));
     assert.strictEqual(await page.locator('#del-ex').count(), 0);
     assert.deepStrictEqual(await page.$eval('#go-mft', a => [a.textContent, a.getAttribute('href'), a.target, a.rel]), ['Le MFT Niveau 1 de la FFESSM', MFT, '_blank', 'noopener']);
-    await page.click('#deco');
+    await page.click('#btn-moniteur');
+    await page.click('#pk-deco');
     await toastDit(page, /Des saisies ne sont pas encore parties\. Attendez le retour du réseau avant de vous déconnecter\./);
     assert.strictEqual(await page.locator('#modal .sheet').count(), 0);
     await noOverflow(page);
@@ -456,8 +457,11 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await step('se déconnecter : une confirmation, puis retour à l\'écran du code, sans rien garder sur l\'appareil', async () => {
     await p.click('a.back');
     await p.click('#tab-club');
-    await p.waitForSelector('#deco');
-    await p.click('#deco');
+    // La déconnexion n'est plus dans l'onglet Club : elle est derrière le nom du moniteur, en haut à droite.
+    await p.waitForSelector('#club-save, #go-mon');
+    assert.strictEqual(await p.locator('#deco').count(), 0);
+    await p.click('#btn-moniteur');
+    await p.click('#pk-deco');
     await p.waitForSelector('#modal [data-action="confirmer-deconnexion"]');
     assert.match(await txt(p, '#modal .sheet'), /Se déconnecter \?[\s\S]*Il faudra retaper le code du club/);
     await p.click('#modal [data-action="confirmer-deconnexion"]');
@@ -664,7 +668,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('.sea-themes b')].map(x => x.textContent)), ['Saut droit']);
     assert.strictEqual(await pn.locator('#sea-theme').count(), 0);
     await pn.click('#tab-club');
-    await pn.waitForSelector('#deco');
+    await pn.waitForSelector('#go-mon');
     assert.strictEqual(await pn.locator('#go-mon').count(), 1);
     await noOverflow(pn);
   });
@@ -772,8 +776,8 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pm.waitForTimeout(700);
     // Le site est ouvert dans un autre onglet : effacer les données gardées n'aboutit jamais. La déconnexion ne doit pas rester en plan.
     await pm.evaluate(() => { const st = JSON.parse(localStorage.getItem('__fauxfb')); st.efface = 'bloque'; localStorage.setItem('__fauxfb', JSON.stringify(st)); });
-    await pm.click('#tab-club');
-    await pm.click('#deco');
+    await pm.click('#btn-moniteur');
+    await pm.click('#pk-deco');
     await pm.waitForSelector('#modal [data-action="confirmer-deconnexion"]');
     await pm.click('#modal [data-action="confirmer-deconnexion"]');
     await pm.waitForSelector('#depart');
@@ -796,8 +800,8 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('une base restée fermée sur la page : après le code, la page se relance toute seule et s\'ouvre', async () => {
     await pm.waitForTimeout(500);
-    await pm.click('#tab-club');
-    await pm.click('#deco');
+    await pm.click('#btn-moniteur');
+    await pm.click('#pk-deco');
     await pm.click('#modal [data-action="confirmer-deconnexion"]');
     await pm.waitForSelector('#k-code', { timeout: 15000 });
     await pm.evaluate(() => firebase.firestore().terminate());
