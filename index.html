@@ -378,6 +378,12 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);width:100%}
 .field .hint{margin-top:0}
 /* Connexion : la case pour relire le code, et le message quand il est faux */
+.jours{border:0;margin:0;padding:0;min-width:0}
+.jours legend{padding:0;font-weight:650;margin-bottom:6px}
+.jrs{display:flex;flex-wrap:wrap;gap:8px}
+.jr{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600}
+.jr input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.jr:has(input:checked){border-color:var(--accent);color:var(--accent)}
 .check{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px;font-weight:550;cursor:pointer}
 .check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .err{color:var(--alerte);font-weight:650;margin-top:8px}
@@ -513,6 +519,13 @@ function lsSet(v){try{if(v)localStorage.setItem(LS_KEY,v);else localStorage.remo
 const plur=(n,s,p)=>n+" "+(n>1?p:s);
 const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
 const jourDe=s=>JOURS[parseISO(s).getDay()];
+/* Les réglages du club tels qu'on les lit dans la base. Les jours de séance (0 dimanche … 6 samedi) sont une liste ;
+   les réglages d'avant n'en avaient qu'un, sous « jour ». */
+function lireClub(v){
+  v=v||{};
+  const js=Array.isArray(v.jours)?v.jours:typeof v.jour==="number"?[v.jour]:[];
+  return {nom:v.nom||"Club",groupe:v.groupe||"",jours:Array.from(new Set(js.filter(j=>Number.isInteger(j)&&j>=0&&j<=6))).sort()};
+}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const uniq=a=>Array.from(new Set(a));
 
@@ -578,14 +591,14 @@ function exemples(){
     ["mclaire",{nom:"Claire D.",niveau:"E2",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}],
     ["mpaul",{nom:"Paul T.",niveau:"E3",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}]
   ];
-  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jour:5}};
+  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jours:[5]}};
 }
 /*EX-END*/
 
 /* ===== État ===== */
 const S={
   mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
-  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
+  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[]},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
   ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,ouverture:null,
@@ -761,10 +774,12 @@ const monLabel=id=>{const m=mon(id);return m?m.nom+(m.niveau?" ("+m.niveau+")":"
 const initiales=n=>String(n||"").trim().split(/\s+/).map(w=>w.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").charAt(0)).join("").slice(0,3).toUpperCase()||"?";
 const court=n=>{n=String(n||"").trim();return n.length<=10?n:n.split(/\s+/)[0].slice(0,10);};
 function actifM(){const m=S.actif&&mon(S.actif);return m&&m.actif!==false?m:null;}
+/* La date de séance proposée : le dernier jour de séance du club, aujourd'hui compris. Sans jour réglé, aujourd'hui. */
 function defaultSeance(){
-  const j=S.club.jour;
-  if(typeof j!=="number"||j<0||j>6)return todayISO();
-  const d=new Date();d.setDate(d.getDate()-((d.getDay()-j+7)%7));return toISO(d);
+  const js=(S.club.jours||[]).filter(j=>j>=0&&j<=6);
+  if(!js.length)return todayISO();
+  const d=new Date(),ecart=Math.min.apply(null,js.map(j=>(d.getDay()-j+7)%7));
+  d.setDate(d.getDate()-ecart);return toISO(d);
 }
 function autoActif(){if(actifM())return;const ms=Array.from(S.moniteurs).filter(p=>p[1].actif!==false);if(ms.length===1)S.actif=ms[0][0];}
 function roleText(m){return [m.niveau?"Moniteur "+m.niveau:"Pas moniteur",m.president?"préside le club":""].filter(Boolean).join(", ");}
@@ -1878,9 +1893,9 @@ function viewClub(){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
       +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
-      +'<div class="field"><label for="c-jour">Jour des séances</label><select id="c-jour" name="jour"><option value="">Variable</option>'
-      +JOURS.map((j,i)=>'<option value="'+i+'"'+(S.club.jour===i?" selected":"")+'>'+cap(j)+'</option>').join("")+'</select>'
-      +'<p class="hint">La date de séance se cale d\'office sur ce jour, pour une saisie le soir même ou le lendemain.</p></div>'
+      +'<fieldset class="field jours"><legend>Jours des séances</legend><div class="jrs">'
+      +[1,2,3,4,5,6,0].map(i=>'<label class="jr" for="c-j'+i+'"><input type="checkbox" id="c-j'+i+'" name="jours" value="'+i+'"'+((S.club.jours||[]).indexOf(i)>=0?" checked":"")+'>'+cap(JOURS[i]).slice(0,3)+'</label>').join("")+'</div>'
+      +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
       +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
   }
   h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
@@ -2239,7 +2254,7 @@ if(CLUB_LIEN){
   try{const u=new URL(location.href);u.searchParams.delete("club");history.replaceState(null,"",u.pathname+u.search+u.hash);}catch(e){}
 }
 // Le nom du club arrive avec ses réglages, ou avec sa fiche du registre : d'ici là, l'en-tête ne montre que le nom de l'appli.
-S.club={nom:"",groupe:"",jour:null};
+S.club={nom:"",groupe:"",jours:[]};
 const SS_RELANCE="suivi-n1-relance";
 /* Le nom du club, lu dans le registre avant même la connexion : la porte l'affiche à la place de l'identifiant.
    Les règles laissent lire la fiche d'un club (son nom, rien d'autre) à qui connaît son identifiant, mais pas la liste des clubs.
@@ -2366,7 +2381,7 @@ function ecouter(){
       metas.m=snap.metadata;majSync();render();
     },panne),
     store.doc(base("club/config")).onSnapshot(opt,snap=>{
-      if(snap.exists){regle=true;const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();}
+      if(snap.exists){regle=true;const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();}
       metas.c=snap.metadata;majSync();render();
     },()=>{})
   ];
@@ -2812,9 +2827,10 @@ const F={
     if(fn)fn();
   },
   club(f){
-    const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40),jv=f.elements.jour.value,jour=jv===""?null:Number(jv);
-    S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
-    render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
+    const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40);
+    const jours=Array.from(f.querySelectorAll('input[name="jours"]:checked')).map(i=>Number(i.value)).sort();
+    S.club={nom:nom,groupe:groupe,jours:jours};if(S.seanceAuto)S.seance=defaultSeance();
+    render();write("club/config","set",{nom:nom,groupe:groupe,jours:jours});toast("Club mis à jour");
     majNomRegistre(nom);
   }
   ,connexion(f){connecter(f);}
@@ -2916,7 +2932,7 @@ function subscribe(){
   db.collection("eleves").onSnapshot(snap=>{S.eleves=toMap(snap);S.loaded.e=true;fresh(snap.metadata);render();},
     err=>{clearTimeout(timer);S.slow=false;S.loaded.e=true;S.fatal=(err&&err.code)||"unavailable";render();});
   db.collection("moniteurs").onSnapshot(snap=>{S.moniteurs=toMap(snap);S.loaded.m=true;autoActif();render();},()=>{S.loaded.m=true;render();});
-  db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
+  db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
 }
 function waitClaude(ms){
   return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});

@@ -336,7 +336,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.click('#club-save');
     await toastDit(page, /Club mis à jour/);
     await page.waitForTimeout(300);
-    assert.deepStrictEqual((await base(page)).docs['clubs/abysse/club/config'], { nom: 'Abysse Plongée', groupe: 'N1 hiver', jour: null });
+    assert.deepStrictEqual((await base(page)).docs['clubs/abysse/club/config'], { nom: 'Abysse Plongée', groupe: 'N1 hiver', jours: [] });
     assert.strictEqual((await base(page)).docs['clubs/lpc/club/config'].nom, 'LPC');
     // Le nom donné dans les réglages devient celui de la fiche du club, celle que la porte affiche. La date d'ouverture ne bouge pas.
     const ouvertLe = (await base(page)).docs['clubs/abysse'].cree;

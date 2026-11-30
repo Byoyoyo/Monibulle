@@ -13,7 +13,7 @@ function subscribe(){
   db.collection("eleves").onSnapshot(snap=>{S.eleves=toMap(snap);S.loaded.e=true;fresh(snap.metadata);render();},
     err=>{clearTimeout(timer);S.slow=false;S.loaded.e=true;S.fatal=(err&&err.code)||"unavailable";render();});
   db.collection("moniteurs").onSnapshot(snap=>{S.moniteurs=toMap(snap);S.loaded.m=true;autoActif();render();},()=>{S.loaded.m=true;render();});
-  db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
+  db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
 }
 function waitClaude(ms){
   return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});

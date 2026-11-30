@@ -180,7 +180,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.deepStrictEqual([await page.inputValue('#c-nom'), await page.inputValue('#c-groupe')], ['', '']);
     await page.fill('#c-nom', 'LPC');
     await page.fill('#c-groupe', 'N1 2026-2027');
-    await page.selectOption('#c-jour', '5');
+    await page.check('#c-j5');
     await page.click('#club-save');
     await toastDit(page, /Club mis à jour/);
     assert.strictEqual(await txt(page, '#club-nom'), 'LPC');
@@ -238,7 +238,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
       return { eleves: e.docs.map(x => Object.assign({ id: x.id }, x.data())), moniteurs: m.docs.map(x => Object.assign({ id: x.id }, x.data())), club: c.data(), attente: e.metadata.hasPendingWrites };
     });
     assert.strictEqual(d.attente, true, 'les écritures attendent le réseau');
-    assert.deepStrictEqual(d.club, { nom: 'LPC', groupe: 'N1 2026-2027', jour: 5 });
+    assert.deepStrictEqual(d.club, { nom: 'LPC', groupe: 'N1 2026-2027', jours: [5] });
     assert.strictEqual(d.moniteurs.length, 1);
     seb = d.moniteurs[0].id;
     assert.deepStrictEqual([d.moniteurs[0].nom, d.moniteurs[0].niveau, d.moniteurs[0].actif], ['Seb', 'E1', true]);
@@ -303,7 +303,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.reload();
     await page.waitForSelector('#club-save', { timeout: 20000 });
     assert.strictEqual(await page.evaluate(() => location.hash), '#club', 'on retrouve l\'écran où l\'on était');
-    assert.strictEqual(await page.inputValue('#c-jour'), '5');
+    assert.deepStrictEqual([await page.isChecked('#c-j5'), await page.isChecked('#c-j2')], [true, false]);
     await page.click('#tab-eleves');
     await carte(page, 'Camille R.').waitFor();
     assert.strictEqual(await txt(page, '#who-label'), 'Seb');

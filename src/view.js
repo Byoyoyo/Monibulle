@@ -784,9 +784,9 @@ function viewClub(){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
       +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
-      +'<div class="field"><label for="c-jour">Jour des séances</label><select id="c-jour" name="jour"><option value="">Variable</option>'
-      +JOURS.map((j,i)=>'<option value="'+i+'"'+(S.club.jour===i?" selected":"")+'>'+cap(j)+'</option>').join("")+'</select>'
-      +'<p class="hint">La date de séance se cale d\'office sur ce jour, pour une saisie le soir même ou le lendemain.</p></div>'
+      +'<fieldset class="field jours"><legend>Jours des séances</legend><div class="jrs">'
+      +[1,2,3,4,5,6,0].map(i=>'<label class="jr" for="c-j'+i+'"><input type="checkbox" id="c-j'+i+'" name="jours" value="'+i+'"'+((S.club.jours||[]).indexOf(i)>=0?" checked":"")+'>'+cap(JOURS[i]).slice(0,3)+'</label>').join("")+'</div>'
+      +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
       +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
   }
   h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'

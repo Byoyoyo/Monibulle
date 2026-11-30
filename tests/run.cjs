@@ -257,7 +257,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForSelector('#club-save');
       assert.strictEqual(await page.getAttribute('#tab-club', 'aria-current'), 'page');
       assert.strictEqual(await page.inputValue('#c-nom'), 'LPC');
-      assert.strictEqual(await page.inputValue('#c-jour'), '5');
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('input[name="jours"]:checked')].map(i => i.id)), ['c-j5']);
       await noOverflow(page);
       await shot(page, 'phone-7-club');
       await page.click('#go-ref');
@@ -603,18 +603,34 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#pk-mseb');
       assert.strictEqual(await txt(page, '#who-label'), 'Seb');
     });
-    await step('club : le jour des séances cale la date proposée', async () => {
+    await step('club : les jours des séances, un ou plusieurs, calent la date proposée sur le dernier d\'entre eux', async () => {
       await aller(page, '#club', '#club-save');
-      await page.selectOption('#c-jour', '6');
+      // Un club qui plonge le mardi et le vendredi : la dernière séance est celle du vendredi.
+      await page.check('#c-j2');
       await page.click('#club-save'); await settle(page);
-      assert.deepStrictEqual(await docOf(page, 'club/config'), { nom: 'LPC', groupe: 'N1 2026-2027', jour: 6 });
+      assert.deepStrictEqual(await docOf(page, 'club/config'), { nom: 'LPC', groupe: 'N1 2026-2027', jours: [2, 5] });
       assert.match(await txt(page, '#toast'), /Club mis à jour/);
+      await aller(page, '#e-ex1', '#continuer');
+      assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre/);
+      // Le mardi seul.
+      await aller(page, '#club', '#club-save');
+      await page.uncheck('#c-j5');
+      await page.click('#club-save'); await settle(page);
+      await aller(page, '#e-ex1', '#continuer');
+      assert.match(await txt(page, '.seance'), /Séance du mardi 24 novembre/);
+      // Le vendredi et le samedi.
+      await aller(page, '#club', '#club-save');
+      await page.uncheck('#c-j2'); await page.check('#c-j5'); await page.check('#c-j6');
+      await noOverflow(page);
+      await page.click('#club-save'); await settle(page);
+      assert.deepStrictEqual((await docOf(page, 'club/config')).jours, [5, 6]);
       await aller(page, '#e-ex1', '#continuer');
       assert.match(await txt(page, '.seance'), /Séance du samedi 28 novembre/);
       assert.match(await txt(page, '.mot'), /Vendredi 27\/11 avec Paul T\. et Alain P\./);
       await aller(page, '#club', '#club-save');
-      await page.selectOption('#c-jour', '5');
+      await page.uncheck('#c-j6');
       await page.click('#club-save'); await settle(page);
+      assert.deepStrictEqual((await docOf(page, 'club/config')).jours, [5]);
       await aller(page, '#e-ex1', '#continuer');
       assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre/);
     });

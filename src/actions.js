@@ -171,9 +171,10 @@ const F={
     if(fn)fn();
   },
   club(f){
-    const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40),jv=f.elements.jour.value,jour=jv===""?null:Number(jv);
-    S.club={nom:nom,groupe:groupe,jour:jour};if(S.seanceAuto)S.seance=defaultSeance();
-    render();write("club/config","set",{nom:nom,groupe:groupe,jour:jour});toast("Club mis à jour");
+    const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40);
+    const jours=Array.from(f.querySelectorAll('input[name="jours"]:checked')).map(i=>Number(i.value)).sort();
+    S.club={nom:nom,groupe:groupe,jours:jours};if(S.seanceAuto)S.seance=defaultSeance();
+    render();write("club/config","set",{nom:nom,groupe:groupe,jours:jours});toast("Club mis à jour");
 /*SITE*/
     majNomRegistre(nom);
 /*FIN-SITE*/

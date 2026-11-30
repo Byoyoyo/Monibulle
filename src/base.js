@@ -30,7 +30,7 @@ if(CLUB_LIEN){
   try{const u=new URL(location.href);u.searchParams.delete("club");history.replaceState(null,"",u.pathname+u.search+u.hash);}catch(e){}
 }
 // Le nom du club arrive avec ses réglages, ou avec sa fiche du registre : d'ici là, l'en-tête ne montre que le nom de l'appli.
-S.club={nom:"",groupe:"",jour:null};
+S.club={nom:"",groupe:"",jours:[]};
 const SS_RELANCE="suivi-n1-relance";
 /* Le nom du club, lu dans le registre avant même la connexion : la porte l'affiche à la place de l'identifiant.
    Les règles laissent lire la fiche d'un club (son nom, rien d'autre) à qui connaît son identifiant, mais pas la liste des clubs.
@@ -157,7 +157,7 @@ function ecouter(){
       metas.m=snap.metadata;majSync();render();
     },panne),
     store.doc(base("club/config")).onSnapshot(opt,snap=>{
-      if(snap.exists){regle=true;const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();}
+      if(snap.exists){regle=true;const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();}
       metas.c=snap.metadata;majSync();render();
     },()=>{})
   ];

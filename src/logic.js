@@ -66,6 +66,13 @@ function lsSet(v){try{if(v)localStorage.setItem(LS_KEY,v);else localStorage.remo
 const plur=(n,s,p)=>n+" "+(n>1?p:s);
 const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
 const jourDe=s=>JOURS[parseISO(s).getDay()];
+/* Les réglages du club tels qu'on les lit dans la base. Les jours de séance (0 dimanche … 6 samedi) sont une liste ;
+   les réglages d'avant n'en avaient qu'un, sous « jour ». */
+function lireClub(v){
+  v=v||{};
+  const js=Array.isArray(v.jours)?v.jours:typeof v.jour==="number"?[v.jour]:[];
+  return {nom:v.nom||"Club",groupe:v.groupe||"",jours:Array.from(new Set(js.filter(j=>Number.isInteger(j)&&j>=0&&j<=6))).sort()};
+}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const uniq=a=>Array.from(new Set(a));
 
@@ -131,14 +138,14 @@ function exemples(){
     ["mclaire",{nom:"Claire D.",niveau:"E2",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}],
     ["mpaul",{nom:"Paul T.",niveau:"E3",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}]
   ];
-  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jour:5}};
+  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jours:[5]}};
 }
 /*EX-END*/
 
 /* ===== État ===== */
 const S={
   mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
-  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
+  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[]},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
   ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,ouverture:null,
@@ -314,10 +321,12 @@ const monLabel=id=>{const m=mon(id);return m?m.nom+(m.niveau?" ("+m.niveau+")":"
 const initiales=n=>String(n||"").trim().split(/\s+/).map(w=>w.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").charAt(0)).join("").slice(0,3).toUpperCase()||"?";
 const court=n=>{n=String(n||"").trim();return n.length<=10?n:n.split(/\s+/)[0].slice(0,10);};
 function actifM(){const m=S.actif&&mon(S.actif);return m&&m.actif!==false?m:null;}
+/* La date de séance proposée : le dernier jour de séance du club, aujourd'hui compris. Sans jour réglé, aujourd'hui. */
 function defaultSeance(){
-  const j=S.club.jour;
-  if(typeof j!=="number"||j<0||j>6)return todayISO();
-  const d=new Date();d.setDate(d.getDate()-((d.getDay()-j+7)%7));return toISO(d);
+  const js=(S.club.jours||[]).filter(j=>j>=0&&j<=6);
+  if(!js.length)return todayISO();
+  const d=new Date(),ecart=Math.min.apply(null,js.map(j=>(d.getDay()-j+7)%7));
+  d.setDate(d.getDate()-ecart);return toISO(d);
 }
 function autoActif(){if(actifM())return;const ms=Array.from(S.moniteurs).filter(p=>p[1].actif!==false);if(ms.length===1)S.actif=ms[0][0];}
 function roleText(m){return [m.niveau?"Moniteur "+m.niveau:"Pas moniteur",m.president?"préside le club":""].filter(Boolean).join(", ");}
