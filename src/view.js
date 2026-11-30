@@ -785,6 +785,7 @@ function viewClub(){
     +(!ro&&ex?'<button type="button" class="btn danger" id="del-ex" data-action="supprimer-exemples">Supprimer les exemples</button>':"")+'</div>'
     +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"")
 /*SITE*/
+    +(S.plateforme?viewPlateforme():"")
     +'<h2>Connexion</h2><p class="sub">Cet appareil reste connecté au club. Déconnectez-le s\'il ne doit plus servir au suivi.</p>'
     +'<div class="actions"><button type="button" class="btn" id="deco" data-action="deconnexion">Se déconnecter</button></div>'
 /*FIN-SITE*/

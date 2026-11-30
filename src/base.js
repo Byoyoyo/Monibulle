@@ -3,13 +3,31 @@
    Ces valeurs ne sont pas un secret. Firebase les prévoit publiques : ce qui protège les données,
    c'est le code du club et les règles d'accès de la base (fichier firestore.rules). */
 const FB={apiKey:"AIzaSyDcg6lSwZHmk-SgX09mVN-PIwQfWDXxYUk",authDomain:"lpc-suivi-n1.firebaseapp.com",projectId:"lpc-suivi-n1",storageBucket:"lpc-suivi-n1.firebasestorage.app",messagingSenderId:"933811616574",appId:"1:933811616574:web:bbaaf57a6311e19893ca6f"};
-/* Le compte unique du club. Les moniteurs ne tapent que son mot de passe, le « code du club ».
-   Ce n'est pas une vraie boîte mail, seulement un identifiant. Vide, l'écran de connexion demanderait aussi l'adresse. */
-const IDENTIFIANT="moniteurs@lpc-suivi-n1.firebaseapp.com";
-/* Le compte de l'administrateur : même principe, un identifiant fixe et son propre code.
-   L'écran de connexion n'a qu'un champ. Le code tapé est essayé comme code moniteur, puis comme code administrateur. */
-const IDENT_ADMIN="admin@lpc-suivi-n1.firebaseapp.com";
+/* Deux comptes par club, celui des moniteurs et celui de l'administrateur. Ce ne sont pas de vraies boîtes mail, seulement des
+   identifiants : les moniteurs ne tapent que le mot de passe, le « code du club ». L'écran de connexion n'a qu'un champ, et le code
+   tapé est essayé comme code moniteur, puis comme code administrateur.
+   Le LPC a les comptes d'origine (moniteurs@… et admin@…). Un autre club a moniteurs.<identifiant>@… et admin.<identifiant>@… */
+const DOMAINE="lpc-suivi-n1.firebaseapp.com";
+const compte=(admin,club)=>(admin?"admin":"moniteurs")+(club==="lpc"?"":"."+club)+"@"+DOMAINE;
+function compteDe(mail){
+  const m=/^(admin|moniteurs)(?:\.([a-z0-9-]+))?@lpc-suivi-n1\.firebaseapp\.com$/.exec(String(mail||"").toLowerCase());
+  return m&&m[2]!=="lpc"?{admin:m[1]==="admin",club:m[2]||"lpc"}:null;
+}
+/* Où sont les données du club dans la base : à la racine pour le LPC, dans clubs/<identifiant>/ pour les autres. */
+const base=p=>CLUB==="lpc"?p:"clubs/"+CLUB+"/"+p;
+const lienClub=c=>location.origin+location.pathname+"?club="+c;
+/* Le club tel qu'il était au chargement de la page : s'il change en route, on recharge, pour que tout l'écran suive. */
+const CLUB0=CLUB;
 const LS_VU="suivi-n1-vu";
+/* Ce que l'appareil retient d'un club (qui je suis, la palanquée, la soirée, la séance proposée) ne passe pas d'un club à l'autre. */
+function viderAppareil(){[LS_KEY,LS_PAL,LS_SOIR,LS_SEA,LS_VU].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
+if(CLUB_LIEN){
+  if(CLUB_GARDE&&CLUB_GARDE!==CLUB_LIEN)viderAppareil();
+  try{localStorage.setItem(LS_CLUB,CLUB_LIEN);}catch(e){}
+  // Le lien a fait son office : on retire le club de l'adresse, qui redevient celle de tous les jours.
+  try{const u=new URL(location.href);u.searchParams.delete("club");history.replaceState(null,"",u.pathname+u.search+u.hash);}catch(e){}
+}
+if(CLUB!=="lpc")S.club={nom:"Monibulle",groupe:"",jour:null};
 const SS_RELANCE="suivi-n1-relance";
 let auth=null,store=null,arrets=[],enCours=0,tSync=0;
 const metas={e:null,m:null,c:null};
@@ -59,19 +77,24 @@ function ecouter(){
   const carte=snap=>{const m=new Map();snap.forEach(d=>{m.set(d.id,d.data());});return m;};
   const panne=err=>{S.loaded={e:true,m:true};S.fatal=(err&&err.code)||"unavailable";render();};
   arrets=[
-    store.collection("eleves").onSnapshot(opt,snap=>{try{sessionStorage.removeItem(SS_RELANCE);}catch(x){}S.eleves=carte(snap);S.loaded.e=true;metas.e=snap.metadata;majSync();render();},panne),
-    store.collection("moniteurs").onSnapshot(opt,snap=>{
+    store.collection(base("eleves")).onSnapshot(opt,snap=>{try{sessionStorage.removeItem(SS_RELANCE);}catch(x){}S.eleves=carte(snap);S.loaded.e=true;metas.e=snap.metadata;majSync();render();},panne),
+    store.collection(base("moniteurs")).onSnapshot(opt,snap=>{
       S.moniteurs=carte(snap);
       if(!snap.metadata.fromCache)dejaVu(true);
       // Un appareil qui n'a encore jamais reçu la liste ne doit pas croire le club vide parce que le réseau manque.
       S.loaded.m=!snap.metadata.fromCache||snap.size>0||dejaVu();
       metas.m=snap.metadata;majSync();render();
     },panne),
-    store.doc("club/config").onSnapshot(opt,snap=>{
-      if(snap.exists){const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();}
+    store.doc(base("club/config")).onSnapshot(opt,snap=>{
+      if(snap.exists){regle=true;const v=snap.data()||{};S.club={nom:v.nom||"Club",groupe:v.groupe||"",jour:typeof v.jour==="number"?v.jour:null};if(S.seanceAuto)S.seance=defaultSeance();}
       metas.c=snap.metadata;majSync();render();
     },()=>{})
   ];
+  // Un club tout juste ouvert n'a pas encore ses réglages : il porte le nom donné à l'ouverture.
+  let regle=false;
+  if(CLUB!=="lpc")store.doc("clubs/"+CLUB).get().then(d=>{if(d.exists&&!regle){S.club.nom=(d.data()||{}).nom||"Club";render();}}).catch(()=>{});
+  // L'administrateur de la plateforme voit la liste des clubs ouverts.
+  if(S.plateforme)arrets.push(store.collection("clubs").onSnapshot(opt,snap=>{S.clubs=carte(snap);render();},()=>{}));
 }
 
 /* Une mise à jour partielle. Donné tel quel, un objet remplacerait tout un tiroir (toutes les séances d'un élève) :
@@ -88,7 +111,7 @@ function chemins(obj,pre,out){
    on n'attend donc pas sa réponse pour rendre la main. Le résultat dit seulement quoi afficher :
    true, la base a confirmé ; "tard", c'est gardé sur l'appareil en attendant le réseau ; false, c'est refusé. */
 function ecrireBase(path,kind,data){
-  const ref=store.doc(path);
+  const ref=store.doc(base(path));
   let p;
   try{
     if(kind==="set")p=ref.set(data);
@@ -110,7 +133,7 @@ function echecBase(path,kind,e){
   if(e&&e.code==="not-found"&&kind==="update")toast("Ce dossier a été supprimé depuis un autre appareil.","err");
   else fail(e);
   // L'écran avait pris de l'avance : on le remet d'accord avec la base.
-  store.doc(path).get().then(s=>{
+  store.doc(base(path)).get().then(s=>{
     if(seg[0]==="eleves"||seg[0]==="moniteurs"){if(s.exists)S[seg[0]].set(seg[1],s.data());else S[seg[0]].delete(seg[1]);}
     render();
   }).catch(()=>render());
@@ -118,7 +141,15 @@ function echecBase(path,kind,e){
 
 /* Connexion */
 function ouvrir(u){
-  S.uid=u.uid;S.admin=String(u.email||"").toLowerCase()===IDENT_ADMIN;
+  const c=compteDe(u.email);
+  if(!c){auth.signOut();return;}
+  if(c.club!==CLUB){
+    // Un lien vers un autre club que celui du compte resté connecté : on quitte l'ancien, proprement.
+    if(CLUB_LIEN){deconnecter();return;}
+    CLUB=c.club;try{localStorage.setItem(LS_CLUB,CLUB);}catch(e){}
+  }
+  if(CLUB!==CLUB0){location.reload();return;}
+  S.uid=u.uid;S.admin=c.admin;S.plateforme=c.admin&&c.club==="lpc";
   if(S.mode==="live")return;
   S.login={code:"",mail:"",voir:false,busy:false,err:""};
   S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
@@ -154,40 +185,53 @@ function demarrerBase(){
 function messageConnexion(e){
   const c=String((e&&e.code)||"");
   if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-login-credentials"||c==="auth/invalid-email")
-    return IDENTIFIANT?"Ce code n'est pas le bon. Vérifiez les majuscules.":"L'adresse ou le code n'est pas le bon.";
+    return CLUB==="lpc"?"Ce code n'est pas le bon. Vérifiez les majuscules.":"Ce code n'est pas le bon pour ce club. Vérifiez les majuscules, et que le lien est bien celui de votre club.";
   if(c==="auth/too-many-requests")return "Trop d'essais. Patientez quelques minutes avant de recommencer.";
   if(c==="auth/network-request-failed")return "Pas de réseau. Réessayez quand la connexion revient.";
   if(c==="auth/user-disabled")return "Le compte du club est désactivé. Prévenez le responsable de la formation.";
+  if(c==="club")return "Écrivez l'identifiant de votre club, tel qu'il figure dans le lien reçu.";
   if(c==="auth/operation-not-allowed")return "La connexion par mot de passe n'est pas encore activée dans Firebase.";
   return "Connexion impossible pour l'instant"+(c?" ("+c+")":"")+". Réessayez dans un instant.";
 }
 function connecter(f){
   const L=S.login;if(L.busy||!auth)return;
-  const mail=IDENTIFIANT||String(f.elements.identifiant.value||"").trim(),code=f.elements.code.value;
-  L.code=code;L.mail=IDENTIFIANT?"":mail;
+  const code=f.elements.code.value;
+  L.code=code;
   const viser=id=>{const i=document.getElementById(id);if(i){try{i.focus();}catch(e){}}};
-  if(!mail){L.err="Écrivez l'adresse du compte du club.";render();viser("k-mail");return;}
+  // Sans lien ni souvenir du club, l'écran a demandé son identifiant.
+  let club=CLUB;
+  if(!club){
+    club=String(f.elements.club.value||"").trim().toLowerCase();L.club=club;
+    if(!formeClub(club)){L.err=messageConnexion({code:"club"});render();viser("k-club");return;}
+  }
   if(!code){L.err="Écrivez le code du club.";render();viser("k-code");return;}
   L.busy=true;L.err="";render();
+  if(!CLUB){CLUB=club;try{localStorage.setItem(LS_CLUB,club);}catch(e){}}
   // En cas de succès, c'est onAuthStateChanged qui prend la suite.
   const refuse=e=>/^auth\/(invalid-credential|wrong-password|user-not-found|invalid-login-credentials)$/.test(String((e&&e.code)||""));
-  auth.signInWithEmailAndPassword(mail,code)
-    .catch(e=>IDENTIFIANT&&refuse(e)?auth.signInWithEmailAndPassword(IDENT_ADMIN,code):Promise.reject(e))
-    .catch(e=>{L.busy=false;L.err=messageConnexion(e);render();viser("k-code");});
+  auth.signInWithEmailAndPassword(compte(false,club),code)
+    .catch(e=>refuse(e)?auth.signInWithEmailAndPassword(compte(true,club),code):Promise.reject(e))
+    .catch(e=>{
+      if(!CLUB0){CLUB="";try{localStorage.removeItem(LS_CLUB);}catch(x){}}
+      L.busy=false;L.err=messageConnexion(e);render();viser("k-code");
+    });
 }
 function viewConnexion(){
   const L=S.login;
   return '<form data-form="connexion" class="inline connexion" novalidate><h1>Connexion</h1>'
-    +'<p class="sub">Entrez le code du club. Cet appareil s\'en souviendra.</p>'
-    +(IDENTIFIANT
+    +(CLUB==="lpc"?'<p class="sub">Entrez le code du club. Cet appareil s\'en souviendra.</p>'
+      :CLUB?'<p class="sub" id="k-quel">Espace du club « '+esc(CLUB)+' ». Entrez son code, cet appareil s\'en souviendra.</p>'
+      :'<p class="sub">Entrez l\'identifiant de votre club et son code. Cet appareil s\'en souviendra.</p>')
+    +(CLUB
       // Invisible, mais c'est ce qui permet au téléphone d'enregistrer le code et de le reproposer.
-      ?'<input class="sr" type="text" name="identifiant" autocomplete="username" value="'+esc(IDENTIFIANT)+'" readonly tabindex="-1" aria-hidden="true">'
-      :'<div class="field"><label for="k-mail">Adresse du compte du club</label><input id="k-mail" name="identifiant" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(L.mail)+'"></div>')
+      ?'<input class="sr" type="text" name="identifiant" autocomplete="username" value="'+esc(compte(false,CLUB))+'" readonly tabindex="-1" aria-hidden="true">'
+      :'<div class="field"><label for="k-club">Identifiant du club</label><input id="k-club" name="club" autocomplete="organization" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" value="'+esc(L.club||"")+'"><p class="hint">Il figure dans le lien que votre club vous a envoyé.</p></div>')
     +'<div class="field"><label for="k-code">Code du club</label><input id="k-code" name="code" type="'+(L.voir?"text":"password")+'" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(L.code)+'"'+(L.err?' aria-invalid="true" aria-describedby="k-err"':"")+'></div>'
     +(L.err?'<p class="err" id="k-err" role="alert">'+esc(L.err)+'</p>':"")
     +'<label class="check" for="k-voir"><input type="checkbox" id="k-voir"'+(L.voir?" checked":"")+'>Afficher le code</label>'
     +'<button type="submit" class="btn primary wide" id="k-go"'+(L.busy?" disabled":"")+'>'+(L.busy?"Connexion…":"Se connecter")+'</button>'
-    +'<p class="hint center mt16">Pas de code ? Demandez-le au responsable de la formation Niveau 1.</p></form>';
+    +'<p class="hint center mt16">Pas de code ? Demandez-le au responsable de la formation Niveau 1.</p>'
+    +(CLUB&&CLUB!=="lpc"?'<p class="center mt8"><button type="button" class="link" id="k-autre" data-action="autre-club">Ce n\'est pas votre club ?</button></p>':"")+'</form>';
 }
 /* Quand la base ou l'appli elle-même ne répond pas : on dit quoi faire, sans laisser un écran vide. */
 function viewPanne(){
@@ -199,9 +243,64 @@ function viewPanne(){
     +(S.mode==="live"?'<button type="button" class="btn" id="deco-panne" data-action="deconnexion">Se déconnecter</button>':"")+'</div>'
     +'<p class="hint mt16">Détail technique, '+esc(c)+'.</p>';
 }
+/* ===== La plateforme : ouvrir l'espace d'un nouveau club =====
+   Réservé à l'administrateur du LPC. Un club existe quand sa fiche est dans le registre (clubs/<identifiant>) : tant qu'elle n'y est
+   pas, les règles de la base ne laissent rien passer, même à qui aurait déjà ses comptes. On crée donc les deux comptes d'abord,
+   dans la console Firebase, puis on ouvre le club ici. */
+function identifiantDe(nom){
+  let s=String(nom||"").toLowerCase();
+  try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}
+  return s.replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30).replace(/-+$/,"");
+}
+function viewPlateforme(){
+  const O=S.ui.ouverture,cl=Array.from(S.clubs).sort((a,b)=>String(a[1].nom||a[0]).localeCompare(String(b[1].nom||b[0]),"fr"));
+  const copier=(t,libelle,id)=>'<button type="button" class="link" id="'+id+'" data-action="copier" data-texte="'+esc(t)+'">'+libelle+'</button>';
+  let h='<h2 id="pf-t">Monibulle, les clubs</h2><p class="sub">Chaque club a son espace, ses deux codes et son lien. Vous seul pouvez en ouvrir un. Le LPC reste à part, à son adresse habituelle.</p>';
+  h+=cl.length?'<ul class="clubs" id="pf-clubs">'+cl.map(p=>'<li id="club-'+esc(p[0])+'"><span class="nm">'+esc(p[1].nom||p[0])+'</span><span class="info">'+esc(lienClub(p[0]))+'</span>'+copier(lienClub(p[0]),"Copier le lien","lien-"+esc(p[0]))+'</li>').join("")+'</ul>'
+    :'<p class="hint" id="pf-vide">Aucun autre club pour l\'instant.</p>';
+  if(O){
+    const c1=compte(false,O.id),c2=compte(true,O.id);
+    h+='<div class="card ouverture" id="pf-ouverture"><h3>Ouvrir « '+esc(O.nom)+' »</h3>'
+      +'<p class="sub">Créez d\'abord ses deux comptes dans la console Firebase, rubrique Authentication, « Ajouter un utilisateur ». Le mot de passe de chacun est un code que vous choisissez pour ce club.</p>'
+      +'<ul class="comptes"><li>Le compte des moniteurs<code id="pf-c1">'+esc(c1)+'</code>'+copier(c1,"Copier l\'adresse","pf-k1")+'</li>'
+      +'<li>Le compte de l\'administrateur du club<code id="pf-c2">'+esc(c2)+'</code>'+copier(c2,"Copier l\'adresse","pf-k2")+'</li></ul>'
+      +'<div class="actions"><button type="button" class="btn primary" id="pf-creer" data-action="club-creer">Les deux comptes sont créés, ouvrir le club</button>'
+      +'<button type="button" class="btn" id="pf-abandon" data-action="club-abandon">Abandonner</button></div></div>';
+  }else h+='<div class="actions"><button type="button" class="btn" id="pf-ouvrir" data-action="club-preparer">Ouvrir un club</button></div>';
+  return h;
+}
+function openClubNouveau(){
+  openModal('<form data-form="ouverture" novalidate><h2 id="mt">Ouvrir un club</h2>'
+    +'<div class="field"><label for="oc-nom">Nom du club</label><input id="oc-nom" name="nom" required maxlength="40" autocomplete="off"></div>'
+    +'<div class="field"><label for="oc-id">Identifiant</label><input id="oc-id" name="id" maxlength="30" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">'
+    +'<p class="hint">Lettres minuscules, chiffres et tirets. Il figure dans le lien du club et ne se change plus. Laissez vide pour le tirer du nom.</p></div>'
+    +'<div class="actions"><button type="submit" class="btn primary">Continuer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
+}
+function preparerClub(f){
+  if(!S.plateforme)return;
+  const nom=f.elements.nom.value.trim().slice(0,40),id=(f.elements.id.value.trim().toLowerCase()||identifiantDe(nom));
+  if(!nom){f.elements.nom.focus();toast("Écrivez le nom du club.","err");return;}
+  if(!formeClub(id)){f.elements.id.focus();toast("L'identifiant n'accepte que des lettres minuscules, des chiffres et des tirets, deux caractères au moins.","err");return;}
+  if(id==="lpc"||S.clubs.has(id)){f.elements.id.focus();toast("Cet identifiant est déjà pris.","err");return;}
+  S.ui.ouverture={nom:nom,id:id};closeModal();render();
+  const c=$("#pf-ouverture");if(c){try{c.scrollIntoView({block:"start"});}catch(e){}}
+}
+function creerClub(){
+  const O=S.ui.ouverture;if(!S.plateforme||!O)return;
+  S.ui.ouverture=null;S.clubs.set(O.id,{nom:O.nom});render();
+  store.doc("clubs/"+O.id).set({nom:O.nom,cree:now()}).then(()=>toast("Club ouvert. Envoyez-lui son lien et ses deux codes."),e=>{S.clubs.delete(O.id);S.ui.ouverture=O;render();fail(e);});
+}
+function copierTexte(t){
+  const non=()=>toast("Copie impossible ici. Sélectionnez le texte à la main.","err");
+  try{navigator.clipboard.writeText(t).then(()=>toast("Copié"),non);}catch(e){non();}
+}
+/* Quitter l'espace d'un club dont on a reçu le lien par erreur. */
+function autreClub(){try{localStorage.removeItem(LS_CLUB);}catch(e){}viderAppareil();location.replace(location.pathname);}
+if(CLUB!=="lpc")document.title="Monibulle, suivi Niveau 1";
+
 /* Se déconnecter efface aussi les données gardées sur l'appareil : il ne reste rien du club sur un téléphone prêté ou partagé. */
 function deconnecter(){
-  const fin=()=>{try{localStorage.removeItem(LS_VU);}catch(e){}lsSet(null);location.reload();};
+  const fin=()=>{viderAppareil();location.reload();};
   // Si le site est ouvert dans un autre onglet, effacer les données gardées peut attendre sans fin : on ne patiente pas plus de deux secondes
   // avant de recharger la page. Sans ce rechargement, la base resterait fermée et la connexion suivante tournerait dans le vide.
   const patience=()=>new Promise(r=>setTimeout(r,2000));

@@ -25,6 +25,18 @@ const COMPS=[
 const NIV=["Non acquise","En cours","Acquise"];
 const ETATS={formation:"En formation",pret:"Tout est acquis"};
 const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
+/* Le club de cet appareil. Le LPC, club d'origine, garde ses données à la racine de la base et ses deux comptes d'avant.
+   Les autres clubs ont chacun leur espace (clubs/<identifiant>/…), leurs deux comptes et leur lien. La maquette n'a qu'un club. */
+let CLUB="lpc";
+/*SITE*/
+const LS_CLUB="monibulle-club";
+const formeClub=s=>/^[a-z0-9][a-z0-9-]{0,28}[a-z0-9]$/.test(s||"");
+/* Le club vient du lien (…/?club=identifiant), sinon de ce que l'appareil a retenu, sinon c'est le LPC sur son adresse d'origine.
+   Sur monibulle.fr, sans lien ni souvenir, l'écran de connexion demande l'identifiant du club. */
+const CLUB_LIEN=(()=>{const m=/[?&]club=([^&#]*)/.exec(location.search);let s="";try{s=m?decodeURIComponent(m[1]).trim().toLowerCase():"";}catch(e){}return formeClub(s)?s:"";})();
+const CLUB_GARDE=(()=>{try{const s=localStorage.getItem(LS_CLUB)||"";return formeClub(s)?s:"";}catch(e){return "";}})();
+CLUB=CLUB_LIEN||CLUB_GARDE||(/(^|\.)monibulle\.fr$/.test(location.hostname)?"":"lpc");
+/*FIN-SITE*/
 const LS_KEY="suivi-n1-moniteur";
 const LS_PAL="suivi-n1-palanquee";
 const NC=COMPS.length;
@@ -127,7 +139,7 @@ const S={
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jour:null},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
-  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,
+  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,ouverture:null,
     /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
     pal:{cle:"",ids:[],choix:false,open:"",mot:null},
     /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
@@ -145,7 +157,9 @@ const S={
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
   ia:false,
   /* Sur le site, l'appareil est-il connecté avec le code administrateur ? */
-  admin:false
+  admin:false,
+  /* L'administrateur du LPC est aussi celui de la plateforme : il ouvre les espaces des autres clubs. */
+  plateforme:false,clubs:new Map()
 };
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */

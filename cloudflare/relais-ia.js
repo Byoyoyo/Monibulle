@@ -10,9 +10,10 @@
 // Les deux consignes ci-dessous sont recopiées depuis src/logic.js par build.py : les modifier là-bas, pas ici.
 
 const PROJET = "lpc-suivi-n1";
-// Les deux comptes du club : celui des moniteurs et celui de l'administrateur.
-const COMPTES = ["moniteurs@lpc-suivi-n1.firebaseapp.com", "admin@lpc-suivi-n1.firebaseapp.com"];
-const ORIGINES = ["https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr"];
+// Les deux comptes d'un club : celui des moniteurs et celui de l'administrateur. Le LPC a les comptes d'origine,
+// un autre club a moniteurs.<identifiant>@… et admin.<identifiant>@…
+const COMPTE = /^(moniteurs|admin)(\.[a-z0-9][a-z0-9-]{0,28}[a-z0-9])?@lpc-suivi-n1\.firebaseapp\.com$/;
+const ORIGINES = ["https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr", "https://monibulle.fr", "https://www.monibulle.fr"];
 // Le premier modèle qui répond gagne. Gemma 4 est ouvert au plan gratuit, Mistral Small sert de secours.
 const MODELES = [
   { id: "@cf/google/gemma-4-26b-a4b-it", options: { chat_template_kwargs: { enable_thinking: false } } },
@@ -83,7 +84,11 @@ export default {
       if (req.method !== "POST") return json({ erreur: "methode" }, 405);
 
       const jeton = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-      if (!(await jetonValide(jeton))) return json({ erreur: "connexion" }, 401);
+      const mail = await jetonValide(jeton);
+      if (!mail) return json({ erreur: "connexion" }, 401);
+      // Un compte au bon format ne suffit pas : il faut que la plateforme ait ouvert ce club.
+      const club = (COMPTE.exec(mail)[2] || "").slice(1);
+      if (club && !(await clubOuvert(club, jeton))) return json({ erreur: "connexion" }, 401);
 
       let b = null;
       try { b = await req.json(); } catch (e) {}
@@ -171,23 +176,40 @@ async function cle(kid) {
   return (cles && cles.find(k => k.kid === kid)) || null;
 }
 
+// Le club est-il ouvert ? On lit sa fiche dans le registre de la base, avec le jeton de l'appareil : les règles de la base
+// ne la montrent qu'aux comptes de ce club. La réponse est gardée dix minutes.
+const ouverts = new Map();
+async function clubOuvert(club, jeton) {
+  const n = Date.now();
+  if ((ouverts.get(club) || 0) > n) return true;
+  try {
+    const r = await fetch("https://firestore.googleapis.com/v1/projects/" + PROJET + "/databases/(default)/documents/clubs/" + encodeURIComponent(club), { headers: { Authorization: "Bearer " + jeton } });
+    if (!r.ok) return false;
+    ouverts.set(club, n + 600000);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Rend l'adresse du compte quand le jeton est bon, sinon une chaîne vide.
 async function jetonValide(jeton) {
   try {
     const p = String(jeton || "").split(".");
-    if (p.length !== 3) return false;
+    if (p.length !== 3) return "";
     const h = lireJSON(p[0]), c = lireJSON(p[1]);
-    if (h.alg !== "RS256" || !h.kid) return false;
+    if (h.alg !== "RS256" || !h.kid) return "";
     const n = Math.floor(Date.now() / 1000);
-    if (c.aud !== PROJET || c.iss !== "https://securetoken.google.com/" + PROJET) return false;
-    if (typeof c.exp !== "number" || c.exp <= n) return false;
-    if (typeof c.iat !== "number" || c.iat > n + 300) return false;
-    if (typeof c.auth_time === "number" && c.auth_time > n + 300) return false;
-    if (!c.sub || COMPTES.indexOf(c.email) < 0) return false;
+    if (c.aud !== PROJET || c.iss !== "https://securetoken.google.com/" + PROJET) return "";
+    if (typeof c.exp !== "number" || c.exp <= n) return "";
+    if (typeof c.iat !== "number" || c.iat > n + 300) return "";
+    if (typeof c.auth_time === "number" && c.auth_time > n + 300) return "";
+    if (!c.sub || typeof c.email !== "string" || !COMPTE.test(c.email)) return "";
     const jwk = await cle(h.kid);
-    if (!jwk) return false;
+    if (!jwk) return "";
     const k = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", k, b64url(p[2]), new TextEncoder().encode(p[0] + "." + p[1]));
+    return (await crypto.subtle.verify("RSASSA-PKCS1-v1_5", k, b64url(p[2]), new TextEncoder().encode(p[0] + "." + p[1]))) ? c.email : "";
   } catch (e) {
-    return false;
+    return "";
   }
 }

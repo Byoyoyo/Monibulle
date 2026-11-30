@@ -38,6 +38,20 @@ Il faut en revanche du réseau pour ouvrir l'appli.
   relire à chaque arrêté modificatif. L'assistant les affiche selon le lieu, le fond de la fosse, la profondeur, le niveau du moniteur
   et l'effectif, les garde sous la séance proposée, et les joint à la demande faite à l'IA, en tête de la fiche. Le relais n'a pas
   besoin d'être recollé. Ne sont pas traités les plongeurs de moins de 14 ans, le nitrox et la plongée en autonomie.
+- **Plusieurs clubs (Monibulle).** Le LPC, club d'origine, garde ses données à la racine de la base et ses deux comptes
+  d'avant. Chaque autre club a son espace `clubs/<identifiant>/…` (`eleves`, `moniteurs`, `club/config`) et ses deux comptes,
+  `moniteurs.<identifiant>@lpc-suivi-n1.firebaseapp.com` et `admin.<identifiant>@…`. Le club d'un appareil vient du lien
+  `…/?club=<identifiant>`, que l'appareil retient ; sans lien, c'est le LPC sur son adresse d'origine, et sur monibulle.fr
+  l'écran de connexion demande l'identifiant. Changer de club vide ce que l'appareil retenait.
+- **Ouvrir un club** est réservé à l'administrateur du LPC, dans l'onglet Club. On donne le nom et l'identifiant, on crée les
+  deux comptes dans la console Firebase (Authentication, « Ajouter un utilisateur »), puis on confirme l'ouverture : c'est elle
+  qui écrit la fiche du club dans le registre (`clubs/<identifiant>`). Tant que cette fiche n'existe pas, les règles ne laissent
+  rien passer dans l'espace du club, et le relais de l'IA refuse ses comptes. Des comptes créés par quelqu'un d'autre ne
+  donnent donc accès à rien. L'administrateur de la plateforme ouvre les clubs, il ne lit pas leurs données.
+- **Les fiches du club** (`FICHES`) sont celles du LPC et ne s'affichent que pour lui.
+- **Les tests à plusieurs clubs** sont dans `tests/run-clubs.cjs` : ouverture d'un club, étanchéité entre clubs en lecture
+  comme en écriture, comptes sans club ouvert, non-régression du LPC. La fausse base applique les mêmes règles que
+  `firestore.rules`, mais les vraies ne vivent que chez Google : après chaque changement de règles, refaire un essai réel.
 - **Le site ne s'utilise qu'en https.** Ouvert en http, il bascule tout seul (premier script de la page). Le relais de
   l'IA n'accepte que `https://lpc-moniteurs.fr` : depuis une page en http, le navigateur voit son appel refusé. Dans
   GitHub, la case « Enforce HTTPS » des réglages Pages fait la même bascule côté serveur.

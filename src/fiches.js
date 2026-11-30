@@ -122,7 +122,8 @@ const FICHES=[
     suite:"Le cursus du club étale ce thème sur plusieurs séances, de l'initiation à la maîtrise.",
     aRevoir:true}
 ];
-const ficheDe=id=>FICHES.find(f=>f.id===id)||null;
+/* Ces fiches sont celles du LPC. Un autre club ne les voit pas : l'assistant travaille alors sans fiche maison. */
+const ficheDe=id=>CLUB==="lpc"?(FICHES.find(f=>f.id===id)||null):null;
 
 /* ===== Tous les thèmes de séance du Niveau 1 =====
    Rangés par compétence de la fiche de suivi : [compétence, identifiant, titre, but de la séance en une phrase].

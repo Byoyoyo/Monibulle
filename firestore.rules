@@ -1,10 +1,20 @@
 rules_version = '2';
-// Règles d'accès de la base du club. À coller dans la console Firebase : Firestore, onglet Règles, puis Publier.
-// Deux comptes, deux codes.
-//   Le moniteur lit tout, et note les séances : sur un élève, il ne peut changer que les compétences et le journal.
-//   L'administrateur peut tout : ajouter, modifier et supprimer les élèves et les moniteurs, changer les réglages du club.
+// Règles d'accès de la base. À coller dans la console Firebase : Firestore, onglet Règles, puis Publier.
+//
+// Le LPC, club d'origine, garde ses données à la racine et ses deux comptes d'avant.
+// Chaque autre club a son espace, clubs/<identifiant>/…, et ses deux comptes, moniteurs.<identifiant>@… et admin.<identifiant>@…
+// Dans un club, le moniteur lit tout et note les séances : sur un élève, il ne change que les compétences et le journal.
+// L'administrateur du club gère en plus les élèves, les moniteurs et les réglages. Personne ne voit le club voisin.
+// L'administrateur du LPC est aussi celui de la plateforme : lui seul ouvre un club, en créant sa fiche clubs/<identifiant>.
+// Tant que cette fiche n'existe pas, l'espace du club reste fermé, même à qui aurait déjà ses comptes.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
+    function noteSeulement() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comp', 'j', 'maj']);
+    }
+
+    // ----- Le LPC, à la racine
     function admin() {
       return request.auth != null && request.auth.token.email == 'admin@lpc-suivi-n1.firebaseapp.com';
     }
@@ -13,10 +23,6 @@ service cloud.firestore {
     }
     function club() {
       return admin() || moniteur();
-    }
-    // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
-    function noteSeulement() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comp', 'j', 'maj']);
     }
     match /eleves/{id} {
       allow read: if club();
@@ -30,6 +36,40 @@ service cloud.firestore {
     match /club/{id} {
       allow read: if club();
       allow write: if admin();
+    }
+
+    // ----- Les autres clubs, chacun dans son espace
+    function adminDe(c) {
+      return request.auth != null && request.auth.token.email == 'admin.' + c + '@lpc-suivi-n1.firebaseapp.com';
+    }
+    function moniteurDe(c) {
+      return request.auth != null && request.auth.token.email == 'moniteurs.' + c + '@lpc-suivi-n1.firebaseapp.com';
+    }
+    function membreDe(c) {
+      return adminDe(c) || moniteurDe(c);
+    }
+    function ouvert(c) {
+      return exists(/databases/$(database)/documents/clubs/$(c));
+    }
+    match /clubs/{c} {
+      // Le registre : la plateforme ouvre et renomme un club, le club lit sa propre fiche. On ne supprime pas un club d'ici.
+      allow read: if admin() || membreDe(c);
+      allow create, update: if admin();
+      allow delete: if false;
+
+      match /eleves/{id} {
+        allow read: if ouvert(c) && membreDe(c);
+        allow create, delete: if ouvert(c) && adminDe(c);
+        allow update: if ouvert(c) && (adminDe(c) || (moniteurDe(c) && noteSeulement()));
+      }
+      match /moniteurs/{id} {
+        allow read: if ouvert(c) && membreDe(c);
+        allow write: if ouvert(c) && adminDe(c);
+      }
+      match /club/{id} {
+        allow read: if ouvert(c) && membreDe(c);
+        allow write: if ouvert(c) && adminDe(c);
+      }
     }
   }
 }

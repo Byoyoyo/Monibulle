@@ -17,11 +17,18 @@ const paire = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modul
 const autre = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 const pub = await crypto.subtle.exportKey('jwk', paire.publicKey);
 let lecturesCles = 0;
+const lecturesRegistre = [];
 const vraiFetch = globalThis.fetch;
 globalThis.fetch = async (url) => {
   if (String(url).startsWith('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')) {
     lecturesCles++;
     return new Response(JSON.stringify({ keys: [{ ...pub, kid: 'k1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Cache-Control': 'public, max-age=20000' } });
+  }
+  // Le registre des clubs, lu dans la base avec le jeton de l'appareil : seul « abysse » est ouvert.
+  const reg = 'https://firestore.googleapis.com/v1/projects/lpc-suivi-n1/databases/(default)/documents/clubs/';
+  if (String(url).startsWith(reg)) {
+    lecturesRegistre.push(String(url).slice(reg.length));
+    return String(url).slice(reg.length) === 'abysse' ? new Response(JSON.stringify({ name: 'clubs/abysse', fields: {} })) : new Response('{}', { status: 404 });
   }
   throw new Error('appel réseau inattendu : ' + url);
 };
@@ -113,6 +120,32 @@ await cas('le compte administrateur est accepté comme celui des moniteurs', asy
   for (const email of ['admin@lpc-suivi-n1.firebaseapp.com.exemple.fr', 'ADMIN@lpc-suivi-n1.firebaseapp.com', 'admin@exemple.fr']) {
     assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 401, email);
   }
+});
+await cas('les comptes d\'un autre club passent si le club est ouvert, et seulement dans ce cas', async () => {
+  const D = '@lpc-suivi-n1.firebaseapp.com';
+  for (const email of ['moniteurs.abysse' + D, 'admin.abysse' + D]) {
+    assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 200, email);
+  }
+  // Le registre n'est relu qu'une fois : la réponse est gardée.
+  assert.deepStrictEqual(lecturesRegistre, ['abysse']);
+  // Un compte au bon format, mais d'un club que la plateforme n'a pas ouvert.
+  assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email: 'admin.pirate' + D }) }), OK)).status, 401);
+  assert.deepStrictEqual(lecturesRegistre, ['abysse', 'pirate']);
+  // Le LPC ne passe pas par le registre.
+  assert.strictEqual((await relais.fetch(req({ jeton: await jeton() }), OK)).status, 200);
+  assert.strictEqual(lecturesRegistre.length, 2);
+  // Des adresses qui ressemblent ne passent pas, et le registre n'est même pas consulté.
+  for (const email of ['admin.' + D, 'admin..abysse' + D, 'admin.Abysse' + D, 'admin.a' + D, 'president.abysse' + D, 'admin.abysse@exemple.fr', 'admin.abysse/../lpc' + D]) {
+    assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 401, email);
+  }
+  assert.strictEqual(lecturesRegistre.length, 2);
+});
+await cas('le site à l\'adresse monibulle.fr est accepté', async () => {
+  for (const origin of ['https://monibulle.fr', 'https://www.monibulle.fr']) {
+    const r = await lire(await relais.fetch(req({ origin, jeton: await jeton() }), OK));
+    assert.deepStrictEqual([r.status, r.h['access-control-allow-origin']], [200, origin]);
+  }
+  assert.strictEqual((await relais.fetch(req({ origin: 'https://monibulle.fr.exemple.fr', jeton: await jeton() }), OK)).status, 403);
 });
 await cas('le www du site est accepté, la préparation du navigateur (OPTIONS) aussi', async () => {
   const r = await lire(await relais.fetch(req({ jeton: await jeton(), origin: 'https://www.lpc-moniteurs.fr' }), OK));

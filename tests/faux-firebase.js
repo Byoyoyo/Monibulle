@@ -12,22 +12,31 @@
   const prevenir = () => ecoutes.forEach(f => f());
   class FieldPath { constructor(...s) { this.s = s; } }
   const docSnap = path => { const v = (lire().docs || {})[path]; return { id: path.split('/').pop(), exists: v !== undefined, data: () => v === undefined ? undefined : copie(v), metadata: meta }; };
-  function ecoute(lecture, cb, ko) {
-    const f = () => { if (lire().refus) { ecoutes.delete(f); ko(err('permission-denied')); } else cb(lecture()); };
+  function ecoute(lecture, cb, ko, chemin) {
+    const f = () => { const st = lire(); if (st.refus || !lisible(st, chemin)) { ecoutes.delete(f); ko(err('permission-denied')); } else cb(lecture()); };
     ecoutes.add(f); setTimeout(f, 30);
     return () => ecoutes.delete(f);
   }
-  /* Les mêmes règles que firestore.rules : l'administrateur peut tout ; un moniteur ne peut, sur un élève qui existe,
-     changer que les compétences (comp), le journal (j) et la date de mise à jour (maj). Il ne touche ni aux moniteurs ni au club. */
-  const ADMIN = 'admin@lpc-suivi-n1.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
+  /* Les mêmes règles que firestore.rules.
+     Le LPC est à la racine, avec ses deux comptes d'origine. Chaque autre club a son espace clubs/<identifiant>/… et ses deux comptes.
+     Dans un club, l'administrateur peut tout ; un moniteur lit tout et ne peut, sur un élève qui existe, changer que les compétences
+     (comp), le journal (j) et la date de mise à jour (maj). Le registre (clubs/<identifiant>) n'est écrit que par l'administrateur du
+     LPC, et l'espace d'un club reste fermé tant que sa fiche n'y est pas. */
+  const D = '@lpc-suivi-n1.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  function permis(st, path, avant, apres) {
-    const mail = st.user && st.user.email;
-    if (mail === ADMIN) return true;
-    if (mail !== IDENT || path.indexOf('eleves/') !== 0 || avant === undefined || apres === undefined) return false;
-    const cles = Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k]));
-    return cles.every(k => NOTE.indexOf(k) >= 0);
+  function droit(st, path, lecture, avant, apres) {
+    const mail = (st.user && st.user.email) || '', seg = path.split('/');
+    const note = () => avant !== undefined && apres !== undefined && Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k])).every(k => NOTE.indexOf(k) >= 0);
+    const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && note())) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a) : false;
+    const admin = mail === 'admin' + D, moniteur = mail === 'moniteurs' + D;
+    if (seg[0] !== 'clubs') return dans(admin, moniteur, seg);
+    const c = seg[1], a = mail === 'admin.' + c + D, m = mail === 'moniteurs.' + c + D;
+    if (seg.length <= 2) return lecture ? admin || a || m : admin && apres !== undefined;
+    return (st.docs || {})['clubs/' + c] !== undefined && dans(a, m, seg.slice(2));
   }
+  // Une collection se lit comme n'importe lequel de ses dossiers : « ? » tient la place de l'identifiant.
+  const lisible = (st, chemin) => droit(st, chemin.split('/').length % 2 ? chemin + '/?' : chemin, true);
+  const permis = (st, path, avant, apres) => droit(st, path, false, avant, apres);
   const op = (path, fn) => new Promise((ok, ko) => setTimeout(() => {
     const st = lire(); st.docs = st.docs || {};
     if (st.refus) return ko(err('permission-denied'));
@@ -43,12 +52,14 @@
     // « efface: 'bloque' » imite un autre onglet qui garde la base ouverte : l'effacement ne finit jamais.
     clearPersistence() { return lire().efface === 'bloque' ? new Promise(() => {}) : Promise.resolve(); },
     collection(nom) {
-      return { onSnapshot(opt, cb, ko) { ouverte(); return ecoute(() => { const docs = Object.keys(lire().docs || {}).filter(p => p.indexOf(nom + '/') === 0).map(docSnap); return { size: docs.length, docs: docs, forEach: g => docs.forEach(g), metadata: meta }; }, cb, ko); } };
+      // Les dossiers directement dans la collection, sans ceux des collections rangées plus bas.
+      const dedans = p => p.indexOf(nom + '/') === 0 && p.indexOf('/', nom.length + 1) < 0;
+      return { onSnapshot(opt, cb, ko) { ouverte(); return ecoute(() => { const docs = Object.keys(lire().docs || {}).filter(dedans).map(docSnap); return { size: docs.length, docs: docs, forEach: g => docs.forEach(g), metadata: meta }; }, cb, ko, nom); } };
     },
     doc(path) {
       return {
-        onSnapshot(opt, cb, ko) { ouverte(); return ecoute(() => docSnap(path), cb, ko); },
-        get() { return Promise.resolve(docSnap(path)); },
+        onSnapshot(opt, cb, ko) { ouverte(); return ecoute(() => docSnap(path), cb, ko, path); },
+        get() { return lisible(lire(), path) ? Promise.resolve(docSnap(path)) : Promise.reject(err('permission-denied')); },
         set(data) { return op(path, st => { st.docs[path] = copie(data); }); },
         update(...a) {
           return op(path, st => {
@@ -73,9 +84,11 @@
     signInWithEmailAndPassword(mail, code) {
       return new Promise((ok, ko) => setTimeout(() => {
         const st = lire();
-        // Deux comptes : le code de la base simulée est celui de l'administrateur, « codeMon » celui des moniteurs.
-        const admin = mail === 'admin@lpc-suivi-n1.firebaseapp.com' && code === st.code, moniteur = mail === IDENT && !!st.codeMon && code === st.codeMon;
-        if (!admin && !moniteur) return ko(err('auth/invalid-credential'));
+        // Deux comptes par club. Pour le LPC, le code de la base simulée est celui de l'administrateur, « codeMon » celui des moniteurs.
+        // Les autres clubs sont dans « clubs » : { identifiant: { code, codeMon } }.
+        const m = /^(admin|moniteurs)(?:\.([a-z0-9-]+))?@lpc-suivi-n1\.firebaseapp\.com$/.exec(mail);
+        const k = m && (m[2] ? (st.clubs || {})[m[2]] : st), bon = k && (m[1] === 'admin' ? !!k.code && code === k.code : !!k.codeMon && code === k.codeMon);
+        if (!bon) return ko(err('auth/invalid-credential'));
         st.user = { uid: 'uid-club', email: mail }; ecrire(st); comptes.forEach(cb => cb(st.user)); ok({ user: st.user });
       }, 60));
     },

@@ -138,6 +138,11 @@ const A={
     openConfirm("Se déconnecter ?","Il faudra retaper le code du club pour utiliser l'appli sur cet appareil.","Se déconnecter","confirmer-deconnexion","");
   }
   ,"confirmer-deconnexion"(){closeModal();deconnecter();}
+  ,"club-preparer"(){if(S.plateforme)openClubNouveau();}
+  ,"club-creer"(){creerClub();}
+  ,"club-abandon"(){S.ui.ouverture=null;render();}
+  ,"copier"(b){copierTexte(b.dataset.texte||"");}
+  ,"autre-club"(){autreClub();}
 /*FIN-SITE*/
 };
 const F={
@@ -170,6 +175,7 @@ const F={
   }
 /*SITE*/
   ,connexion(f){connecter(f);}
+  ,ouverture(f){preparerClub(f);}
 /*FIN-SITE*/
 };
 
