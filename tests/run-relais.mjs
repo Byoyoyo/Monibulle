@@ -24,11 +24,11 @@ globalThis.fetch = async (url) => {
     lecturesCles++;
     return new Response(JSON.stringify({ keys: [{ ...pub, kid: 'k1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Cache-Control': 'public, max-age=20000' } });
   }
-  // Le registre des clubs, lu dans la base avec le jeton de l'appareil : seul « abysse » est ouvert.
-  const reg = 'https://firestore.googleapis.com/v1/projects/lpc-suivi-n1/databases/(default)/documents/clubs/';
+  // Le registre des clubs, lu dans la base avec le jeton de l'appareil : seuls « lpc » et « abysse » sont ouverts.
+  const reg = 'https://firestore.googleapis.com/v1/projects/monibulle-app/databases/(default)/documents/clubs/';
   if (String(url).startsWith(reg)) {
     lecturesRegistre.push(String(url).slice(reg.length));
-    return String(url).slice(reg.length) === 'abysse' ? new Response(JSON.stringify({ name: 'clubs/abysse', fields: {} })) : new Response('{}', { status: 404 });
+    return ['lpc', 'abysse'].includes(String(url).slice(reg.length)) ? new Response(JSON.stringify({ name: 'clubs/abysse', fields: {} })) : new Response('{}', { status: 404 });
   }
   throw new Error('appel réseau inattendu : ' + url);
 };
@@ -38,7 +38,7 @@ const b64 = o => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toSt
 const maintenant = () => Math.floor(Date.now() / 1000);
 async function jeton(change = {}, cleSignature = paire.privateKey, entete = {}) {
   const n = maintenant();
-  const c = { iss: 'https://securetoken.google.com/lpc-suivi-n1', aud: 'lpc-suivi-n1', auth_time: n - 100, user_id: 'u1', sub: 'u1', iat: n - 60, exp: n + 3500, email: 'moniteurs@lpc-suivi-n1.firebaseapp.com', email_verified: false, ...change };
+  const c = { iss: 'https://securetoken.google.com/monibulle-app', aud: 'monibulle-app', auth_time: n - 100, user_id: 'u1', sub: 'u1', iat: n - 60, exp: n + 3500, email: 'moniteurs.lpc@monibulle-app.firebaseapp.com', email_verified: false, ...change };
   const h = { alg: 'RS256', kid: 'k1', typ: 'JWT', ...entete };
   const corps = b64(h) + '.' + b64(c);
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', cleSignature, new TextEncoder().encode(corps));
@@ -51,7 +51,7 @@ function env(repondre) {
 const OK = env(() => ({ choices: [{ message: { role: 'assistant', content: 'Travail du poumon-ballast avec [E1].' } }] }));
 const req = (o = {}) => new Request('https://relais.exemple.workers.dev/', {
   method: o.method || 'POST',
-  headers: { Origin: o.origin === undefined ? 'https://lpc-moniteurs.fr' : o.origin, 'Content-Type': 'application/json', ...(o.jeton ? { Authorization: 'Bearer ' + o.jeton } : {}) },
+  headers: { Origin: o.origin === undefined ? 'https://monibulle.fr' : o.origin, 'Content-Type': 'application/json', ...(o.jeton ? { Authorization: 'Bearer ' + o.jeton } : {}) },
   body: (o.method || 'POST') === 'POST' ? JSON.stringify(o.corps === undefined ? { texte: 'travail du poumon balast avec [E1]' } : o.corps) : undefined,
 });
 const lire = async r => ({ status: r.status, corps: r.status === 204 ? null : await r.json().catch(() => null), h: Object.fromEntries(r.headers) });
@@ -68,7 +68,7 @@ await cas('un appareil connecté au club obtient la note mise au propre', async 
   const r = await lire(await relais.fetch(req({ jeton: await jeton() }), OK));
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(r.corps, { texte: 'Travail du poumon-ballast avec [E1].' });
-  assert.strictEqual(r.h['access-control-allow-origin'], 'https://lpc-moniteurs.fr');
+  assert.strictEqual(r.h['access-control-allow-origin'], 'https://monibulle.fr');
   assert.strictEqual(r.h['cache-control'], 'no-store');
   assert.strictEqual(appels.length, 1);
   assert.strictEqual(appels[0].modele, '@cf/google/gemma-4-26b-a4b-it');
@@ -114,15 +114,19 @@ await cas('la réponse au format classique de Workers AI marche aussi, et les cl
   assert.strictEqual(lecturesCles, 1);
 });
 await cas('le compte administrateur est accepté comme celui des moniteurs', async () => {
-  const r = await lire(await relais.fetch(req({ jeton: await jeton({ email: 'admin@lpc-suivi-n1.firebaseapp.com' }) }), OK));
+  const r = await lire(await relais.fetch(req({ jeton: await jeton({ email: 'admin.lpc@monibulle-app.firebaseapp.com' }) }), OK));
   assert.strictEqual(r.status, 200);
-  // Une adresse qui ressemble ne passe pas.
-  for (const email of ['admin@lpc-suivi-n1.firebaseapp.com.exemple.fr', 'ADMIN@lpc-suivi-n1.firebaseapp.com', 'admin@exemple.fr']) {
+  // Une adresse qui ressemble ne passe pas. Un compte sans club non plus, ni celui de la plateforme, ni ceux de l'ancien projet.
+  for (const email of ['admin.lpc@monibulle-app.firebaseapp.com.exemple.fr', 'ADMIN.lpc@monibulle-app.firebaseapp.com', 'admin@exemple.fr',
+    'admin@monibulle-app.firebaseapp.com', 'moniteurs@monibulle-app.firebaseapp.com', 'plateforme@monibulle-app.firebaseapp.com',
+    'moniteurs@lpc-suivi-n1.firebaseapp.com', 'admin.lpc@lpc-suivi-n1.firebaseapp.com']) {
     assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 401, email);
   }
 });
-await cas('les comptes d\'un autre club passent si le club est ouvert, et seulement dans ce cas', async () => {
-  const D = '@lpc-suivi-n1.firebaseapp.com';
+await cas('les comptes d\'un club passent si le club est ouvert, et seulement dans ce cas', async () => {
+  const D = '@monibulle-app.firebaseapp.com';
+  // La fiche du LPC a été lue aux premiers appels, puis gardée : on ne compte ici que les lectures qui suivent.
+  lecturesRegistre.length = 0;
   for (const email of ['moniteurs.abysse' + D, 'admin.abysse' + D]) {
     assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 200, email);
   }
@@ -131,24 +135,24 @@ await cas('les comptes d\'un autre club passent si le club est ouvert, et seulem
   // Un compte au bon format, mais d'un club que la plateforme n'a pas ouvert.
   assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email: 'admin.pirate' + D }) }), OK)).status, 401);
   assert.deepStrictEqual(lecturesRegistre, ['abysse', 'pirate']);
-  // Le LPC ne passe pas par le registre.
+  // Le LPC est un club comme les autres : sa fiche, déjà lue, n'est pas redemandée.
   assert.strictEqual((await relais.fetch(req({ jeton: await jeton() }), OK)).status, 200);
-  assert.strictEqual(lecturesRegistre.length, 2);
+  assert.deepStrictEqual(lecturesRegistre, ['abysse', 'pirate']);
   // Des adresses qui ressemblent ne passent pas, et le registre n'est même pas consulté.
   for (const email of ['admin.' + D, 'admin..abysse' + D, 'admin.Abysse' + D, 'admin.a' + D, 'president.abysse' + D, 'admin.abysse@exemple.fr', 'admin.abysse/../lpc' + D]) {
     assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email }) }), OK)).status, 401, email);
   }
   assert.strictEqual(lecturesRegistre.length, 2);
 });
-await cas('le site à l\'adresse monibulle.fr est accepté', async () => {
-  for (const origin of ['https://monibulle.fr', 'https://www.monibulle.fr']) {
+await cas('l\'ancienne adresse du LPC reste acceptée le temps de la bascule', async () => {
+  for (const origin of ['https://lpc-moniteurs.fr', 'https://www.lpc-moniteurs.fr']) {
     const r = await lire(await relais.fetch(req({ origin, jeton: await jeton() }), OK));
     assert.deepStrictEqual([r.status, r.h['access-control-allow-origin']], [200, origin]);
   }
-  assert.strictEqual((await relais.fetch(req({ origin: 'https://monibulle.fr.exemple.fr', jeton: await jeton() }), OK)).status, 403);
+  assert.strictEqual((await relais.fetch(req({ origin: 'https://lpc-moniteurs.fr.exemple.fr', jeton: await jeton() }), OK)).status, 403);
 });
 await cas('le www du site est accepté, la préparation du navigateur (OPTIONS) aussi', async () => {
-  const r = await lire(await relais.fetch(req({ jeton: await jeton(), origin: 'https://www.lpc-moniteurs.fr' }), OK));
+  const r = await lire(await relais.fetch(req({ jeton: await jeton(), origin: 'https://www.monibulle.fr' }), OK));
   assert.strictEqual(r.status, 200);
   const p = await lire(await relais.fetch(req({ method: 'OPTIONS' }), OK));
   assert.strictEqual(p.status, 204);
@@ -157,7 +161,7 @@ await cas('le www du site est accepté, la préparation du navigateur (OPTIONS) 
 });
 await cas('un autre site est refusé, sans même appeler le modèle', async () => {
   appels.length = 0;
-  for (const origin of ['https://exemple.fr', '', 'https://lpc-moniteurs.fr.exemple.fr']) {
+  for (const origin of ['https://exemple.fr', '', 'https://monibulle.fr.exemple.fr', 'http://monibulle.fr']) {
     const r = await lire(await relais.fetch(req({ jeton: await jeton(), origin }), OK));
     assert.strictEqual(r.status, 403, origin);
     assert.strictEqual(r.h['access-control-allow-origin'], undefined);
@@ -184,7 +188,7 @@ await cas('sans jeton valable, rien ne passe', async () => {
   // Un jeton dont on a changé le contenu après la signature.
   const bon = await jeton();
   const [h, , s] = bon.split('.');
-  mauvais.push(h + '.' + b64({ ...JSON.parse(Buffer.from(bon.split('.')[1], 'base64url')), email: 'moniteurs@lpc-suivi-n1.firebaseapp.com', aud: 'lpc-suivi-n1', sub: 'pirate' }) + '.' + s);
+  mauvais.push(h + '.' + b64({ ...JSON.parse(Buffer.from(bon.split('.')[1], 'base64url')), email: 'moniteurs.lpc@monibulle-app.firebaseapp.com', aud: 'monibulle-app', sub: 'pirate' }) + '.' + s);
   for (const j of mauvais) {
     const r = await lire(await relais.fetch(req({ jeton: j }), OK));
     assert.strictEqual(r.status, 401, j.slice(0, 40));
@@ -234,7 +238,7 @@ await cas('une panne imprévue du relais part quand même avec les en-têtes que
   const casse = { get AI() { throw new Error('imprévu'); } };
   const r = await lire(await relais.fetch(req({ jeton: await jeton() }), casse));
   assert.deepStrictEqual([r.status, r.corps], [500, { erreur: 'panne' }]);
-  assert.strictEqual(r.h['access-control-allow-origin'], 'https://lpc-moniteurs.fr');
+  assert.strictEqual(r.h['access-control-allow-origin'], 'https://monibulle.fr');
 });
 await cas('liaison AI oubliée dans Cloudflare : une erreur claire', async () => {
   const r = await lire(await relais.fetch(req({ jeton: await jeton() }), {}));

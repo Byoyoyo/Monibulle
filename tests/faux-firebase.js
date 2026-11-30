@@ -2,7 +2,7 @@
    garde tout dans le stockage local de la page, et confirme chaque écriture en quelques millisecondes.
    Le vrai SDK, lui, est testé à part, réseau coupé (voir run-site.cjs). */
 (function () {
-  const LS = '__fauxfb', IDENT = 'moniteurs@lpc-suivi-n1.firebaseapp.com';
+  const LS = '__fauxfb';
   const lire = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
   const ecrire = o => localStorage.setItem(LS, JSON.stringify(o));
   const copie = v => JSON.parse(JSON.stringify(v));
@@ -18,20 +18,19 @@
     return () => ecoutes.delete(f);
   }
   /* Les mêmes règles que firestore.rules.
-     Le LPC est à la racine, avec ses deux comptes d'origine. Chaque autre club a son espace clubs/<identifiant>/… et ses deux comptes.
+     Chaque club a son espace clubs/<identifiant>/… et ses deux comptes, le LPC comme les autres.
      Dans un club, l'administrateur peut tout ; un moniteur lit tout et ne peut, sur un élève qui existe, changer que les compétences
-     (comp), le journal (j) et la date de mise à jour (maj). Le registre (clubs/<identifiant>) n'est écrit que par l'administrateur du
-     LPC, et l'espace d'un club reste fermé tant que sa fiche n'y est pas. */
-  const D = '@lpc-suivi-n1.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
+     (comp), le journal (j) et la date de mise à jour (maj). Le registre (clubs/<identifiant>) n'est écrit que par le compte de la
+     plateforme, qui ne voit rien d'autre, et l'espace d'un club reste fermé tant que sa fiche n'y est pas. */
+  const D = '@monibulle-app.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function droit(st, path, lecture, avant, apres) {
     const mail = (st.user && st.user.email) || '', seg = path.split('/');
     const note = () => avant !== undefined && apres !== undefined && Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k])).every(k => NOTE.indexOf(k) >= 0);
     const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && note())) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a) : false;
-    const admin = mail === 'admin' + D, moniteur = mail === 'moniteurs' + D;
-    if (seg[0] !== 'clubs') return dans(admin, moniteur, seg);
-    const c = seg[1], a = mail === 'admin.' + c + D, m = mail === 'moniteurs.' + c + D;
-    if (seg.length <= 2) return lecture ? admin || a || m : admin && apres !== undefined;
+    if (seg[0] !== 'clubs') return false;
+    const pf = mail === 'plateforme' + D, c = seg[1], a = mail === 'admin.' + c + D, m = mail === 'moniteurs.' + c + D;
+    if (seg.length <= 2) return lecture ? pf || a || m : pf && apres !== undefined;
     return (st.docs || {})['clubs/' + c] !== undefined && dans(a, m, seg.slice(2));
   }
   // Une collection se lit comme n'importe lequel de ses dossiers : « ? » tient la place de l'identifiant.
@@ -84,10 +83,11 @@
     signInWithEmailAndPassword(mail, code) {
       return new Promise((ok, ko) => setTimeout(() => {
         const st = lire();
-        // Deux comptes par club. Pour le LPC, le code de la base simulée est celui de l'administrateur, « codeMon » celui des moniteurs.
-        // Les autres clubs sont dans « clubs » : { identifiant: { code, codeMon } }.
-        const m = /^(admin|moniteurs)(?:\.([a-z0-9-]+))?@lpc-suivi-n1\.firebaseapp\.com$/.exec(mail);
-        const k = m && (m[2] ? (st.clubs || {})[m[2]] : st), bon = k && (m[1] === 'admin' ? !!k.code && code === k.code : !!k.codeMon && code === k.codeMon);
+        // Deux comptes par club, rangés dans « clubs » : { identifiant: { code, codeMon } }, « code » pour l'administrateur et « codeMon »
+        // pour les moniteurs. Par commodité, « code » et « codeMon » posés tout en haut sont ceux du LPC. « codePf » est celui de la plateforme.
+        const m = /^(?:(plateforme)|(admin|moniteurs)\.([a-z0-9-]+))@monibulle-app\.firebaseapp\.com$/.exec(mail);
+        const k = m && (m[1] ? { code: st.codePf } : (st.clubs || {})[m[3]] || (m[3] === 'lpc' ? st : null));
+        const bon = k && (m[1] || m[2] === 'admin' ? !!k.code && code === k.code : !!k.codeMon && code === k.codeMon);
         if (!bon) return ko(err('auth/invalid-credential'));
         st.user = { uid: 'uid-club', email: mail }; ecrire(st); comptes.forEach(cb => cb(st.user)); ok({ user: st.user });
       }, 60));

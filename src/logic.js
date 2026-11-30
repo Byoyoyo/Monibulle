@@ -25,14 +25,16 @@ const COMPS=[
 const NIV=["Non acquise","En cours","Acquise"];
 const ETATS={formation:"En formation",pret:"Tout est acquis"};
 const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
-/* Le club de cet appareil. Le LPC, club d'origine, garde ses données à la racine de la base et ses deux comptes d'avant.
-   Les autres clubs ont chacun leur espace (clubs/<identifiant>/…), leurs deux comptes et leur lien. La maquette n'a qu'un club. */
+/* Le club de cet appareil. Chaque club a son espace dans la base (clubs/<identifiant>/…), ses deux comptes et son lien.
+   Le LPC, club d'origine, est un club comme les autres. La maquette n'a qu'un club. */
 let CLUB="lpc";
 /*SITE*/
 const LS_CLUB="monibulle-club";
 const formeClub=s=>/^[a-z0-9][a-z0-9-]{0,28}[a-z0-9]$/.test(s||"");
-/* Le club vient du lien (…/?club=identifiant), sinon de ce que l'appareil a retenu, sinon c'est le LPC sur son adresse d'origine.
-   Sur monibulle.fr, sans lien ni souvenir, l'écran de connexion demande l'identifiant du club. */
+/* L'espace de la plateforme, d'où l'on ouvre les clubs, se présente comme un club de plus : son identifiant est réservé. */
+const PF="monibulle";
+/* Le club vient du lien (…/?club=identifiant), sinon de ce que l'appareil a retenu. Sur monibulle.fr, sans lien ni souvenir,
+   l'écran de connexion demande l'identifiant du club. Ailleurs (l'ancienne adresse du LPC), c'est le LPC. */
 const CLUB_LIEN=(()=>{const m=/[?&]club=([^&#]*)/.exec(location.search);let s="";try{s=m?decodeURIComponent(m[1]).trim().toLowerCase():"";}catch(e){}return formeClub(s)?s:"";})();
 const CLUB_GARDE=(()=>{try{const s=localStorage.getItem(LS_CLUB)||"";return formeClub(s)?s:"";}catch(e){return "";}})();
 CLUB=CLUB_LIEN||CLUB_GARDE||(/(^|\.)monibulle\.fr$/.test(location.hostname)?"":"lpc");
@@ -158,7 +160,7 @@ const S={
   ia:false,
   /* Sur le site, l'appareil est-il connecté avec le code administrateur ? */
   admin:false,
-  /* L'administrateur du LPC est aussi celui de la plateforme : il ouvre les espaces des autres clubs. */
+  /* L'appareil est-il connecté avec le compte de la plateforme ? Ce compte ouvre les espaces des clubs et ne voit pas leurs données. */
   plateforme:false,clubs:new Map()
 };
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.

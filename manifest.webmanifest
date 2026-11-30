@@ -1,7 +1,7 @@
 {
-  "name": "Suivi Niveau 1 LPC",
-  "short_name": "Suivi N1",
-  "description": "Suivi des élèves plongeurs Niveau 1 du club, séance après séance.",
+  "name": "Monibulle",
+  "short_name": "Monibulle",
+  "description": "Le suivi des élèves plongeurs Niveau 1 d'un club de plongée, séance après séance.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

@@ -14,8 +14,10 @@ const { chromium, CHROME, NOW, CLOCK, police, serveur } = require('./outils.cjs'
 const RACINE = path.join(__dirname, '..');
 const SHOTS = path.join(__dirname, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
-const IDENT = 'moniteurs@lpc-suivi-n1.firebaseapp.com', UID = 'uid-club-test';
-const IDENT_ADMIN = 'admin@lpc-suivi-n1.firebaseapp.com';
+const IDENT = 'moniteurs.lpc@monibulle-app.firebaseapp.com', UID = 'uid-club-test';
+const IDENT_ADMIN = 'admin.lpc@monibulle-app.firebaseapp.com';
+// Dans la base, le LPC est un club comme les autres : son espace est clubs/lpc/…, et sa fiche clubs/lpc dit qu'il est ouvert.
+const LPC = 'clubs/lpc/', FICHE_LPC = { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' };
 const CODE_MON = 'moniteurs-de-test-17';   // le code des moniteurs, inventé lui aussi
 const CODE = 'palanquee-de-test-42';   // un code inventé pour les tests, il n'ouvre rien de réel
 const VENDOR = 'vendor/firebase-13.4.0/';
@@ -39,7 +41,7 @@ async function fauxComptes(ctx, essais) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const t = Math.floor(NOW.getTime() / 1000);
-  const jeton = () => b64({ alg: 'RS256', kid: 'test', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/lpc-suivi-n1', aud: 'lpc-suivi-n1', auth_time: t, user_id: UID, sub: UID, iat: t, exp: t + 3600, email: IDENT_ADMIN, email_verified: false, firebase: { identities: { email: [IDENT] }, sign_in_provider: 'password' } }) + '.c2lnbmF0dXJl';
+  const jeton = () => b64({ alg: 'RS256', kid: 'test', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/monibulle-app', aud: 'monibulle-app', auth_time: t, user_id: UID, sub: UID, iat: t, exp: t + 3600, email: IDENT_ADMIN, email_verified: false, firebase: { identities: { email: [IDENT] }, sign_in_provider: 'password' } }) + '.c2lnbmF0dXJl';
   const json = (r, status, body) => r.fulfill({ status, headers: Object.assign({ 'content-type': 'application/json; charset=UTF-8' }, cors), body: JSON.stringify(body) });
   await ctx.route(/identitytoolkit\.googleapis\.com/, r => {
     const req = r.request(), u = req.url();
@@ -119,11 +121,13 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.screenshot({ path: path.join(SHOTS, 'site-0-connexion.png') });
   });
   await step('l\'en-tête porte ce qu\'il faut pour l\'écran d\'accueil, et les fichiers du site répondent', async () => {
+    const m0 = JSON.parse(fs.readFileSync(path.join(RACINE, 'manifest.webmanifest'), 'utf8'));
     assert.strictEqual(await page.getAttribute('link[rel="manifest"]', 'href'), 'manifest.webmanifest');
     assert.strictEqual(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), 'apple-touch-icon.png');
     assert.strictEqual(await page.getAttribute('meta[name="robots"]', 'content'), 'noindex');
-    assert.strictEqual(await page.title(), 'Suivi Niveau 1 LPC');
-    const m = JSON.parse(fs.readFileSync(path.join(RACINE, 'manifest.webmanifest'), 'utf8'));
+    assert.strictEqual(await page.title(), 'Monibulle, suivi Niveau 1');
+    assert.strictEqual(m0.name, 'Monibulle');
+    const m = m0;
     assert.strictEqual(m.display, 'standalone');
     assert.strictEqual(m.start_url, './');
     assert.deepStrictEqual(m.icons.map(i => i.sizes), ['192x192', '512x512']);
@@ -138,7 +142,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await step('un mauvais code est refusé, avec un message clair, et le code tapé reste là', async () => {
     await connexion(page, 'pas-le-bon');
     await page.waitForSelector('#k-err');
-    assert.strictEqual(await txt(page, '#k-err'), 'Ce code n\'est pas le bon. Vérifiez les majuscules.');
+    assert.strictEqual(await txt(page, '#k-err'), 'Ce code n\'est pas le bon pour ce club. Vérifiez les majuscules, et que le lien est bien celui de votre club.');
     assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
     assert.strictEqual(await page.locator('#k-go').isEnabled(), true);
     assert.strictEqual((await txt(page, '#k-go')).trim(), 'Se connecter');
@@ -172,9 +176,14 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await page.locator('#tabs').isHidden(), false);
     await page.click('#tab-club');
     await page.waitForSelector('#club-save');
+    // Un club tout neuf n'a encore ni nom ni groupe : son administrateur les donne ici.
+    assert.deepStrictEqual([await page.inputValue('#c-nom'), await page.inputValue('#c-groupe')], ['', '']);
+    await page.fill('#c-nom', 'LPC');
+    await page.fill('#c-groupe', 'N1 2026-2027');
     await page.selectOption('#c-jour', '5');
     await page.click('#club-save');
     await toastDit(page, /Club mis à jour/);
+    assert.strictEqual(await txt(page, '#club-nom'), 'LPC');
     await page.click('#tab-eleves');
     await ajouterEleve(page, 'Camille R.');
     await ajouterEleve(page, 'Noa B.');
@@ -225,7 +234,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await step('ce que le SDK a réellement gardé a la bonne forme', async () => {
     const d = await page.evaluate(async () => {
       const db = firebase.firestore(), src = { source: 'cache' };
-      const [e, m, c] = await Promise.all([db.collection('eleves').get(src), db.collection('moniteurs').get(src), db.doc('club/config').get(src)]);
+      const [e, m, c] = await Promise.all([db.collection('clubs/lpc/eleves').get(src), db.collection('clubs/lpc/moniteurs').get(src), db.doc('clubs/lpc/club/config').get(src)]);
       return { eleves: e.docs.map(x => Object.assign({ id: x.id }, x.data())), moniteurs: m.docs.map(x => Object.assign({ id: x.id }, x.data())), club: c.data(), attente: e.metadata.hasPendingWrites };
     });
     assert.strictEqual(d.attente, true, 'les écritures attendent le réseau');
@@ -257,7 +266,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.click('#modal [data-action="confirmer-suppression"]');
     await carte(page, 'Camille R.').waitFor();
     assert.strictEqual(await page.locator('.card.el').count(), 2);
-    assert.strictEqual(await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).size), 2);
+    assert.strictEqual(await page.evaluate(async () => (await firebase.firestore().collection('clubs/lpc/eleves').get({ source: 'cache' })).size), 2);
   });
   await step('la fiche et l\'export se téléchargent comme des fichiers ordinaires', async () => {
     await carte(page, 'Camille R.').click();
@@ -306,7 +315,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(essais.filter(x => x.bon).length, 1, 'le code n\'a été demandé qu\'une fois');
   });
   await step('la palanquée et le tableau avec le vrai SDK : un appui pour deux élèves, un mot commun', async () => {
-    const noa = await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).docs.find(d => d.data().nom === 'Noa B.').id);
+    const noa = await page.evaluate(async () => (await firebase.firestore().collection('clubs/lpc/eleves').get({ source: 'cache' })).docs.find(d => d.data().nom === 'Noa B.').id);
     assert.strictEqual(await page.locator('#tabs').isVisible(), true, 'la barre reste là dans un élève');
     await page.click('#tab-palanquee');
     await page.waitForSelector('.pal-choix');
@@ -322,7 +331,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.click('#pal-termine');
     await carte(page, 'Camille R.').waitFor();
     await toastDit(page, /Séance notée pour 2 élèves/);
-    const d = await page.evaluate(async () => Object.fromEntries((await firebase.firestore().collection('eleves').get({ source: 'cache' })).docs.map(x => [x.id, x.data()])));
+    const d = await page.evaluate(async () => Object.fromEntries((await firebase.firestore().collection('clubs/lpc/eleves').get({ source: 'cache' })).docs.map(x => [x.id, x.data()])));
     for (const id of [camille, noa]) assert.deepStrictEqual(d[id].comp.c2, { n: 2, d: '2026-11-27', m: seb }, id);
     assert.deepStrictEqual(d[camille].comp.c1, { n: 2, d: '2026-11-27', m: seb }, 'ce qui était acquis ne bouge pas');
     assert.strictEqual(d[camille].j['20261127_note_' + seb].txt, 'Vidage de masque, palmage, remontée à deux.\nBon groupe.');
@@ -346,7 +355,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await connexion(page, CODE);
     await page.waitForSelector('#add-mon', { timeout: 20000 });
     assert.match(await txt(page, '.sub'), /Aucun moniteur n'est encore enregistré/);
-    assert.strictEqual(await page.evaluate(async () => (await firebase.firestore().collection('eleves').get({ source: 'cache' })).size), 0);
+    assert.strictEqual(await page.evaluate(async () => (await firebase.firestore().collection('clubs/lpc/eleves').get({ source: 'cache' })).size), 0);
     assert.strictEqual(essais.filter(x => x.bon).length, 2);
   });
   await step('aucune erreur JavaScript (A)', async () => assert.deepStrictEqual(errors, []));
@@ -385,7 +394,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await fauxSdk(ctx3);
   const p = await ctx3.newPage();
   await p.addInitScript({ content: CLOCK });
-  await p.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: {} })); } catch (e) {} }, CODE);
+  await p.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: { 'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' } } })); } catch (e) {} }, CODE);
   const errors3 = [];
   surveiller(p, errors3);
   await police(p);
@@ -416,7 +425,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await p.waitForTimeout(4600);
     assert.strictEqual(await p.locator('#hors-ligne').count(), 0, 'pas de bandeau quand tout part bien');
     const st = await base();
-    const e = st.docs['eleves/' + noa], mid = Object.keys(st.docs).find(k => k.indexOf('moniteurs/') === 0).split('/')[1];
+    const e = st.docs[LPC + 'eleves/' + noa], mid = Object.keys(st.docs).find(k => k.indexOf('clubs/lpc/moniteurs/') === 0).split('/').pop();
     assert.deepStrictEqual(e.comp, { c2: { n: 2, d: '2026-11-28', m: mid } });
     assert.strictEqual(e.j['20261128_note_' + mid].txt, 'Première séance.');
     assert.strictEqual(e.j['20261128_note_' + mid].uid, 'uid-club');
@@ -438,11 +447,11 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await p.waitForSelector('.seg');   // on retrouve l'écran des compétences de Noa, là où l'on était
   });
   await step('un dossier supprimé depuis un autre appareil : on le dit, sans le recréer', async () => {
-    await forcer('delete st.docs["eleves/' + noa + '"];');
+    await forcer('delete st.docs["clubs/lpc/eleves/' + noa + '"];');
     await p.click('#lv-' + noa + '-c1-1');
     await toastDit(p, /Ce dossier a été supprimé depuis un autre appareil\./);
     await p.waitForFunction(() => /n'existe pas ou a été supprimé/.test(document.getElementById('main').textContent));
-    assert.strictEqual((await base()).docs['eleves/' + noa], undefined);
+    assert.strictEqual((await base()).docs[LPC + 'eleves/' + noa], undefined);
   });
   await step('se déconnecter : une confirmation, puis retour à l\'écran du code, sans rien garder sur l\'appareil', async () => {
     await p.click('a.back');
@@ -481,7 +490,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await fauxSdk(ctx5);
   await ctx5.route(u => { const h = u.href.split('?')[0]; return h === srv.url + '/' || h === srv.url + '/index.html'; }, async r => {
     const corps = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
-    assert.ok(corps.includes('const IA_URL="https://lpc-ia.seb-pham.workers.dev/";'));
+    assert.ok(corps.includes('const IA_URL="https://monibulle-ia.seb-pham.workers.dev/";'));
     await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace(/const IA_URL="[^"]*";/, 'const IA_URL=' + JSON.stringify(RELAIS) + ';') });
   });
   const recus = [];
@@ -497,7 +506,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   const pi = await ctx5.newPage();
   await pi.addInitScript({ content: CLOCK });
-  await pi.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: {} })); } catch (e) {} }, CODE);
+  await pi.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: { 'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' } } })); } catch (e) {} }, CODE);
   const errors5 = [];
   surveiller(pi, errors5);
   await police(pi);
@@ -590,7 +599,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await fauxSdk(ctx6);
   const pn = await ctx6.newPage();
   await pn.addInitScript({ content: CLOCK });
-  await pn.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: {} })); } catch (e) {} }, CODE);
+  await pn.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: { 'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' } } })); } catch (e) {} }, CODE);
   const errors6 = [];
   surveiller(pn, errors6);
   await police(pn);
@@ -622,10 +631,10 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pn.click('#gv-' + cam + '-greer-1');
     await toastDit(pn, /Enregistré/);
     await pn.click('#lv-' + cam + '-c1-2');
-    await pn.waitForFunction(id => { const st = JSON.parse(localStorage.getItem('__fauxfb')), e = st.docs['eleves/' + id]; return !!(e && e.comp && e.comp.c1); }, cam);
+    await pn.waitForFunction(id => { const st = JSON.parse(localStorage.getItem('__fauxfb')), e = st.docs['clubs/lpc/eleves/' + id]; return !!(e && e.comp && e.comp.c1); }, cam);
     assert.strictEqual(await pn.locator('#ia-e-' + cam).count(), 1, 'la correction par l\'IA est sur chaque carte');
     await pn.locator('#carte-' + noa2 + ' .etq').nth(1).click();
-    await pn.waitForFunction(id => { const e = JSON.parse(localStorage.getItem('__fauxfb')).docs['eleves/' + id]; return Object.keys(e.j || {}).some(k => /_note_/.test(k)); }, noa2);
+    await pn.waitForFunction(id => { const e = JSON.parse(localStorage.getItem('__fauxfb')).docs['clubs/lpc/eleves/' + id]; return Object.keys(e.j || {}).some(k => /_note_/.test(k)); }, noa2);
     await pn.waitForTimeout(300);
     // On écrit un mot et on appuie aussitôt sur « Terminer » : quitter le champ enregistre le mot, et l'appui ne doit pas se perdre.
     await pn.fill('#note-' + cam, 'Très bonne séance.');
@@ -634,12 +643,12 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await toastDit(pn, /Séance notée pour 2 élèves/);
     await pn.waitForTimeout(400);
     const st = await pn.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
-    const mid = Object.keys(st.docs).find(k => k.indexOf('moniteurs/') === 0).split('/')[1];
-    assert.deepStrictEqual(st.docs['eleves/' + cam].comp, { c1: { n: 2, d: '2026-11-28', m: mid } });
-    assert.strictEqual(st.docs['eleves/' + cam].j['20261128_note_' + mid].txt, 'Très bonne séance.');
-    const g = st.docs['eleves/' + cam].j['20261128_g-greer_' + mid];
+    const mid = Object.keys(st.docs).find(k => k.indexOf('clubs/lpc/moniteurs/') === 0).split('/').pop();
+    assert.deepStrictEqual(st.docs[LPC + 'eleves/' + cam].comp, { c1: { n: 2, d: '2026-11-28', m: mid } });
+    assert.strictEqual(st.docs[LPC + 'eleves/' + cam].j['20261128_note_' + mid].txt, 'Très bonne séance.');
+    const g = st.docs[LPC + 'eleves/' + cam].j['20261128_g-greer_' + mid];
     assert.deepStrictEqual([g.k, g.ref, g.n, g.e, g.d, g.m], ['geste', 'greer', 1, 1, '2026-11-28', mid]);
-    assert.strictEqual(st.docs['eleves/' + noa2].j['20261128_note_' + mid].txt, 'Appréhension.');
+    assert.strictEqual(st.docs[LPC + 'eleves/' + noa2].j['20261128_note_' + mid].txt, 'Appréhension.');
   });
   await step('un élève sur une page, l\'assistant à portée, le club dans son onglet', async () => {
     await pn.click('#row-' + cam);
@@ -671,9 +680,10 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   await pm.addInitScript(a => {
     try {
       if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: a[0], codeMon: a[1], user: null, docs: {
-        'moniteurs/m1': { nom: 'Seb', niveau: 'E1', num: '', president: false, actif: true, cree: '2026-11-01T10:00:00.000Z' },
-        'eleves/e1': { nom: 'Camille R.', groupe: 'N1 2026-2027', debut: '2026-11-06', archive: false, comp: {}, j: {}, cree: '2026-11-01T10:00:00.000Z', maj: '2026-11-01T10:00:00.000Z' },
-        'club/config': { nom: 'LPC', groupe: 'N1 2026-2027', jour: null } } }));
+        'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' },
+        'clubs/lpc/moniteurs/m1': { nom: 'Seb', niveau: 'E1', num: '', president: false, actif: true, cree: '2026-11-01T10:00:00.000Z' },
+        'clubs/lpc/eleves/e1': { nom: 'Camille R.', groupe: 'N1 2026-2027', debut: '2026-11-06', archive: false, comp: {}, j: {}, cree: '2026-11-01T10:00:00.000Z', maj: '2026-11-01T10:00:00.000Z' },
+        'clubs/lpc/club/config': { nom: 'LPC', groupe: 'N1 2026-2027', jour: null } } }));
     } catch (e) {}
   }, [CODE, CODE_MON]);
   const errors7 = [];
@@ -712,7 +722,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pm.locator('#modal .sheet').count(), 0);
     const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
     assert.strictEqual(st.user.email, IDENT);
-    assert.strictEqual(st.docs['eleves/e1'].comp.c1.n, 1);
+    assert.strictEqual(st.docs[LPC + 'eleves/e1'].comp.c1.n, 1);
     await noOverflow(pm);
   });
   await step('une soirée complète avec le code moniteur : la base, qui applique les règles, laisse tout passer', async () => {
@@ -727,13 +737,13 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pm.click('#gv-e1-greer-1');
     await toastDit(pm, /Enregistré/);
     await pm.click('#lv-e1-c1-2');
-    await pm.waitForFunction(() => { const e = JSON.parse(localStorage.getItem('__fauxfb')).docs['eleves/e1']; return !!(e.comp && e.comp.c1 && e.comp.c1.n === 2); });
+    await pm.waitForFunction(() => { const e = JSON.parse(localStorage.getItem('__fauxfb')).docs['clubs/lpc/eleves/e1']; return !!(e.comp && e.comp.c1 && e.comp.c1.n === 2); });
     await pm.fill('#note-e1', 'Bonne séance.');
     await pm.click('#soir-termine');
     await pm.waitForSelector('#row-e1');
     await toastDit(pm, /Séance notée pour 1 élève/);
     await pm.waitForTimeout(400);
-    const e = (await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')))).docs['eleves/e1'];
+    const e = (await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')))).docs[LPC + 'eleves/e1'];
     assert.strictEqual(e.j['20261128_g-greer_m1'].n, 1);
     assert.strictEqual(e.j['20261128_note_m1'].txt, 'Bonne séance.');
     assert.strictEqual(e.nom, 'Camille R.');
@@ -743,20 +753,20 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     const r = await pm.evaluate(async () => {
       const fs = firebase.firestore(), FP = firebase.firestore.FieldPath, out = {};
       const essai = async (nom, f) => { try { await f(); out[nom] = 'ok'; } catch (e) { out[nom] = e.code; } };
-      await essai('renommer', () => fs.doc('eleves/e1').update(new FP('nom'), 'Autre nom'));
-      await essai('archiver', () => fs.doc('eleves/e1').update(new FP('archive'), true, new FP('maj'), 'x'));
-      await essai('creer', () => fs.doc('eleves/e9').set({ nom: 'Nouveau', comp: {}, j: {} }));
-      await essai('supprimer', () => fs.doc('eleves/e1').delete());
-      await essai('moniteur', () => fs.doc('moniteurs/m1').update(new FP('niveau'), 'E4'));
-      await essai('ajouterMoniteur', () => fs.doc('moniteurs/m9').set({ nom: 'Autre', actif: true }));
-      await essai('club', () => fs.doc('club/config').set({ nom: 'Autre', groupe: '', jour: null }));
-      await essai('noter', () => fs.doc('eleves/e1').update(new FP('j', 'essai'), { k: 'note', txt: 'ok' }, new FP('maj'), 'x'));
+      await essai('renommer', () => fs.doc('clubs/lpc/eleves/e1').update(new FP('nom'), 'Autre nom'));
+      await essai('archiver', () => fs.doc('clubs/lpc/eleves/e1').update(new FP('archive'), true, new FP('maj'), 'x'));
+      await essai('creer', () => fs.doc('clubs/lpc/eleves/e9').set({ nom: 'Nouveau', comp: {}, j: {} }));
+      await essai('supprimer', () => fs.doc('clubs/lpc/eleves/e1').delete());
+      await essai('moniteur', () => fs.doc('clubs/lpc/moniteurs/m1').update(new FP('niveau'), 'E4'));
+      await essai('ajouterMoniteur', () => fs.doc('clubs/lpc/moniteurs/m9').set({ nom: 'Autre', actif: true }));
+      await essai('club', () => fs.doc('clubs/lpc/club/config').set({ nom: 'Autre', groupe: '', jour: null }));
+      await essai('noter', () => fs.doc('clubs/lpc/eleves/e1').update(new FP('j', 'essai'), { k: 'note', txt: 'ok' }, new FP('maj'), 'x'));
       return out;
     });
     const refus = 'permission-denied';
     assert.deepStrictEqual(r, { renommer: refus, archiver: refus, creer: refus, supprimer: refus, moniteur: refus, ajouterMoniteur: refus, club: refus, noter: 'ok' });
     const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
-    assert.deepStrictEqual([st.docs['eleves/e1'].nom, st.docs['eleves/e1'].archive, st.docs['moniteurs/m1'].niveau, st.docs['club/config'].nom, Object.keys(st.docs).length], ['Camille R.', false, 'E1', 'LPC', 3]);
+    assert.deepStrictEqual([st.docs[LPC + 'eleves/e1'].nom, st.docs[LPC + 'eleves/e1'].archive, st.docs[LPC + 'moniteurs/m1'].niveau, st.docs[LPC + 'club/config'].nom, Object.keys(st.docs).length], ['Camille R.', false, 'E1', 'LPC', 4]);
   });
   await step('avec le code administrateur, sur le même appareil : tout est ouvert', async () => {
     await pm.waitForTimeout(700);

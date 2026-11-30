@@ -53,7 +53,7 @@ for mot in ['SITE*/', 'ARTEFACT*/', 'SITE-->', 'ARTEFACT-->', 'alert(', 'confirm
         erreurs.append('site : ' + mot)
 for mot in ['manifest.webmanifest', 'apple-touch-icon', 'createObjectURL', 'const SITE=true;', 'noindex',
             'vendor/firebase-13.4.0/firebase-app-compat.js', 'vendor/firebase-13.4.0/firebase-auth-compat.js', 'vendor/firebase-13.4.0/firebase-firestore-compat.js',
-            'signInWithEmailAndPassword', 'projectId:"lpc-suivi-n1"']:
+            'signInWithEmailAndPassword', 'projectId:"monibulle-app"']:
     if mot not in site:
         erreurs.append('site, manque : ' + mot)
 for f in re.findall(r'<script src="([^"]+)"', site):
@@ -72,3 +72,5 @@ if 'const SITE=false;' not in artefact:
 if erreurs:
     print('A CORRIGER :', *erreurs, sep='\n  ')
     sys.exit(1)
+if 'A_RECEVOIR' in site:
+    print('ATTENTION : la configuration Firebase du site est incomplète (A_RECEVOIR dans src/base.js). Ne pas mettre en ligne tel quel.')

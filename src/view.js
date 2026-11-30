@@ -201,7 +201,8 @@ function go(h){
 /* Tant que personne n'a dit qui il est sur cet appareil, on ne montre que ce choix. */
 const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.loaded.m);
 function chrome(){
-  $("#club-nom").textContent=S.club.nom||"Club";
+  // Tant que le club n'est pas connu (écran du code, espace de la plateforme), l'en-tête ne porte que le nom de l'appli.
+  $("#club-nom").textContent=S.club.nom||"";
   document.body.classList.toggle("pas-admin",!peutGerer());
   const m=actifM(),n=S.route.name;
   $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m
@@ -215,7 +216,7 @@ function chrome(){
   // La barre du bas ne disparaît jamais une fois qu'on sait qui tient l'appareil : on change d'endroit depuis n'importe quel écran.
   $("#tabs").hidden=S.mode==="loading"||porte()
 /*SITE*/
-    ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))
+    ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme
 /*FIN-SITE*/
     ;
   [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
@@ -283,6 +284,10 @@ function view(){
   if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
 /*FIN-SITE*/
   if(S.mode==="loading"||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&!S.fatal))return '<p class="empty">Chargement…</p>';
+/*SITE*/
+  // Le compte de la plateforme n'a pas de club : il ne voit que la liste des clubs.
+  if(S.plateforme)return viewEspacePlateforme();
+/*FIN-SITE*/
   if(porte())return quiEtesVous()+'<p class="box note-admin">Seul l\'administrateur peut ajouter des moniteurs.</p>';
   const r=S.route;
   if(r.name==="soir")return viewSoir();
@@ -785,7 +790,6 @@ function viewClub(){
     +(!ro&&ex?'<button type="button" class="btn danger" id="del-ex" data-action="supprimer-exemples">Supprimer les exemples</button>':"")+'</div>'
     +(arch?'<p class="mt8"><button type="button" class="link" id="tog-arch2" data-action="aller-archives">Élèves archivés ('+arch+')</button></p>':"")
 /*SITE*/
-    +(S.plateforme?viewPlateforme():"")
     +'<h2>Connexion</h2><p class="sub">Cet appareil reste connecté au club. Déconnectez-le s\'il ne doit plus servir au suivi.</p>'
     +'<div class="actions"><button type="button" class="btn" id="deco" data-action="deconnexion">Se déconnecter</button></div>'
 /*FIN-SITE*/

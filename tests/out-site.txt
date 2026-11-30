@@ -1,0 +1,46 @@
+A. Vrai SDK Firebase, sans réseau
+  ok   le site demande le code du club et ne montre rien d'autre
+  ok   l'en-tête porte ce qu'il faut pour l'écran d'accueil, et les fichiers du site répondent
+  ok   un mauvais code est refusé, avec un message clair, et le code tapé reste là
+  ok   le bon code ouvre l'appli, qui propose de s'ajouter comme premier moniteur
+  ok   sans réseau, un bandeau le dit
+  ok   premier lancement : un moniteur, le jour des séances, deux élèves
+  ok   une séance complète sans réseau : mot, compétences, terminé
+  ok   ce que le SDK a réellement gardé a la bonne forme
+  ok   modifier, archiver puis supprimer un élève
+  ok   la fiche et l'export se téléchargent comme des fichiers ordinaires
+  ok   club : pas d'exemples à supprimer, et on ne se déconnecte pas avec des saisies en attente
+  ok   on ferme, on rouvre : toujours connecté, et rien n'est perdu
+  ok   la palanquée et le tableau avec le vrai SDK : un appui pour deux élèves, un mot commun
+  ok   se déconnecter efface vraiment ce que le SDK gardait sur l'appareil
+  ok   aucune erreur JavaScript (A)
+  ok   un appareil jamais synchronisé attend le réseau au lieu de proposer un club vide
+B. Base simulée, en ligne
+  ok   en ligne : connexion, premier moniteur, élève, et chaque saisie est confirmée « Enregistré »
+  ok   un seul moniteur dans le club : le deuxième appareil demande quand même qui on est
+  ok   un dossier supprimé depuis un autre appareil : on le dit, sans le recréer
+  ok   se déconnecter : une confirmation, puis retour à l'écran du code, sans rien garder sur l'appareil
+  ok   la base refuse l'accès : un écran qui l'explique, avec de quoi réessayer ou se déconnecter
+  ok   aucune erreur JavaScript (B)
+C. Mise au propre par le relais Cloudflare (relais imité)
+  ok   le bouton envoie la note sans prénom, avec le jeton du club, et pose la réponse
+  ok   la part gratuite épuisée, la connexion refusée : on le dit, le texte ne bouge pas
+  ok   l'assistant de séance passe par le même relais, et dit quand le relais n'est pas à jour
+  ok   aucune erreur JavaScript (C)
+D. Nouvelle navigation sur le site (base simulée)
+  ok   le site ouvre sur la séance, avec trois onglets
+  ok   une soirée complète : palanquée, préparation, débrief, et tout est dans la base
+  ok   un élève sur une page, l'assistant à portée, le club dans son onglet
+  ok   aucune erreur JavaScript (D)
+E. Deux codes : le moniteur note, l'administrateur gère (base simulée)
+  ok   avec le code moniteur : on note les séances, mais on ne gère ni les élèves, ni les moniteurs, ni le club
+  ok   une soirée complète avec le code moniteur : la base, qui applique les règles, laisse tout passer
+  ok   la base refuse au compte moniteur tout ce qui est réservé, même demandé sans passer par l'écran
+  ok   avec le code administrateur, sur le même appareil : tout est ouvert
+  ok   une base restée fermée sur la page : après le code, la page se relance toute seule et s'ouvre
+  ok   aucune erreur JavaScript (E)
+F. Le site ouvert en http bascule en https
+  ok   ouvert en http, le site repart tout seul en https, à la même page
+  ok   si les fichiers de l'appli n'arrivent pas, on le dit et on propose de réessayer
+
+Tout passe, 38 contrôles

@@ -8,7 +8,7 @@ Dans les deux cas, le texte est traité par un modèle d'IA hébergé chez Cloud
   Rien ne peut être facturé sur ce plan. Une fois la part du jour épuisée, le bouton dit de réessayer le lendemain.
 - **Discret.** Le site remplace les prénoms des élèves par des repères [E1], [E2]… avant l'envoi et les remet au retour.
   Cloudflare ne garde pas les textes et ne s'en sert pas pour entraîner de modèle.
-- **Fermé.** Le relais n'accepte que le site `lpc-moniteurs.fr` et les appareils connectés avec le code du club.
+- **Fermé.** Le relais n'accepte que le site `monibulle.fr` et les appareils connectés avec le code d'un club ouvert.
   Il ne fait rien d'autre que mettre au propre une note : la consigne est dans le relais, pas dans la demande.
 - **Aucune clé secrète.** Le relais parle au modèle par une liaison interne de Cloudflare.
 
@@ -16,11 +16,11 @@ Dans les deux cas, le texte est traité par un modèle d'IA hébergé chez Cloud
 
 1. Créer un compte gratuit sur https://dash.cloudflare.com/sign-up (une adresse mail et un mot de passe).
 2. Dans le menu, ouvrir **Workers & Pages** (parfois rangé sous « Compute »), puis **Create**,
-   puis **Start with Hello World!**. Nommer le Worker `lpc-ia` et cliquer **Deploy**.
+   puis **Start with Hello World!**. Nommer le Worker `monibulle-ia` et cliquer **Deploy**.
 3. Cliquer **Edit code**. Tout effacer dans l'éditeur, coller à la place le contenu de `relais-ia.js`, puis **Deploy**.
 4. Revenir au Worker, onglet **Settings**, rubrique **Bindings**, **Add**, choisir **Workers AI**.
    Nom de la variable `AI` (en majuscules). Enregistrer.
-5. Ouvrir l'adresse du Worker dans un navigateur, de la forme `https://lpc-ia.<votre-sous-domaine>.workers.dev`.
+5. Ouvrir l'adresse du Worker dans un navigateur, de la forme `https://monibulle-ia.<votre-sous-domaine>.workers.dev`.
    La page doit afficher `{"erreur":"origine"}`. C'est normal : le relais refuse tout ce qui ne vient pas du site.
 6. Mettre cette adresse dans `IA_URL`, au début de `src/base.js`, lancer `python3 build.py` et les tests, pousser.
    L'adresse n'est pas un secret.

@@ -1,0 +1,18 @@
+Monibulle, plusieurs clubs (base simulée)
+  ok   le LPC est un club comme les autres : à son ancienne adresse il arrive chez lui, son moniteur note, sans voir ni le registre ni les voisins
+  ok   l'administrateur du LPC gère son club, mais n'ouvre pas de club : ce n'est pas son rôle
+  ok   la plateforme a sa propre porte : le lien …/?club=monibulle, un seul compte, et les codes des clubs n'y ouvrent rien
+  ok   la plateforme ouvre un club : le nom, l'identifiant, les deux comptes à créer, puis l'ouverture
+  ok   le lien d'un club, ouvert sur un appareil resté connecté ailleurs : on quitte l'autre espace et on arrive à la porte du club
+  ok   l'administrateur du club installe son espace : moniteur, élève, réglages, tout reste chez lui
+  ok   l'assistant d'un autre club n'a pas les fiches du LPC
+  ok   étanchéité : l'administrateur d'un club n'atteint ni le LPC, ni le club voisin, ni le registre
+  ok   le moniteur du club note ses élèves, sans pouvoir gérer, comme au LPC
+  ok   des comptes sans club ouvert n'ont accès à rien : la base refuse, et l'écran le dit
+  ok   « Ce n'est pas votre club ? » oublie le club du lien : à l'ancienne adresse du LPC on revient chez lui, où rien n'a changé
+  ok   aucune erreur JavaScript
+Sur monibulle.fr, sans lien ni club retenu
+  ok   l'écran demande l'identifiant du club, puis le code, et retient le club
+  ok   sur monibulle.fr, le LPC arrive par son lien, et l'identifiant « monibulle » mène à l'espace de la plateforme
+
+Tout passe, 14 contrôles

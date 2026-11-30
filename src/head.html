@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Suivi Niveau 1 LPC</title>
+<title>Monibulle, suivi Niveau 1</title>
 <!--SITE-->
 <script>
 /* Le site ne s'utilise qu'en https : ouvert en http, il y bascule tout seul, avant de charger quoi que ce soit.
@@ -14,7 +14,7 @@ if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(locat
 <meta name="theme-color" content="#0F2A36">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Suivi N1">
+<meta name="apple-mobile-web-app-title" content="Monibulle">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -87,6 +87,7 @@ small{font-size:.86rem}
 .brand{display:flex;align-items:baseline;gap:9px;min-width:0;text-decoration:none;color:var(--ink)}
 .brand .club{font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.45rem;color:var(--accent)}
 .brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:1.05rem;white-space:nowrap}
+.brand .club:empty{display:none}
 .who{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:4px 16px 4px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;min-width:0}
 .who:hover{border-color:var(--accent)}
 .who[hidden]{display:none}
@@ -419,7 +420,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#eleves" data-go="eleves"><span class="club" id="club-nom">LPC</span><span class="app">Suivi Niveau 1</span></a>
+    <a class="brand" href="#eleves" data-go="eleves"><span class="club" id="club-nom"></span><span class="app">Monibulle</span></a>
     <button type="button" class="who" id="btn-moniteur" data-action="choisir-moniteur" hidden><span class="av" id="who-av">?</span><span><span class="wl" id="who-label">Qui êtes-vous ?</span><small id="who-sub">Choisir</small></span></button>
   </div>
 </header>

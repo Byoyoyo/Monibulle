@@ -1,4 +1,4 @@
-// Relais IA du site https://lpc-moniteurs.fr
+// Relais IA de Monibulle, le site https://monibulle.fr
 // Il fait deux choses avec Workers AI, sur le plan gratuit de Cloudflare : corriger le mot d'une séance,
 // et proposer un déroulé de séance à partir d'une fiche du club.
 //
@@ -9,11 +9,12 @@
 //
 // Les deux consignes ci-dessous sont recopiées depuis src/logic.js par build.py : les modifier là-bas, pas ici.
 
-const PROJET = "lpc-suivi-n1";
-// Les deux comptes d'un club : celui des moniteurs et celui de l'administrateur. Le LPC a les comptes d'origine,
-// un autre club a moniteurs.<identifiant>@… et admin.<identifiant>@…
-const COMPTE = /^(moniteurs|admin)(\.[a-z0-9][a-z0-9-]{0,28}[a-z0-9])?@lpc-suivi-n1\.firebaseapp\.com$/;
-const ORIGINES = ["https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr", "https://monibulle.fr", "https://www.monibulle.fr"];
+const PROJET = "monibulle-app";
+// Les deux comptes d'un club : moniteurs.<identifiant>@… pour les moniteurs, admin.<identifiant>@… pour son administrateur.
+// Le compte de la plateforme, qui ouvre les clubs, n'a pas à passer par ici.
+const COMPTE = /^(moniteurs|admin)\.([a-z0-9][a-z0-9-]{0,28}[a-z0-9])@monibulle-app\.firebaseapp\.com$/;
+// L'ancienne adresse du LPC reste admise le temps de la bascule vers monibulle.fr.
+const ORIGINES = ["https://monibulle.fr", "https://www.monibulle.fr", "https://lpc-moniteurs.fr", "https://www.lpc-moniteurs.fr"];
 // Le premier modèle qui répond gagne. Gemma 4 est ouvert au plan gratuit, Mistral Small sert de secours.
 const MODELES = [
   { id: "@cf/google/gemma-4-26b-a4b-it", options: { chat_template_kwargs: { enable_thinking: false } } },
@@ -87,8 +88,8 @@ export default {
       const mail = await jetonValide(jeton);
       if (!mail) return json({ erreur: "connexion" }, 401);
       // Un compte au bon format ne suffit pas : il faut que la plateforme ait ouvert ce club.
-      const club = (COMPTE.exec(mail)[2] || "").slice(1);
-      if (club && !(await clubOuvert(club, jeton))) return json({ erreur: "connexion" }, 401);
+      const club = COMPTE.exec(mail)[2];
+      if (!(await clubOuvert(club, jeton))) return json({ erreur: "connexion" }, 401);
 
       let b = null;
       try { b = await req.json(); } catch (e) {}
