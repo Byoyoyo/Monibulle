@@ -24,12 +24,9 @@ Le projet est né au club LPC sous le nom « Suivi Niveau 1 LPC ». Il est maint
 
 Le site est à l'adresse https://monibulle.fr/
 
-Le passage à cette adresse est en cours. D'ici là, le site répond à https://lpc-moniteurs.fr/ et les liens des clubs
-se forment de la même façon sur cette adresse.
-
 Chaque club y entre par son lien, de la forme `https://monibulle.fr/?club=<identifiant>`. L'appareil retient le club,
 puis demande le code une fois. Sans lien, l'écran de connexion demande l'identifiant du club.
-Le LPC, premier club de Monibulle, a pour identifiant `lpc`. Son ancienne adresse, lpc-moniteurs.fr, mène à son lien.
+Le LPC, premier club de Monibulle, a pour identifiant `lpc`. Son lien est donc `https://monibulle.fr/?club=lpc`.
 
 Le site est servi par GitHub Pages depuis ce dépôt. Le nom de domaine `monibulle.fr` est enregistré chez OVHcloud,
 avec quatre enregistrements A vers GitHub Pages pour le nom lui-même et un CNAME `www` vers `byoyoyo.github.io.`.
