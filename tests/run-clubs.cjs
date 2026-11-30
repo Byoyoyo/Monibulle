@@ -337,6 +337,28 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await noOverflow(page);
   });
 
+  await step('dans un club tout neuf, le code moniteur ne mène pas à une impasse : l\'écran dit quoi faire et laisse se déconnecter', async () => {
+    await page.goto(srv.url + '/?club=corail');
+    await page.waitForFunction(porte => { const s = document.querySelector('#k-quel'); return s && s.textContent === porte; }, PORTE('corail'), { timeout: 15000 });
+    await connexion(page, 'corail-moniteurs-1');
+    await page.waitForSelector('#deco-porte', { timeout: 15000 });
+    assert.strictEqual(await txt(page, 'h1'), 'Qui êtes-vous ?');
+    assert.strictEqual(await txt(page, '.sub'), 'Aucun moniteur n\'est encore enregistré. La liste se crée avec le code administrateur du club.');
+    assert.strictEqual(await page.locator('#add-mon').isHidden(), true);
+    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+    await noOverflow(page);
+    await page.click('#deco-porte');
+    await page.click('#modal [data-action="confirmer-deconnexion"]');
+    await page.waitForSelector('#k-code', { timeout: 15000 });
+    assert.strictEqual(await txt(page, '#k-quel'), PORTE('corail'));
+    // Avec le code administrateur, on peut s'ajouter. La sortie reste là.
+    await connexion(page, 'corail-admin-1');
+    await page.waitForSelector('#add-mon', { timeout: 15000 });
+    assert.strictEqual(await page.locator('#add-mon').isVisible(), true);
+    assert.match(await txt(page, '.sub'), /Commencez par vous ajouter\./);
+    assert.strictEqual(await page.locator('#deco-porte').count(), 1);
+  });
+
   await step('des comptes sans club ouvert n\'ont accès à rien : la base refuse, et l\'écran le dit', async () => {
     await page.goto(srv.url + '/?club=pirate');
     await page.waitForSelector('#k-quel', { timeout: 15000 });

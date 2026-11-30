@@ -288,7 +288,13 @@ function view(){
   // Le compte de la plateforme n'a pas de club : il ne voit que la liste des clubs.
   if(S.plateforme)return viewEspacePlateforme();
 /*FIN-SITE*/
-  if(porte())return quiEtesVous()+'<p class="box note-admin">Seul l\'administrateur peut ajouter des moniteurs.</p>';
+  // Tant qu'on n'a pas dit qui l'on est, la barre du bas n'est pas là : sur le site, on doit quand même pouvoir se déconnecter d'ici,
+  // pour changer de code. Sans cela, le code moniteur d'un club encore vide menait à une impasse.
+  if(porte())return quiEtesVous()+'<p class="box note-admin">Seul l\'administrateur peut ajouter des moniteurs.</p>'
+/*SITE*/
+    +'<p class="center mt16"><button type="button" class="link" id="deco-porte" data-action="deconnexion">Se déconnecter</button></p>'
+/*FIN-SITE*/
+    ;
   const r=S.route;
   if(r.name==="soir")return viewSoir();
   if(r.name==="promo")return viewPromo();
@@ -319,7 +325,7 @@ const ceJour=xs=>{
 /* Connexion : qui tient l'appareil */
 function quiEtesVous(){
   const ms=moniteursActifs();
-  return '<h1>Qui êtes-vous ?</h1><p class="sub">'+(ms.length?"Touchez votre nom. Cet appareil s'en souviendra.":"Aucun moniteur n'est encore enregistré. Commencez par vous ajouter.")+'</p>'
+  return '<h1>Qui êtes-vous ?</h1><p class="sub">'+(ms.length?"Touchez votre nom. Cet appareil s'en souviendra.":peutGerer()?"Aucun moniteur n'est encore enregistré. Commencez par vous ajouter.":"Aucun moniteur n'est encore enregistré. La liste se crée avec le code administrateur du club.")+'</p>'
     +(ms.length?'<ul class="big">'+ms.map(p=>pickBtn(p[0],p[1],"qui-")).join("")+'</ul>':"")
     +'<button type="button" class="btn wide'+(ms.length?"":" primary")+'" id="add-mon" data-action="ajouter-moniteur">'+(ms.length?"Je ne suis pas dans la liste":"M'ajouter à la liste")+'</button>';
 }
