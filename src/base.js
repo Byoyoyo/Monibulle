@@ -76,7 +76,24 @@ S.login={code:"",mail:"",voir:false,busy:false,err:""};
 /* ===== La mise au propre par l'IA passe par un petit relais Cloudflare (cloudflare/relais-ia.js) =====
    Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
    Tant que l'adresse est vide, le bouton « Corriger avec l'IA » n'apparaît pas. */
-const IA_URL="https://monibulle-ia.seb-pham.workers.dev/";
+const IA_URL="https://ia.monibulle.fr/";
+/* L'adresse en workers.dev est bloquée par certains filtres et bloqueurs de publicités. Le relais répond donc aussi sur ia.monibulle.fr,
+   essayée en premier. Si elle est refusée tout de suite, l'appli passe à l'adresse d'origine. */
+const IA_URLS=[IA_URL,"https://monibulle-ia.seb-pham.workers.dev/"];
+async function versRelais(opts){
+  let err=null;
+  for(const u of IA_URLS){
+    const t=Date.now();
+    try{return await fetch(u,opts);}
+    catch(e){
+      if(e&&e.name==="AbortError")throw e;
+      // Une adresse bloquée échoue tout de suite. Une liaison tombée pendant que l'IA travaillait, non : inutile de tout refaire ailleurs.
+      if(Date.now()-t>4000)throw e;
+      err=e;
+    }
+  }
+  throw err;
+}
 async function iaRelais(tache,c,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;
@@ -85,7 +102,7 @@ async function iaRelais(tache,c,signal){
      (adresse bloquée par le réseau, relais en panne) ; ou la liaison est tombée pendant que le modèle travaillait. */
   const t0=Date.now(),echec=()=>({code:navigator.onLine===false||S.sync.hors?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
   let r;
-  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
+  try{r=await versRelais({method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
   catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:echec();}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&typeof j.texte==="string")return j.texte;
@@ -99,7 +116,7 @@ async function relaisComptes(corps){
   const u=auth&&auth.currentUser;if(!u)throw {code:"connexion"};
   let tok;try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
   let r;
-  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(corps)});}
+  try{r=await versRelais({method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(corps)});}
   catch(e){throw {code:navigator.onLine===false?"reseau":"injoignable"};}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&j.ok)return true;

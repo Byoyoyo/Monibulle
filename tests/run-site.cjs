@@ -490,26 +490,30 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
 
   console.log('C. Mise au propre par le relais Cloudflare (relais imité)');
   // Le vrai relais est remplacé par une imitation : on change son adresse dans la page servie.
-  const RELAIS = 'https://relais-ia.exemple.workers.dev/';
+  // Deux adresses, comme en vrai : la nouvelle (ia.monibulle.fr) puis l'ancienne en workers.dev, que certains réseaux bloquent.
+  const RELAIS = 'https://ia.exemple.test/', RELAIS2 = 'https://relais-ia.exemple.workers.dev/';
   const ctx5 = await browser.newContext(tel);
   ctx5.setDefaultTimeout(6000);
   await fauxSdk(ctx5);
   await ctx5.route(u => { const h = u.href.split('?')[0]; return h === srv.url + '/' || h === srv.url + '/index.html'; }, async r => {
     const corps = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
-    assert.ok(corps.includes('const IA_URL="https://monibulle-ia.seb-pham.workers.dev/";'));
-    await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace(/const IA_URL="[^"]*";/, 'const IA_URL=' + JSON.stringify(RELAIS) + ';') });
+    assert.ok(corps.includes('const IA_URL="https://ia.monibulle.fr/";'));
+    assert.ok(corps.includes('"https://monibulle-ia.seb-pham.workers.dev/"'));
+    await r.fulfill({ contentType: 'text/html; charset=utf-8', body: corps.replace(/const IA_URL="[^"]*";/, 'const IA_URL=' + JSON.stringify(RELAIS) + ';').split('"https://monibulle-ia.seb-pham.workers.dev/"').join(JSON.stringify(RELAIS2)) });
   });
   const recus = [];
   let reponse = { status: 200, body: { texte: '[E1] a bien travaillé le poumon-ballast.' } };
-  await ctx5.route(RELAIS, async r => {
+  const relais = via => async r => {
     const q = r.request();
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': srv.url, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
     // « bloque » : l'appel n'aboutit pas, comme derrière un filtre réseau. « coupe » : la liaison tombe pendant l'attente.
-    if (reponse.bloque) return r.abort();
+    if (reponse.bloque === true || reponse.bloque === via) return r.abort();
     if (reponse.coupe) { await new Promise(f => setTimeout(f, 4300)); return r.abort(); }
-    recus.push({ auth: q.headers()['authorization'], corps: q.postDataJSON() });
+    recus.push({ via, auth: q.headers()['authorization'], corps: q.postDataJSON() });
     await r.fulfill({ status: reponse.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': srv.url }, body: JSON.stringify(reponse.body) });
-  });
+  };
+  await ctx5.route(RELAIS, relais('neuf'));
+  await ctx5.route(RELAIS2, relais('ancien'));
   const pi = await ctx5.newPage();
   await pi.addInitScript({ content: CLOCK });
   await pi.addInitScript(code => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: code, user: null, docs: { 'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' } } })); } catch (e) {} }, CODE);
@@ -530,7 +534,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pi.click('#ia-note');
     await pi.waitForSelector('#ia-fait');
     assert.strictEqual(await pi.inputValue('#note-seance'), 'Camille a bien travaillé le poumon-ballast.');
-    assert.deepStrictEqual(recus, [{ auth: 'Bearer jeton-faux-uid-club', corps: { texte: '[E1] a bien travaillé le poumon balast' } }]);
+    assert.deepStrictEqual(recus, [{ via: 'neuf', auth: 'Bearer jeton-faux-uid-club', corps: { texte: '[E1] a bien travaillé le poumon balast' } }]);
     await pi.click('#ia-garder');
   });
   await step('la part gratuite épuisée, la connexion refusée : on le dit, le texte ne bouge pas', async () => {
@@ -595,6 +599,18 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pi.click('#sea-go');
     await toastDit(pi, /^L'assistant n'a pas pu être joint depuis cet appareil\. La fiche du club reste lisible\.$/);
     assert.strictEqual(await pi.locator('#sea-plan').count(), 1, 'la proposition d\'avant reste');
+    // La nouvelle adresse ne répond pas (le domaine n'est pas encore branché, ou un réseau la refuse) : l'appli passe par l'ancienne.
+    const avant = recus.length;
+    reponse = { status: 200, body: { texte: 'Échauffement\n- Camille passe par l\'ancienne adresse.\n- Masque à moitié rempli (5 min)' }, bloque: 'neuf' };
+    await pi.click('#sea-go');
+    await pi.waitForFunction(() => /ancienne adresse/.test((document.querySelector('#sea-plan') || {}).textContent || ''));
+    assert.strictEqual(recus.length, avant + 1);
+    assert.strictEqual(recus[recus.length - 1].via, 'ancien');
+    // Et quand elle répond, c'est elle qui sert.
+    reponse = { status: 200, body: { texte: 'Échauffement\n- Inès vide son masque.' } };
+    await pi.click('#sea-go');
+    await pi.waitForFunction(() => /Inès vide son masque/.test((document.querySelector('#sea-plan') || {}).textContent || ''));
+    assert.strictEqual(recus[recus.length - 1].via, 'neuf');
   });
   await step('aucune erreur JavaScript (C)', async () => assert.deepStrictEqual(errors5, []));
   await ctx5.close();
