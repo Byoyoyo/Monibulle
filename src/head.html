@@ -255,7 +255,26 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 .ce-soir h3{font-family:var(--display);font-stretch:85%;font-weight:760;font-size:1.25rem}
 .prq{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .prq-t{font-weight:700}
-.prq-alerte{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--encours-soft,var(--sunk));border-left:4px solid var(--encours-fill);font-weight:600}
+.prq-alerte{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--encours-soft,var(--sunk));border-left:4px solid var(--encours-fill)}
+.prq-alerte>p:first-child{font-weight:700}
+.prq-alerte ul{margin:4px 0 0;padding-left:18px}
+.prq-alerte a{color:inherit;font-weight:700;text-decoration:underline}
+.prq-ia{margin-top:4px;font-size:.9rem}
+.prq-pret{margin-top:6px;color:var(--acquis);font-weight:650}
+.prq-pret::before{content:"✓ "}
+.prq-verif{margin-top:6px;color:var(--muted);font-size:.92rem}
+.prq-det{margin-top:8px}
+.prq-det summary,.gestes-pli summary,.faq summary{cursor:pointer;color:var(--accent);font-weight:650;min-height:40px;display:flex;align-items:center;gap:8px}
+.info-b{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:8px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);background:transparent;font-weight:700;font-size:.85rem;vertical-align:middle;cursor:pointer;position:relative}
+.info-b::after{content:"";position:absolute;inset:-10px}
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}
+.faq details p{margin:0 0 10px;line-height:1.5}
+.g-aide{color:var(--muted);font-size:.9rem;margin:2px 0 0}
+.gestes-pli .g-som{margin-left:auto;color:var(--muted);font-weight:600;font-size:.9rem}
+.g-l{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:6px 4px;border-radius:10px;font:inherit;color:inherit}
+button.g-l{cursor:pointer;background:var(--sunk);padding:8px 10px}
+button.g-l:active{background:var(--sunk)}
+.g-seg{margin-top:12px}
 .prq-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .prq-l li{display:grid;gap:1px;padding-left:22px;position:relative}
 .prq-l li::before{position:absolute;left:0;top:0;font-weight:800}
@@ -269,14 +288,13 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 .pas-ko,.pas-progres{background:var(--encours-fill);color:var(--on-encours)}
 .pas-revoir{background:var(--surface);color:var(--ink);border-color:var(--encours-fill)}
 .pas-vide{background:var(--sunk);color:var(--muted);border-color:var(--line)}
-.gestes-el{list-style:none;margin:2px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}
-.gestes-el li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.gestes-el{list-style:none;margin:2px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:4px}
+.gestes-el li{display:block}
 .gestes-el .g-nm{font-weight:650}
 .gestes-el .g-d{grid-column:1/-1;color:var(--muted);font-size:.88rem}
 .gestes-tt{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-weight:650;color:var(--muted);font-size:.92rem}
 .gestes-tt+.gestes-el{border-top:0;padding-top:8px}
 .gestes-pli{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-.gestes-pli summary{cursor:pointer;color:var(--accent,#4433A6);font-weight:650;min-height:32px;display:flex;align-items:center}
 .gestes-pli .gestes-el{border-top:0;padding-top:6px}
 .prq-vide{margin-top:4px;color:var(--muted)}
 .prq-src{margin-top:8px;color:var(--muted);font-size:.85rem}

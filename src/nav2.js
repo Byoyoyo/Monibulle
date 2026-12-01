@@ -152,17 +152,68 @@ function etatPrereq(e,tid){
   const c=cursusAvant(e,tid);
   return !c.length?"jamais":["revoir","progres","maitrise"][c[c.length-1].n];
 }
+/* ===== L'aide : une bulle « ? » à côté de ce qui peut surprendre, et une page de questions ===== */
+const INFOS={
+  prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté en progrès ou maîtrisé, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
+  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. La compétence se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis."],
+  couleurs:["Les couleurs","Vert, c'est maîtrisé ou acquis. Orange, c'est en cours ou à revoir. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
+};
+const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
+function openInfo(k){
+  const x=INFOS[k];if(!x)return;
+  openModal('<h2 id="mt">'+esc(x[0])+'</h2>'+x.slice(1).map(p=>'<p class="mt8">'+esc(p)+'</p>').join("")
+    +'<div class="actions"><button type="button" class="btn primary" data-action="fermer-modal">Compris</button><button type="button" class="btn" id="info-faq" data-action="faq">Toutes les questions</button></div>');
+}
+const FAQ=[
+  ["Comment noter une séance ?","Dans l'onglet Séance, choisissez les élèves de la palanquée et les gestes du soir. Après la plongée, notez chaque geste et, si besoin, les compétences, puis touchez « Terminer la séance »."],
+  ["Quelle différence entre un geste et une compétence ?",INFOS.gestes[1]+" "+INFOS.gestes[2]],
+  ["Comment valider un geste déjà acquis ?","Ouvrez la fiche de l'élève dans Promo, dépliez « Les gestes » sous la compétence, puis touchez le geste et choisissez « Maîtrisé ». C'est noté à votre nom et à la date de séance."],
+  ["Comment valider une compétence ?","Sur la fiche de l'élève, touchez « Acquise » sous la compétence. La date et votre nom sont enregistrés. Seul un moniteur E1 ou plus peut le faire."],
+  ["Qu'est-ce qu'un prérequis ?",INFOS.prq[1]+" "+INFOS.prq[2]],
+  ["D'où viennent les prérequis ?","Des fiches du club et de supports de formation de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
+  ["Que veulent dire les couleurs ?",INFOS.couleurs[1]+" "+INFOS.couleurs[2]],
+  ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."]
+];
+function viewAide(){
+  return '<a class="back" href="#club" data-go="club">Club</a><h1>Questions fréquentes</h1>'
+    +'<div class="faq" id="faq">'+FAQ.map((q,i)=>'<details id="faq-'+i+'"><summary>'+esc(q[0])+'</summary><p>'+esc(q[1]).replace(/« /g,"«\u00a0").replace(/ »/g,"\u00a0»")+'</p></details>').join("")+'</div>';
+}
 /* Une pastille : la couleur dit si c'est prêt, le texte dit pourquoi. */
 const pastille=(etat,texte,id)=>'<span class="pas pas-'+etat+'"'+(id?' id="'+id+'"':"")+'>'+texte+'</span>';
 /* Les gestes d'une compétence sur la fiche élève. Compétence acquise, la liste se replie pour garder la page courte. */
 function gestesEleve(e,c,s){
   const ts=THEMES.filter(t=>t.comp===c.id);
   if(!ts.length)return "";
-  const ul='<ul class="gestes-el">'+ts.map(t=>{const g=etatGeste(e,t.id),d=g.c[g.c.length-1];
-    return '<li id="gst-'+t.id+'"><span class="g-nm">'+esc(t.t)+'</span>'+pastille(g.e==="jamais"?"vide":g.e,GESTE_TXT[g.e])
-      +(d?'<span class="g-d">'+plur(g.c.length,"séance","séances")+', dernière le '+fmtC(d.d)+' avec '+esc(monNom(d.m))+'</span>':"")+'</li>';}).join("")+'</ul>';
-  return s.n===2?'<details class="gestes-pli" id="gpl-'+c.id+'"><summary>Voir ses '+ts.length+' gestes</summary>'+ul+'</details>'
-    :'<p class="gestes-tt">Où il en est, geste par geste</p>'+ul;
+  const ro=readOnly(),eid=S.route.id,gs=ts.map(t=>[t,etatGeste(e,t.id)]);
+  const ok=gs.filter(x=>x[1].e==="maitrise"||x[1].e==="acquis").length;
+  const ul='<ul class="gestes-el">'+gs.map(x=>{const t=x[0],g=x[1],d=g.c[g.c.length-1];
+    const corps='<span class="g-nm">'+esc(t.t)+'</span>'+pastille(g.e==="jamais"?"vide":g.e,GESTE_TXT[g.e])
+      +(d?'<span class="g-d">'+plur(g.c.length,"séance","séances")+', dernière le '+fmtC(d.d)+' avec '+esc(monNom(d.m))+'</span>':"");
+    return '<li id="gst-'+t.id+'">'+(ro?'<div class="g-l">'+corps+'</div>'
+      :'<button type="button" class="g-l" id="gb-'+t.id+'" data-action="geste-fiche" data-e="'+esc(eid)+'" data-t="'+t.id+'">'+corps+'</button>')+'</li>';}).join("")+'</ul>';
+  return '<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' maîtrisés</span></summary>'
+    +(ro?"":'<p class="g-aide">Touchez un geste pour noter où en est l\'élève, même hors séance.</p>')+ul+'</details>';
+}
+/* Noter un geste depuis la fiche de l'élève, par exemple un geste déjà validé ailleurs. Même ligne de journal qu'en débrief. */
+function openGesteFiche(eid,tid){
+  const e=S.eleves.get(eid),t=themeDe(tid);if(!e||!t)return;
+  withActor(()=>{
+    const prev=e.j&&e.j[jkey(S.seance,"g-"+tid,S.actif)];
+    openModal('<h2 id="mt">'+esc(t.t)+'</h2><p class="sub">'+esc(e.nom)+', noté au '+fmtC(S.seance)+' à votre nom.</p>'
+      +'<div class="seg g-seg" role="group" aria-label="Où en est l\'élève">'
+      +GNIV.map((l,n)=>'<button type="button" class="g'+(n===2?2:n===1?1:0)+'" id="gf-'+n+'" aria-pressed="'+!!(prev&&prev.n===n)+'" data-action="geste-n" data-e="'+esc(eid)+'" data-t="'+tid+'" data-n="'+n+'">'+l+'</button>').join("")+'</div>'
+      +'<p class="hint">Maîtrisé ou en progrès, le geste compte comme prérequis prêt. La compétence, elle, se valide avec le bouton « Acquise ».</p>'
+      +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
+  });
+}
+function poserGesteFiche(eid,tid,n){
+  withActor(()=>{
+    const e=S.eleves.get(eid),t=themeDe(tid);
+    if(!e||!t||e.archive||readOnly())return;
+    const key=jkey(S.seance,"g-"+tid,S.actif),patch={j:{},maj:now()};
+    patch.j[key]={k:"geste",ref:tid,n:n,e:stadeDe(e,tid),d:S.seance,m:S.actif,uid:S.uid,ts:now(),fiche:true};
+    closeModal();saved(patchDoc("eleves",eid,patch));
+  });
 }
 /* Sur la fiche d'un élève, où il en est sur un geste, toutes séances comprises. */
 function etatGeste(e,tid){
@@ -178,17 +229,21 @@ function manquesPrereq(tid,els){
 function prereqHTML(tid,els){
   const P=prereqDe(tid),L=manquesPrereq(tid,els),autres=P.a||[];
   const srcs=Array.from(new Set([P.src].concat(autres.map(a=>a[1])))).map(s=>PRQ_SOURCES[s]);
-  let h='<div class="prq" id="prq-'+tid+'"><p class="prq-t">Prérequis</p>';
+  let h='<div class="prq" id="prq-'+tid+'"><p class="prq-t">Prérequis'+infoB("prq")+'</p>';
   if(!PREREQ[tid])return h+'<p class="prq-vide">Aucun prérequis noté pour ce geste.</p></div>';
   if(!L.length&&!autres.length)return h+'<p class="prq-vide">Aucun prérequis.</p><p class="prq-src">'+esc(srcs.join(". "))+'</p></div>';
   // Les élèves concernés, dans l'ordre de la palanquée.
-  const qui=(els||[]).filter(x=>L.some(m=>m.qui.some(q=>q[0]===x[1]))).map(x=>prenom(x[1]));
-  if(qui.length)h+='<p class="prq-alerte" id="prq-a-'+tid+'">À revoir avant ce geste pour '+esc(qui.join(", "))+'. L\'assistant ouvrira la séance par un rappel.</p>';
-  h+='<ul class="prq-l">'+L.map(x=>{const t=themeDe(x.p);
+  const qui=(els||[]).map(x=>[x,L.filter(m=>m.qui.some(q=>q[0]===x[1]))]).filter(x=>x[1].length);
+  if(qui.length)h+='<div class="prq-alerte" id="prq-a-'+tid+'"><p>À revoir avant ce geste</p><ul>'
+    +qui.map(x=>'<li><a href="#e-'+esc(x[0][0])+'" data-go="e-'+esc(x[0][0])+'">'+esc(prenom(x[0][1]))+'</a>, '+esc(x[1].map(m=>{const t=themeDe(m.p);return (t?t.t:m.p).toLowerCase();}).join(", "))+'</li>').join("")
+    +'</ul><p class="prq-ia">L\'assistant ouvrira la séance par un rappel.</p></div>';
+  else if(L.length)h+='<p class="prq-pret" id="prq-a-'+tid+'">Prêts pour '+((els||[]).length>1?"toute la palanquée":"cet élève")+'.</p>';
+  if(autres.length)h+='<p class="prq-verif">À vérifier aussi dans l\'eau, '+esc(autres.map(a=>a[0].charAt(0).toLowerCase()+a[0].slice(1)).join(", "))+'.</p>';
+  h+='<details class="prq-det" id="prq-d-'+tid+'"><summary>Voir le détail élève par élève</summary><ul class="prq-l">'+L.map(x=>{const t=themeDe(x.p);
       return '<li class="'+(x.qui.length?"ko":"ok")+'" id="prq-'+tid+'-'+x.p+'"><b>'+esc(t?t.t:x.p)+'</b><span class="etat">'
         +(els||[]).map(p=>{const et=etatPrereq(p[1],x.p);return pastille(prqPret(et)?"ok":"ko",esc(prenom(p[1]))+", "+PRQ_TXT[et]);}).join("")+'</span></li>';}).join("")
     +autres.map((a,i)=>'<li class="info" id="prq-'+tid+'-a'+i+'"><b>'+esc(a[0])+'</b><span class="etat">À vérifier par le moniteur</span></li>').join("")+'</ul>'
-    +'<p class="prq-src">'+esc(srcs.join(". "))+'</p>';
+    +'<p class="prq-src">'+esc(srcs.join(". "))+'</p></details>';
   return h+'</div>';
 }
 /* L'étape qui attend un élève sur un geste : initiation s'il ne l'a jamais travaillé, maîtrise s'il l'a réussi, sinon perfectionnement. */
@@ -239,7 +294,7 @@ function viewEleve2(id){
   else if(st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
   h+='<div class="actions">'+(ro?"":'<button type="button" class="btn primary" id="noter-eleve" data-action="noter-eleve">Noter sa séance</button>')
     +(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")+'</div>'
-    +'<h2>Les 10 compétences</h2>'
+    +'<h2>Les 10 compétences'+infoB("gestes")+'</h2>'
     +(ro?"":'<p class="sub">Une correction ? Un appui suffit, elle est notée au '+fmtC(S.seance)+' à votre nom.</p>')
     +'<p class="aide"><button type="button" class="link" id="aide-btn" data-action="aide" aria-pressed="'+!!S.ui.aide+'">'+(S.ui.aide?"Masquer ce qu'il faut observer":"Afficher ce qu'il faut observer")+'</button></p>'
     +(S.ui.aide?'<p class="aide"><a class="link" id="aide-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Voir le détail dans le MFT Niveau 1 de la FFESSM</a></p>':"")

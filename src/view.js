@@ -140,7 +140,7 @@ function parse1(h){
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
-  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="palanquee"||h==="tableau"||h==="seance")return {name:h};
+  if(h==="moniteurs"||h==="club"||h==="referentiel"||h==="aide"||h==="palanquee"||h==="tableau"||h==="seance")return {name:h};
   if(h==="reglages")return {name:"club"};
   return {name:"eleves"};
 }
@@ -219,7 +219,7 @@ function chrome(){
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme
 /*FIN-SITE*/
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -311,6 +311,7 @@ function view(){
   if(r.name==="moniteurs")return viewMoniteurs();
   if(r.name==="club")return viewClub();
   if(r.name==="referentiel")return viewReferentiel();
+  if(r.name==="aide")return viewAide();
   if(r.name==="palanquee")return viewPalanquee();
   if(r.name==="seance")return viewSeance();
   if(r.name==="tableau")return viewTableau();
@@ -801,7 +802,7 @@ function viewClub(){
       +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
       +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
   }
-  h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
+  h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-aide" href="#aide" data-go="aide">Questions fréquentes</a></p><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
     +'<p class="mt8"><a class="link" id="go-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Le MFT Niveau 1 de la FFESSM</a></p>'
     +'<h2>Données</h2><p class="sub">'+(SITE?"":"Seules les personnes invitées sur cette page voient les élèves. ")+'Un prénom et une initiale suffisent. Ne notez ni date de naissance ni information médicale.</p><div class="actions">'
     +(canExport()?'<button type="button" class="btn" id="exp-csv" data-action="export-csv">Exporter le suivi (CSV)</button><button type="button" class="btn" id="exp-json" data-action="export-json">Sauvegarde complète</button>':"")

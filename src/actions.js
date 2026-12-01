@@ -72,6 +72,10 @@ const A={
   "ia-revenir"(){revenirIA();},
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
+  "info"(b){openInfo(b.dataset.k);},
+  "faq"(){closeModal();go("aide");},
+  "geste-fiche"(b){openGesteFiche(b.dataset.e,b.dataset.t);},
+  "geste-n"(b){poserGesteFiche(b.dataset.e,b.dataset.t,Number(b.dataset.n));},
   /* Ma palanquée */
   "pal-eleve"(b){
     palIds();
