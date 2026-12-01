@@ -122,9 +122,9 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('l\'en-tête porte ce qu\'il faut pour l\'écran d\'accueil, et les fichiers du site répondent', async () => {
     const m0 = JSON.parse(fs.readFileSync(path.join(RACINE, 'manifest.webmanifest'), 'utf8'));
-    assert.strictEqual(await page.getAttribute('link[rel="manifest"]', 'href'), 'manifest.webmanifest');
-    assert.strictEqual(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), 'apple-touch-icon.png');
-    assert.deepStrictEqual(await page.$$eval('link[rel="icon"]', l => l.map(x => x.getAttribute('href'))), ['favicon.svg', 'icon-192.png']);
+    assert.strictEqual(await page.getAttribute('link[rel="manifest"]', 'href'), 'manifest.webmanifest?v=2');
+    assert.strictEqual(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), 'apple-touch-icon.png?v=2');
+    assert.deepStrictEqual(await page.$$eval('link[rel="icon"]', l => l.map(x => x.getAttribute('href'))), ['favicon.svg?v=2', 'icon-192.png?v=2']);
     assert.match(fs.readFileSync(path.join(RACINE, 'favicon.svg'), 'utf8'), /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 100 100">/);
     assert.strictEqual(await page.getAttribute('meta[name="robots"]', 'content'), 'noindex');
     assert.strictEqual(await page.title(), 'Monibulle, suivi Niveau 1');
