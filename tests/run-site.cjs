@@ -327,7 +327,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.waitForSelector('.pal-comps');
     await page.click('#palt-c2');
     await page.waitForSelector('#palc-c2 .pal-in');
-    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#palc-c2 .seg')[0].querySelectorAll('button')].map(b => b.textContent)), ['Non acquise', 'En cours', 'Acquise']);
+    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#palc-c2 .seg')[0].querySelectorAll('button')].map(b => b.textContent)), ['Non acquise', 'Partiellement', 'Acquise']);
     await page.click('#tous-c2-2');
     await toastDit(page, /Gardé sur cet appareil\. L'envoi se fera au retour du réseau\./);
     await page.fill('#pal-mot', 'Bon groupe.');
@@ -344,7 +344,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.waitForSelector('.tableau');
     assert.strictEqual(await page.locator('.tableau tbody tr').count(), 2);
     assert.strictEqual((await page.evaluate(() => [...document.querySelectorAll('.tableau tfoot td')].map(x => x.textContent))).join(' '), '1 2 0 0 0 0 0 0 0 0');
-    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.legende li')].map(x => x.textContent.replace(/[✓•]/g, '').trim())), ['Acquise', 'En cours', 'Non acquise']);
+    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.legende li')].map(x => x.textContent.replace(/[✓•]/g, '').trim())), ['Acquise', 'Partiellement', 'Non acquise']);
     await noOverflow(page);
     await page.screenshot({ path: path.join(SHOTS, 'site-4-tableau.png'), fullPage: true });
   });

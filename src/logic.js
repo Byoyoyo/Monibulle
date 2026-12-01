@@ -20,9 +20,9 @@ const COMPS=[
   {id:"c7",s:"Milieu",t:"Respecter le milieu",g:"Respecter le milieu et l'environnement",d:"Maîtriser son palmage et sa flottabilité pour éviter les contacts avec le fond et la faune."},
   {id:"c9",s:"Retour en surface",t:"Retourner en surface",d:"Savoir effectuer une remontée contrôlée, notamment en cas de perte de palanquée, et assurer sa sécurité en surface."}
 ];
-/* Les trois réponses, avec les mots de l'école : non acquise, en cours d'acquisition, acquise.
-   « Non acquise » est aussi l'état de départ. Sur la fiche imprimée du club, « En cours » coche la case « À travailler ». */
-const NIV=["Non acquise","En cours","Acquise"];
+/* Les trois réponses, avec les mots du moniteur : non acquise, partiellement acquise, acquise.
+   « Non acquise » est aussi l'état de départ. Sur la fiche imprimée du club, « Partiellement » coche la case « À travailler ». */
+const NIV=["Non acquise","Partiellement acquise","Acquise"];
 const ETATS={formation:"En formation",pret:"Tout est acquis"};
 const MFT_URL="https://api.ffessm.fr/V1/Commissions/ManuelFormationList/Download/b3a9c9a2-63d1-455b-9ea1-e1f451cd639b";
 /* Le club de cet appareil. Chaque club a son espace dans la base (clubs/<identifiant>/…), ses deux comptes et son lien.

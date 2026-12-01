@@ -45,7 +45,7 @@ function niveauPourTous(cid,n){
       if(x.p){fait++;ps.push(x.p);}
     });
     if(!fait){toast(deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.");return;}
-    const quoi=nomCourt(cid)+(n===2?", acquise pour ":", en cours pour ")+plur(fait,"élève","élèves")+"."
+    const quoi=nomCourt(cid)+(n===2?", acquise pour ":", partiellement acquise pour ")+plur(fait,"élève","élèves")+"."
       +(deja?" "+(deja>1?deja+" élèves l'avaient":"Un élève l'avait")+" déjà acquise.":"");
     Promise.all(ps).then(rs=>{
       if(!rs.every(Boolean))return;
@@ -326,7 +326,7 @@ const mots=j=>j.xs.filter(x=>x.txt).map(x=>'<p class="quote">'+esc(x.txt)+(j.who
 const ceJour=xs=>{
   // Ce qui a été travaillé ce jour-là : les gestes d'abord, puis les compétences de la fiche qui ont bougé.
   const ges=xs.filter(x=>x.k==="geste").map(x=>{const t=themeDe(x.ref);return (t?t.t:"Geste")+" "+GNIV[x.n===1||x.n===2?x.n:0].toLowerCase();});
-  const vus=ges.concat(xs.filter(x=>x.k==="comp"&&x.n>0).map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"en cours")));
+  const vus=ges.concat(xs.filter(x=>x.k==="comp"&&x.n>0).map(x=>nomCourt(x.ref)+" "+(x.n===2?"acquise":"partiellement acquise")));
   return vus.length?'<p class="vus">'+esc(vus.join(", "))+'.</p>':"";
 };
 
@@ -386,7 +386,7 @@ function viewEleve(id){
     +mots(prec)+ceJour(prec.xs)+'</section>';
   else h+='<p class="last">Aucune séance notée avant celle-ci.</p>';
   const reste=COMPS.filter(c=>compOf(e,c.id).n<2);
-  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, en cours</span>':"")+'</li>';}).join("")+'</ul></section>';
+  if(reste.length&&reste.length<=5)h+='<section class="reste"><h2>Reste à valider</h2><ul class="tags">'+reste.map(c=>{const n=compOf(e,c.id).n;return '<li class="s'+n+'">'+esc(c.s)+(n===1?'<span class="sr">, partiellement acquise</span>':"")+'</li>';}).join("")+'</ul></section>';
   if(!ro){
     const val=noteValue(id,e),rep=val?null:motDeCeSoir(id);
     h+='<div class="seance"><h2>Séance du '+longDate(S.seance)+'</h2><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
@@ -410,7 +410,7 @@ function troisReponses(id,cid,s,label,ro){
   const bid="lv-"+esc(id)+"-"+cid+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+cid+'"'+(ro?" disabled":"");
   return '<div class="seg" role="group" aria-label="'+esc(label)+'">'
     +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Non acquise</button>'
-    +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">En cours</button>'
+    +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">Partiellement</button>'
     +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div>';
 }
 
@@ -447,7 +447,7 @@ function viewFiche(id){
     +(st.limite&&!st.complet?" Tout doit être acquis avant le "+fmt(st.limite)+", c'est la règle fédérale des 15 mois.":"")+'</p><ol class="grille">';
   COMPS.forEach((c,i)=>{
     const s=compOf(e,c.id);
-    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"En cours, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Non acquise";
+    const et=s.n===2?"Acquise le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):s.n===1?"Partiellement acquise, vue le "+fmt(s.d)+" avec "+esc(monLabel(s.m)):"Non acquise";
     h+='<li class="s'+s.n+'"><span class="num">'+(i+1)+'</span><div><b>'+esc(c.g||c.t)+'</b><span class="et">'+et+'</span></div></li>';
   });
   h+='</ol><h2>Séances passées</h2>';
@@ -490,7 +490,7 @@ function viewPalanquee(){
     if(ouvert){
       h+='<div class="pal-in"><p class="desc">'+esc(c.d)+'</p>'
         +(els.length>1?'<div class="pal-tous"><span>Pour toute la palanquée</span><div class="duo">'
-          +'<button type="button" class="g1" id="tous-'+c.id+'-1" data-action="pal-tous" data-c="'+c.id+'" data-n="1">En cours</button>'
+          +'<button type="button" class="g1" id="tous-'+c.id+'-1" data-action="pal-tous" data-c="'+c.id+'" data-n="1">Partiellement</button>'
           +'<button type="button" class="g2" id="tous-'+c.id+'-2" data-action="pal-tous" data-c="'+c.id+'" data-n="2">Acquise</button></div></div>':"")
         +els.map(p=>{
           const s=compOf(p[1],c.id),tr=traceDe(s);
@@ -524,7 +524,7 @@ function viewTableau(part){
         +COMPS.map(c=>{const s=etat(p,c);return '<td class="s'+s+'"><i aria-hidden="true">'+(s===2?"✓":s===1?"•":"")+'</i><span class="sr">'+NIV[s]+'</span></td>';}).join("")+'</tr>';
     }).join("")
     +'</tbody><tfoot><tr><th scope="row">Acquises</th>'+COMPS.map(c=>'<td>'+els.filter(p=>etat(p,c)===2).length+'</td>').join("")+'</tr></tfoot></table></div>'
-    +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>En cours</li><li class="s0"><i aria-hidden="true"></i>Non acquise</li></ul>'
+    +'<ul class="legende"><li class="s2"><i aria-hidden="true">✓</i>Acquise</li><li class="s1"><i aria-hidden="true">•</i>Partiellement</li><li class="s0"><i aria-hidden="true"></i>Non acquise</li></ul>'
     ;
   if(part==="tableau")return h;
   // Dans l'onglet Promo, la vue « Compétences » se suffit : celles qui concernent le plus d'élèves viennent en premier.
@@ -539,7 +539,7 @@ function viewTableau(part){
       +'<span class="cpt">'+(reste?reste+" à faire":"Acquise par tous")+'</span></button>';
     if(ouvert){
       h+='<div class="pal-in">'
-        +(at.length?'<p class="grp">En cours</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
+        +(at.length?'<p class="grp">Partiellement acquise</p><ul class="tags">'+at.map(p=>'<li class="s1">'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +(pv.length?'<p class="grp">Non acquise</p><ul class="tags">'+pv.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul>':"")
         +'<p class="hint">'+(reste?(n-reste)+" sur "+n+" l'ont déjà acquise.":"Tous les élèves l'ont acquise.")+'</p>'
         +(reste&&!readOnly()?'<p class="prep-actions"><button type="button" class="btn small" id="prep-sea-'+c.id+'" data-action="prep-seance" data-c="'+c.id+'">'+(reste>1?"Préparer leur séance":"Préparer sa séance")+'</button>'
@@ -716,7 +716,7 @@ function demandeSeance(){
   if(C.naturel&&ids.length>4)d+="Contrainte : 4 élèves au plus par palanquée. Dis comment les élèves sont répartis.\n";
   const tete=d,eleves=max=>els.map((p,i)=>{
     const e=p[1],n=comp?compOf(e,comp.id).n:-1,note=max?derniereNote(e):"";
-    return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","en cours","acquise"][n]:"")
+    return "- [E"+(i+1)+"] : "+stats(e).acq+" compétences acquises sur "+NC+(n>=0?", « "+comp.t+" » "+["non acquise","partiellement acquise","acquise"][n]:"")
       +(G.length>1?". "+G.filter(t=>t.comp).map(t=>t.t+", "+cursusTexte(e,t.id)).join(". "):un&&un.comp?". Sur ce geste, "+cursusTexte(e,un.id):"")
       +(note?". Dernière note d'un moniteur : "+M.cacher(note.slice(0,max)):"");
   }).join("\n")+"\n";
