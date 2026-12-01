@@ -124,6 +124,8 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     const m0 = JSON.parse(fs.readFileSync(path.join(RACINE, 'manifest.webmanifest'), 'utf8'));
     assert.strictEqual(await page.getAttribute('link[rel="manifest"]', 'href'), 'manifest.webmanifest');
     assert.strictEqual(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), 'apple-touch-icon.png');
+    assert.deepStrictEqual(await page.$$eval('link[rel="icon"]', l => l.map(x => x.getAttribute('href'))), ['favicon.svg', 'icon-192.png']);
+    assert.match(fs.readFileSync(path.join(RACINE, 'favicon.svg'), 'utf8'), /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 100 100">/);
     assert.strictEqual(await page.getAttribute('meta[name="robots"]', 'content'), 'noindex');
     assert.strictEqual(await page.title(), 'Monibulle, suivi Niveau 1');
     assert.strictEqual(m0.name, 'Monibulle');
@@ -135,7 +137,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.deepStrictEqual(taillePNG('icon-512.png'), [512, 512]);
     assert.deepStrictEqual(taillePNG('apple-touch-icon.png'), [180, 180]);
     assert.ok(fs.existsSync(path.join(RACINE, '.nojekyll')));
-    const fichiers = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', VENDOR + 'firebase-app-compat.js', VENDOR + 'firebase-auth-compat.js', VENDOR + 'firebase-firestore-compat.js'];
+    const fichiers = ['manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', VENDOR + 'firebase-app-compat.js', VENDOR + 'firebase-auth-compat.js', VENDOR + 'firebase-firestore-compat.js'];
     assert.deepStrictEqual(await page.evaluate(fs => Promise.all(fs.map(f => fetch(f).then(r => r.status))), fichiers), fichiers.map(() => 200));
     assert.strictEqual(await page.evaluate(() => firebase.SDK_VERSION), '13.4.0');
   });
