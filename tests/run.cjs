@@ -1486,9 +1486,12 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual(await textes('#cs-vdm .cursus li'), ['Camille, jamais travaillé', 'Inès, jamais travaillé']);
       // Les prérequis de chaque geste, élève par élève, avec leur source. Une compétence acquise vaut prérequis prêt.
       assert.strictEqual(await txt(page, '#prq-a-vdm'), 'À revoir avant ce geste pour Camille, Inès. L\'assistant ouvrira la séance par un rappel.');
-      assert.deepStrictEqual(await page.$$eval('#prq-vdm .prq-l li', l => l.map(x => x.className + ' | ' + x.querySelector('b').textContent + ' | ' + x.querySelector('.etat').textContent)), [
-        'ok | Palmes, masque et tuba | Tous prêts', 'ko | Dissociation bucco-nasale | Inès, jamais travaillé', 'ko | Lâcher et reprise d\'embout | Inès, jamais travaillé',
-        'ko | Remontée en expirant | Camille, jamais travaillé. Inès, jamais travaillé', 'info | Savoir se poser capelé sur petit fond | À vérifier par le moniteur']);
+      assert.deepStrictEqual(await page.$$eval('#prq-vdm .prq-l li', l => l.map(x => x.className + ' | ' + x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.etat .pas')].map(p => p.className.split(' ')[1] + ':' + p.textContent).join(' / ') + (x.querySelector('.pas') ? '' : x.querySelector('.etat').textContent))), [
+        'ok | Palmes, masque et tuba | pas-ok:Camille, compétence acquise / pas-ok:Inès, compétence acquise',
+        'ko | Dissociation bucco-nasale | pas-ok:Camille, compétence acquise / pas-ko:Inès, jamais travaillé',
+        'ko | Lâcher et reprise d\'embout | pas-ok:Camille, compétence acquise / pas-ko:Inès, jamais travaillé',
+        'ko | Remontée en expirant | pas-ko:Camille, jamais travaillé / pas-ko:Inès, jamais travaillé',
+        'info | Savoir se poser capelé sur petit fond | À vérifier par le moniteur']);
       assert.strictEqual(await txt(page, '#prq-vdm .prq-src'), 'Fiche du LPC. CODEP 01, stage initiateur');
       assert.strictEqual(await txt(page, '#prq-panne .prq-src'), 'Fiche du LPC');
       // Un geste sans prérequis le dit simplement, et son étiquette n'est pas signalée.
@@ -1667,6 +1670,9 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp.c8, { n: 1, d: SEANCE, m: 'mseb' });
       await noOverflow(page);
       await shot(page, 'nav2-4-eleve');
+      await page.locator('#comp-c7').screenshot({ path: path.join(SHOTS, 'nav2-4b-gestes.png') });
+      assert.strictEqual(await txt(page, '#gpl-c5 summary'), 'Voir ses 8 gestes');
+      assert.strictEqual(await page.locator('#gpl-c7').count(), 0);
       // « Noter sa séance » : une palanquée de un, toutes ses compétences dépliées.
       await page.click('#noter-eleve');
       await page.waitForSelector('#carte-ex4');
@@ -1697,7 +1703,11 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#promo-eleves');
       await page.click('#row-ex3');
       await page.waitForSelector('#comp-c5');
-      assert.match(await txt(page, '#comp-c5 .geste-fait'), /^Vidage de masque, 1 séance, en progrès le 27\/11 avec Seb$/);
+      if (await page.locator('#gpl-c5').count()) await page.click('#gpl-c5 summary');
+      const gst = await page.$$eval('#comp-c5 .gestes-el li', l => l.map(x => x.id + ' | ' + x.innerText.replace(/\n/g, ' / ')));
+      assert.strictEqual(gst.length, 8);
+      assert.strictEqual(gst[0], 'gst-dbn | Dissociation bucco-nasale / Acquis');
+      assert.strictEqual(gst[1], 'gst-vdm | Vidage de masque / En progrès / 1 séance, dernière le 27/11 avec Seb');
       assert.match(await txt(page, '.journal > li:nth-child(1) .vus'), /Vidage de masque en progrès/);
       // Une semaine plus tard, avec Inès seule.
       await page.click('#tab-soir');

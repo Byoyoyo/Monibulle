@@ -152,6 +152,25 @@ function etatPrereq(e,tid){
   const c=cursusAvant(e,tid);
   return !c.length?"jamais":["revoir","progres","maitrise"][c[c.length-1].n];
 }
+/* Une pastille : la couleur dit si c'est prêt, le texte dit pourquoi. */
+const pastille=(etat,texte,id)=>'<span class="pas pas-'+etat+'"'+(id?' id="'+id+'"':"")+'>'+texte+'</span>';
+/* Les gestes d'une compétence sur la fiche élève. Compétence acquise, la liste se replie pour garder la page courte. */
+function gestesEleve(e,c,s){
+  const ts=THEMES.filter(t=>t.comp===c.id);
+  if(!ts.length)return "";
+  const ul='<ul class="gestes-el">'+ts.map(t=>{const g=etatGeste(e,t.id),d=g.c[g.c.length-1];
+    return '<li id="gst-'+t.id+'"><span class="g-nm">'+esc(t.t)+'</span>'+pastille(g.e==="jamais"?"vide":g.e,GESTE_TXT[g.e])
+      +(d?'<span class="g-d">'+plur(g.c.length,"séance","séances")+', dernière le '+fmtC(d.d)+' avec '+esc(monNom(d.m))+'</span>':"")+'</li>';}).join("")+'</ul>';
+  return s.n===2?'<details class="gestes-pli" id="gpl-'+c.id+'"><summary>Voir ses '+ts.length+' gestes</summary>'+ul+'</details>'
+    :'<p class="gestes-tt">Où il en est, geste par geste</p>'+ul;
+}
+/* Sur la fiche d'un élève, où il en est sur un geste, toutes séances comprises. */
+function etatGeste(e,tid){
+  const c=cursus(e,tid),t=themeDe(tid);
+  if(c.length)return {e:["revoir","progres","maitrise"][c[c.length-1].n],c:c};
+  return {e:t&&t.comp&&compOf(e,t.comp).n===2?"acquis":"jamais",c:c};
+}
+const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"À revoir",progres:"En progrès",maitrise:"Maîtrisé",acquis:"Acquis"};
 /* Pour chaque prérequis du geste, les élèves pour qui il n'est pas prêt. */
 function manquesPrereq(tid,els){
   return prereqDe(tid).p.map(p=>({p:p,qui:(els||[]).map(x=>[x[1],etatPrereq(x[1],p)]).filter(q=>!prqPret(q[1]))}));
@@ -167,7 +186,7 @@ function prereqHTML(tid,els){
   if(qui.length)h+='<p class="prq-alerte" id="prq-a-'+tid+'">À revoir avant ce geste pour '+esc(qui.join(", "))+'. L\'assistant ouvrira la séance par un rappel.</p>';
   h+='<ul class="prq-l">'+L.map(x=>{const t=themeDe(x.p);
       return '<li class="'+(x.qui.length?"ko":"ok")+'" id="prq-'+tid+'-'+x.p+'"><b>'+esc(t?t.t:x.p)+'</b><span class="etat">'
-        +(x.qui.length?x.qui.map(q=>esc(prenom(q[0]))+", "+PRQ_TXT[q[1]]).join(". "):(els&&els.length>1?"Tous prêts":"Prêt"))+'</span></li>';}).join("")
+        +(els||[]).map(p=>{const et=etatPrereq(p[1],x.p);return pastille(prqPret(et)?"ok":"ko",esc(prenom(p[1]))+", "+PRQ_TXT[et]);}).join("")+'</span></li>';}).join("")
     +autres.map((a,i)=>'<li class="info" id="prq-'+tid+'-a'+i+'"><b>'+esc(a[0])+'</b><span class="etat">À vérifier par le moniteur</span></li>').join("")+'</ul>'
     +'<p class="prq-src">'+esc(srcs.join(". "))+'</p>';
   return h+'</div>';
@@ -229,8 +248,11 @@ function viewEleve2(id){
     const s=compOf(e,c.id),tr=traceDe(s);
     h+='<li class="comp s'+s.n+'" id="comp-'+c.id+'"><div class="ct"><span class="num">'+(i+1)+'</span><div class="cx"><h3>'+esc(c.t)+'</h3>'
       +(S.ui.aide?'<p class="desc">'+esc(c.d)+'</p>':"")+(tr?'<p class="trace">'+tr+'</p>':"")
-      +THEMES.filter(t=>t.comp===c.id&&cursus(e,t.id).length).map(t=>'<p class="geste-fait">'+esc(t.t)+', '+cursusTexte(e,t.id,true)+'</p>').join("")+'</div></div>'
-      +troisReponses(id,c.id,s,c.t,ro)+'</li>';
+      +'</div></div>'
+      +troisReponses(id,c.id,s,c.t,ro)
+      // Tous les gestes de la compétence, même jamais travaillés : on voit d'un coup d'œil où en est l'élève, prérequis compris.
+      +gestesEleve(e,c,s)
+      +'</li>';
   });
   h+='</ol><h2>Séances passées</h2>';
   return h+(js.length?'<ol class="journal">'+js.map(j=>'<li><h3>'+cap(jourDe(j.d))+' '+fmt(j.d)+', '+esc(j.who.map(monNom).join(" et "))+'</h3>'+mots(j)+ceJour(j.xs)+'</li>').join("")+'</ol>'

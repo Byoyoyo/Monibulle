@@ -262,8 +262,22 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 .prq-l li.ok::before{content:"✓";color:var(--acquis-fill)}
 .prq-l li.ko::before{content:"!";color:var(--encours-fill)}
 .prq-l li.info::before{content:"?";color:var(--muted)}
-.prq-l .etat{color:var(--muted);font-size:.95rem}
-.prq-l li.ko .etat{color:var(--ink)}
+.prq-l .etat{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+/* Les pastilles : vert prêt ou maîtrisé, orange à travailler, gris jamais travaillé. */
+.pas{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.88rem;font-weight:650;line-height:1.35;border:1.5px solid transparent}
+.pas-ok,.pas-maitrise,.pas-acquis{background:var(--acquis-fill);color:var(--on-acquis)}
+.pas-ko,.pas-progres{background:var(--encours-fill);color:var(--on-encours)}
+.pas-revoir{background:var(--surface);color:var(--ink);border-color:var(--encours-fill)}
+.pas-vide{background:var(--sunk);color:var(--muted);border-color:var(--line)}
+.gestes-el{list-style:none;margin:2px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.gestes-el li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.gestes-el .g-nm{font-weight:650}
+.gestes-el .g-d{grid-column:1/-1;color:var(--muted);font-size:.88rem}
+.gestes-tt{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-weight:650;color:var(--muted);font-size:.92rem}
+.gestes-tt+.gestes-el{border-top:0;padding-top:8px}
+.gestes-pli{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.gestes-pli summary{cursor:pointer;color:var(--accent,#4433A6);font-weight:650;min-height:32px;display:flex;align-items:center}
+.gestes-pli .gestes-el{border-top:0;padding-top:6px}
 .prq-vide{margin-top:4px;color:var(--muted)}
 .prq-src{margin-top:8px;color:var(--muted);font-size:.85rem}
 .etq.geste .etq-prq{display:block;font-family:var(--body,inherit);font-stretch:100%;font-weight:600;font-size:.8rem;color:var(--muted)}
