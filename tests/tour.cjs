@@ -94,13 +94,32 @@ const AUDIT = () => {
   const srv = await serveur(RACINE);
   URL_PAGE = srv.url + '/build/artefact.html';
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
-  const { ctx, page } = await open(browser, { viewport: { width: W, height: 740 }, nav2: true, dsf: 1 });
+  let ctx, page;
+  if (process.env.SITE) {
+    // Le vrai site, connecté avec le code administrateur, sur la fausse base : les mêmes exemples que la maquette.
+    ctx = await browser.newContext({ viewport: { width: W, height: 740 }, deviceScaleFactor: 1, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
+    ctx.setDefaultTimeout(6000);
+    const FAUX = fs.readFileSync(path.join(__dirname, 'faux-firebase.js'), 'utf8');
+    await ctx.route(/vendor\/firebase-[^/]+\/firebase-app-compat\.js/, r => r.fulfill({ contentType: 'text/javascript', body: FAUX }));
+    await ctx.route(/vendor\/firebase-[^/]+\/firebase-(auth|firestore)-compat\.js/, r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+    page = await ctx.newPage();
+    await page.addInitScript({ content: CLOCK });
+    const docs = { 'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' } };
+    Object.keys(SEED).forEach(k => { docs['clubs/lpc/' + k] = SEED[k]; });
+    await page.addInitScript(d => { try { if (!localStorage.getItem('__fauxfb')) localStorage.setItem('__fauxfb', JSON.stringify({ code: 'code-admin-1', codeMon: 'code-mon-1', user: null, docs: d })); } catch (e) {} }, docs);
+    await page.route(/fonts\.googleapis\.com/, r => r.fulfill({ contentType: 'text/css', body: '' }));
+    await page.goto(srv.url + '/');
+    await page.waitForSelector('#k-code');
+    await page.fill('#k-code', 'code-admin-1'); await page.click('#k-go');
+  } else {
+    ({ ctx, page } = await open(browser, { viewport: { width: W, height: 740 }, nav2: true, dsf: 1 }));
+  }
   async function ecranQui() { const r = await page.evaluate(AUDIT); console.log('== qui' + (r.length ? '\n   ' + r.join('\n   ') : ' : rien')); await page.screenshot({ path: path.join(OUT, W + '-qui.png'), fullPage: true }); }
   const ecran = async (n, prep) => {
     try { if (prep) await prep(); await settle(page); } catch (e) { console.log('== ' + n + ' : impossible, ' + e.message.split('\n')[0]); return; }
     const r = await page.evaluate(AUDIT);
     console.log('== ' + n + (r.length ? '\n   ' + [...new Set(r)].join('\n   ') : ' : rien'));
-    await page.screenshot({ path: path.join(OUT, W + '-' + n + '.png'), fullPage: true });
+    await page.screenshot({ path: path.join(OUT, (process.env.SITE ? 'site-' : '') + W + '-' + n + '.png'), fullPage: true });
   };
   setTimeout(() => { console.log('trop long, arrêt'); process.exit(1); }, 150000);
   await page.waitForSelector('#qui-mseb', LONGWAIT);
