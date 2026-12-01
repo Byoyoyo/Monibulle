@@ -273,6 +273,21 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 button.g-l{cursor:pointer;background:var(--sunk);padding:8px 10px}
 button.g-l:active{background:var(--sunk)}
 .g-seg{margin-top:12px}
+.clore{display:grid;gap:10px;margin-top:12px}
+.sz-t{margin-top:16px;font-size:1rem}
+.sz{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.ck input{width:22px;height:22px;margin-top:1px;flex:none;accent-color:var(--accent)}
+.sz-reste{list-style:none;padding:0;margin:4px 0 0;color:var(--muted);display:grid;gap:2px}
+.sz-reste b{color:var(--ink);font-weight:650}
+.nw{white-space:nowrap}
+.saisons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.chip-s{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-weight:650;min-height:40px;cursor:pointer}
+.chip-s[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.grp-s h2{margin:14px 0 2px;font-size:1.05rem}
+.info.issue{color:var(--muted)}
+.info.issue.ok{color:var(--acquis);font-weight:650}
+#complet .btn{margin-top:8px}
 .prq-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .prq-l li{display:grid;gap:1px;padding-left:22px;position:relative}
 .prq-l li::before{position:absolute;left:0;top:0;font-weight:800}
@@ -658,7 +673,7 @@ const S={
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[]},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
-  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,ouverture:null,
+  ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
     /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
     pal:{cle:"",ids:[],choix:false,open:"",mot:null},
     /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
@@ -683,8 +698,8 @@ const S={
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
 const peutGerer=()=>!SITE||S.admin;
-const RESERVE_ADMIN=["ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
-const FORMS_ADMIN=["eleve","moniteur","club"];
+const RESERVE_ADMIN=["clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+const FORMS_ADMIN=["eleve","moniteur","club","saison"];
 let db=null,downloads=null;
 
 /* ===== Mise au propre par l'IA =====
@@ -1554,17 +1569,27 @@ function viewEleves(){
   const all=Array.from(S.eleves).map(p=>({id:p[0],e:p[1],st:stats(p[1])}));
   const actifs=all.filter(x=>!x.e.archive),arch=all.filter(x=>x.e.archive);
   if(S.ui.arch&&!arch.length)S.ui.arch=false;
-  const q=S.ui.q.trim().toLowerCase(),base=S.ui.arch?arch:actifs,ro=readOnly();
-  const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0).sort((a,b)=>byNom([0,a.e],[0,b.e]));
+  const q=S.ui.q.trim().toLowerCase(),ro=readOnly();
+  // Plusieurs saisons en cours : on peut n'en voir qu'une. Une seule : rien ne change à l'écran.
+  const saisons=Array.from(new Set(actifs.map(x=>x.e.groupe||""))).sort().reverse();
+  if(saisons.indexOf(S.ui.saison)<0)S.ui.saison="";
+  const base=S.ui.arch?arch:actifs.filter(x=>!S.ui.saison||(x.e.groupe||"")===S.ui.saison);
+  const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0)
+    .sort((a,b)=>S.ui.arch&&(a.e.groupe||"")!==(b.e.groupe||"")?((a.e.groupe||"")<(b.e.groupe||"")?1:-1):byNom([0,a.e],[0,b.e]));
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
+  if(!S.ui.arch&&saisons.length>1)h+='<div class="saisons" role="group" aria-label="Saison">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g||"Toutes")+'</button>').join("")+'</div>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
   else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
-  else h+='<ul class="big">'+list.map(x=>{
+  else h+='<ul class="big">'+list.map((x,i)=>{
     const e=x.e,st=x.st,dn=derniere(e),g="e-"+esc(x.id),moi=noteParMoi(e);
+    const titre=S.ui.arch&&(i===0||(list[i-1].e.groupe||"")!==(e.groupe||""))?'<li class="grp-s"><h2>'+esc(e.groupe||"Sans saison")+'</h2></li>':"";
+    if(S.ui.arch)return titre+'<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
+      +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
+      +'<span class="info issue'+(e.fin&&e.fin.r==="valide"?" ok":"")+'">'+esc(issueTexte(e))+'</span></a></li>';
     return '<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
       +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
       +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
@@ -1583,7 +1608,8 @@ function enteteEleve(id,e,st,step){
     +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="page"':"")+'>Compétences</a>'
     +'<a class="step" id="go-fiche" href="#'+d+'" data-go="'+d+'"'+(step===3?' aria-current="page"':"")+'>Fiche</a></nav>';
 }
-const boiteComplet=st=>st.complet?'<section class="box ok"><p>Les 10 compétences sont acquises. Le président peut valider le Niveau 1.</p></section>':"";
+const boiteComplet=(st,e,id)=>st.complet?'<section class="box ok" id="complet"><p>Les 10 compétences sont acquises. '
+  +(id&&peutGerer()&&!readOnly()?'Le Niveau 1 peut être validé.</p><button type="button" class="btn primary" id="valider-n1" data-action="clore-eleve" data-id="'+esc(id)+'">Valider le Niveau 1</button>':'Le président peut valider le Niveau 1.</p>')+'</section>':"";
 
 /* Étape 1 : ce que le moniteur d'avant a laissé, puis le mot de la séance */
 function viewEleve(id){
@@ -2005,11 +2031,13 @@ function viewClub(){
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
-      +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
+      +'<div class="field"><label for="c-groupe">Saison en cours</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office. Pour corriger le nom, c\'est ici. Pour changer d\'année, utilisez « Passer à la saison suivante ».</p></div>'
       +'<fieldset class="field jours"><legend>Jours des séances</legend><div class="jrs">'
       +[1,2,3,4,5,6,0].map(i=>'<label class="jr" for="c-j'+i+'"><input type="checkbox" id="c-j'+i+'" name="jours" value="'+i+'"'+((S.club.jours||[]).indexOf(i)>=0?" checked":"")+'>'+cap(JOURS[i]).slice(0,3)+'</label>').join("")+'</div>'
       +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
-      +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
+      +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>'
+      +'<h2>Saison</h2><p class="sub">À la rentrée, ouvrez la nouvelle saison. Les élèves qui ont fini sont archivés avec leur issue, les autres continuent.</p>'
+      +'<div class="actions"><button type="button" class="btn" id="sz-btn" data-action="nouvelle-saison">Passer à la saison suivante</button></div>';
   }
   h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-aide" href="#aide" data-go="aide">Questions fréquentes</a></p><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
     +'<p class="mt8"><a class="link" id="go-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Le MFT Niveau 1 de la FFESSM</a></p>'
@@ -2071,7 +2099,7 @@ function openEleve(id){
     +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" value="'+esc(e.nom)+'"></div>'
     +'<div class="field"><label for="e-ref">Moniteur référent</label><select id="e-ref" name="ref"><option value="">Aucun</option>'+Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===e.ref).sort(byNom).map(p=>'<option value="'+esc(p[0])+'"'+(e.ref===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select><p class="hint">Facultatif. Il apparaît sur la fiche.</p></div>'
     +'<div class="actions"><button type="submit" class="btn primary">Enregistrer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
-    +'<div class="actions sep"><button type="button" class="btn" data-action="archiver-eleve" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Archiver, sa formation est finie")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
+    +'<div class="actions sep"><button type="button" class="btn" id="clore-btn" data-action="'+(e.archive?"archiver-eleve":"clore-eleve")+'" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Clore la formation")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
 }
 function openConfirm(titre,texte,label,action,id){
   openModal('<h2 id="mt">'+esc(titre)+'</h2><p class="mt8">'+esc(texte)+'</p><div class="actions"><button type="button" class="btn danger" data-action="'+action+'" data-id="'+esc(id||"")+'">'+esc(label)+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
@@ -2254,6 +2282,9 @@ const FAQ=[
   ["Qu'est-ce qu'un prérequis ?",INFOS.prq[1]+" "+INFOS.prq[2]],
   ["D'où viennent les prérequis ?","Des fiches du club et de supports de formation de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
   ["Que veulent dire les couleurs ?",INFOS.couleurs[1]+" "+INFOS.couleurs[2]],
+  ["Comment indiquer qu'un élève a validé son Niveau 1 ?","Quand les 10 compétences sont acquises, la fiche de l'élève propose « Valider le Niveau 1 ». Sinon, touchez « Modifier » puis « Clore la formation », validée ou non. L'élève passe dans les archives avec tout son historique. Réservé à l'administrateur."],
+  ["Comment passer à la saison suivante ?","Dans l'onglet Club, touchez « Passer à la saison suivante ». Les élèves qui ont tout acquis ou dont le délai est dépassé sont proposés à l'archivage. Les autres restent en formation et gardent l'étiquette de leur saison d'inscription. Réservé à l'administrateur."],
+  ["Où retrouver les anciens élèves ?","Dans l'onglet Club, ouvrez « Élèves archivés ». Ils sont rangés par saison, avec leur issue, et leur fiche reste téléchargeable."],
   ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."]
 ];
 function viewAide(){
@@ -2363,6 +2394,52 @@ function viewPromo(){
   return h+(v==="comps"?viewTableau("comps"):v==="tableau"?viewTableau("tableau"):viewEleves());
 }
 
+/* ===== Les saisons et la fin d'une formation =====
+   Une saison est l'étiquette de groupe donnée aux élèves inscrits cette année-là. L'administrateur passe à la suivante quand il le décide.
+   Un élève garde l'étiquette de son inscription, même s'il finit sa formation la saison d'après.
+   Une formation se clôt par une issue, validée ou non. L'élève passe alors dans les archives avec tout son historique.
+   Chaque élève porte aussi sa formation, le Niveau 1 pour l'instant, pour accueillir plus tard le N2 et les suivants. */
+const FORMATIONS={N1:{nom:"Niveau 1"}};
+const formationDe=e=>FORMATIONS[(e&&e.formation)||"N1"]||FORMATIONS.N1;
+function saisonSuivante(g){
+  const m=String(g||"").match(/(\d{4})\s*[-/]\s*(\d{4})/);
+  return m?String(g).replace(m[0],(+m[1]+1)+"-"+(+m[2]+1)):"";
+}
+function issueTexte(e){
+  const f=e.fin;
+  if(!f||!f.r)return e.archive?"Archivé":"";
+  return (f.r==="valide"?formationDe(e).nom+" validé":"Non validé")+(f.d?" le "+fmt(f.d):"")+(f.m&&mon(f.m)?" avec "+monNom(f.m):"");
+}
+function openClore(id){
+  const e=S.eleves.get(id);if(!e)return;
+  const st=stats(e),F=formationDe(e);
+  openModal('<h2 id="mt">Clore la formation</h2><p class="sub">'+esc(e.nom)+', '+st.acq+' sur '+NC+' compétences acquises.</p>'
+    +'<div class="clore"><button type="button" class="btn primary wide" id="clore-ok" data-action="clore" data-id="'+esc(id)+'" data-r="valide">'+esc(F.nom)+' validé</button>'
+    +(st.complet?"":'<p class="hint">Toutes les compétences ne sont pas notées acquises ici. Validez seulement si elles l\'ont été ailleurs.</p>')
+    +'<button type="button" class="btn wide" id="clore-non" data-action="clore" data-id="'+esc(id)+'" data-r="non">Non validé, la formation s\'arrête</button></div>'
+    +'<p class="hint">L\'élève passe dans les archives avec tout son historique. Vous pourrez le remettre en formation.</p>'
+    +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
+}
+function clore(id,r){
+  const e=S.eleves.get(id);if(!e)return;
+  closeModal();
+  patchDoc("eleves",id,{archive:true,fin:{r:r,d:todayISO(),m:S.actif||""},maj:now()});
+  toast(r==="valide"?formationDe(e).nom+" validé. "+prenom(e)+" passe dans les archives.":prenom(e)+" passe dans les archives.");
+}
+function openSaison(){
+  const act=enFormation().map(p=>[p[0],p[1],stats(p[1])]),cur=S.club.groupe||"";
+  const fini=act.filter(x=>x[2].complet),hors=act.filter(x=>!x[2].complet&&x[2].alerte==="depasse");
+  const reste=act.filter(x=>fini.indexOf(x)<0&&hors.indexOf(x)<0);
+  const li=(x,r,t)=>'<li><label class="ck" for="sz-'+esc(x[0])+'"><input type="checkbox" id="sz-'+esc(x[0])+'" name="clore" value="'+esc(x[0])+'" data-r="'+r+'" checked><span><b>'+esc(x[1].nom)+'</b>, '+esc(t)+'</span></label></li>';
+  openModal('<form data-form="saison" novalidate><h2 id="mt">Nouvelle saison</h2>'
+    +'<div class="field"><label for="sz-nom">Nom de la nouvelle saison</label><input id="sz-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(saisonSuivante(cur))+'" placeholder="N1 2027-2028">'
+    +'<p class="hint">Les élèves ajoutés ensuite la recevront. Ceux déjà inscrits gardent la leur.</p></div>'
+    +(fini.length||hors.length?'<h3 class="sz-t">À clore et archiver</h3><ul class="sz">'
+      +fini.map(x=>li(x,"valide",NC+" sur "+NC+", "+formationDe(x[1]).nom+" validé")).join("")
+      +hors.map(x=>li(x,"non","délai des 15 mois dépassé, non validé")).join("")+'</ul><p class="hint">Décochez un élève pour le laisser en formation.</p>':"")
+    +(reste.length?'<h3 class="sz-t">Restent en formation</h3><ul class="sz-reste" id="sz-reste">'+reste.map(x=>'<li><b>'+esc(x[1].nom)+'</b>'+(x[1].groupe?', <span class="nw">'+esc(x[1].groupe)+'</span>':"")+'</li>').join("")+'</ul>':"")
+    +'<div class="actions"><button type="submit" class="btn primary" id="sz-ok">Ouvrir la saison</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
+}
 /* Un élève, sur une seule page : où il en est, ses dix compétences à modifier d'un appui, puis ses séances passées. */
 function viewEleve2(id){
   const e=S.eleves.get(id);
@@ -2372,9 +2449,13 @@ function viewEleve2(id){
   let h='<a class="back" href="#promo" data-go="promo">Promo</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
     +(readOnly()?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
     +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
-    +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>'+boiteComplet(st);
-  if(st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
-  else if(st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
+    +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
+  if(e.archive)h+='<section class="box'+(e.fin&&e.fin.r==="valide"?" ok":"")+'" id="issue"><p>'+esc(issueTexte(e))+'.'
+    +(peutGerer()&&!readOnly()?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre en formation</button>':"")+'</p></section>';
+  else h+=boiteComplet(st,e,id);
+  // Une formation close n'a plus de délai qui court.
+  if(!e.archive&&st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
+  else if(!e.archive&&st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
   h+='<div class="actions">'+(ro?"":'<button type="button" class="btn primary" id="noter-eleve" data-action="noter-eleve">Noter sa séance</button>')
     +(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")+'</div>'
     +'<h2>Les 10 compétences'+infoB("gestes")+'</h2>'
@@ -2941,7 +3022,7 @@ const A={
   "retirer-moniteur"(b){const id=b.dataset.id;closeModal();if(S.actif===id){S.actif=null;lsSet(null);}patchDoc("moniteurs",id,{actif:false});toast("Moniteur retiré de la liste");},
   "ajouter-eleve"(){openEleve("");},
   "modifier-eleve"(){openEleve(S.route.id);},
-  "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,{archive:!was,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
+  "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,was?{archive:false,fin:null,maj:now()}:{archive:true,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
   "supprimer-eleve"(b){openConfirm("Supprimer cet élève ?","Toutes ses séances et ses compétences notées seront effacées, sans retour possible.","Supprimer l'élève","confirmer-suppression",b.dataset.id);},
   "confirmer-suppression"(b){const id=b.dataset.id;closeModal();delete S.ui.drafts[draftKey(id)];S.route={name:"eleves"};go("eleves");poserDefil();delDoc("eleves",id);toast("Élève supprimé");},
   "supprimer-exemples"(){openConfirm("Supprimer les exemples ?","Les élèves et les moniteurs marqués « exemple » seront effacés. Vos vrais élèves ne bougent pas.","Supprimer les exemples","confirmer-exemples","");},
@@ -2966,6 +3047,10 @@ const A={
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
   "info"(b){openInfo(b.dataset.k);},
+  "clore-eleve"(b){openClore(b.dataset.id||S.route.id);},
+  "clore"(b){clore(b.dataset.id,b.dataset.r==="valide"?"valide":"non");},
+  "nouvelle-saison"(){openSaison();},
+  "saison-filtre"(b){S.ui.saison=b.dataset.g||"";render();},
   "faq"(){closeModal();go("aide");},
   "geste-fiche"(b){openGesteFiche(b.dataset.e,b.dataset.t);},
   "geste-n"(b){poserGesteFiche(b.dataset.e,b.dataset.t,Number(b.dataset.n));},
@@ -3051,7 +3136,7 @@ const F={
       patchDoc("eleves",id,{nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()});toast("Élève mis à jour");
     }else{
       const nid=newId("e");
-      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
+      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
       toast("Élève ajouté");
     }
   },
@@ -3064,6 +3149,16 @@ const F={
     if(id){patchDoc("moniteurs",id,data);toast("Moniteur mis à jour");}
     else{const nid=newId("m");if(fn||!actifM()){S.actif=nid;lsSet(nid);}setDoc("moniteurs",nid,Object.assign({num:"",president:false,actif:true,cree:now()},data));toast("Moniteur ajouté");}
     if(fn)fn();
+  },
+  saison(f){
+    const nom=f.elements.nom.value.trim().slice(0,40);
+    if(!nom){f.elements.nom.focus();toast("Donnez un nom à la nouvelle saison.","err");return;}
+    const cs=Array.from(f.querySelectorAll('input[name="clore"]:checked'));
+    closeModal();
+    cs.forEach(c=>patchDoc("eleves",c.value,{archive:true,fin:{r:c.dataset.r==="valide"?"valide":"non",d:todayISO(),m:S.actif||""},maj:now()}));
+    S.club=Object.assign({},S.club,{groupe:nom});S.ui.saison="";render();
+    write("club/config","set",{nom:S.club.nom||"Club",groupe:nom,jours:S.club.jours||[]});
+    toast("Saison "+nom+" ouverte"+(cs.length?", "+plur(cs.length,"élève archivé","élèves archivés"):"")+".");
   },
   club(f){
     const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40);

@@ -175,6 +175,9 @@ const FAQ=[
   ["Qu'est-ce qu'un prérequis ?",INFOS.prq[1]+" "+INFOS.prq[2]],
   ["D'où viennent les prérequis ?","Des fiches du club et de supports de formation de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
   ["Que veulent dire les couleurs ?",INFOS.couleurs[1]+" "+INFOS.couleurs[2]],
+  ["Comment indiquer qu'un élève a validé son Niveau 1 ?","Quand les 10 compétences sont acquises, la fiche de l'élève propose « Valider le Niveau 1 ». Sinon, touchez « Modifier » puis « Clore la formation », validée ou non. L'élève passe dans les archives avec tout son historique. Réservé à l'administrateur."],
+  ["Comment passer à la saison suivante ?","Dans l'onglet Club, touchez « Passer à la saison suivante ». Les élèves qui ont tout acquis ou dont le délai est dépassé sont proposés à l'archivage. Les autres restent en formation et gardent l'étiquette de leur saison d'inscription. Réservé à l'administrateur."],
+  ["Où retrouver les anciens élèves ?","Dans l'onglet Club, ouvrez « Élèves archivés ». Ils sont rangés par saison, avec leur issue, et leur fiche reste téléchargeable."],
   ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."]
 ];
 function viewAide(){
@@ -284,6 +287,52 @@ function viewPromo(){
   return h+(v==="comps"?viewTableau("comps"):v==="tableau"?viewTableau("tableau"):viewEleves());
 }
 
+/* ===== Les saisons et la fin d'une formation =====
+   Une saison est l'étiquette de groupe donnée aux élèves inscrits cette année-là. L'administrateur passe à la suivante quand il le décide.
+   Un élève garde l'étiquette de son inscription, même s'il finit sa formation la saison d'après.
+   Une formation se clôt par une issue, validée ou non. L'élève passe alors dans les archives avec tout son historique.
+   Chaque élève porte aussi sa formation, le Niveau 1 pour l'instant, pour accueillir plus tard le N2 et les suivants. */
+const FORMATIONS={N1:{nom:"Niveau 1"}};
+const formationDe=e=>FORMATIONS[(e&&e.formation)||"N1"]||FORMATIONS.N1;
+function saisonSuivante(g){
+  const m=String(g||"").match(/(\d{4})\s*[-/]\s*(\d{4})/);
+  return m?String(g).replace(m[0],(+m[1]+1)+"-"+(+m[2]+1)):"";
+}
+function issueTexte(e){
+  const f=e.fin;
+  if(!f||!f.r)return e.archive?"Archivé":"";
+  return (f.r==="valide"?formationDe(e).nom+" validé":"Non validé")+(f.d?" le "+fmt(f.d):"")+(f.m&&mon(f.m)?" avec "+monNom(f.m):"");
+}
+function openClore(id){
+  const e=S.eleves.get(id);if(!e)return;
+  const st=stats(e),F=formationDe(e);
+  openModal('<h2 id="mt">Clore la formation</h2><p class="sub">'+esc(e.nom)+', '+st.acq+' sur '+NC+' compétences acquises.</p>'
+    +'<div class="clore"><button type="button" class="btn primary wide" id="clore-ok" data-action="clore" data-id="'+esc(id)+'" data-r="valide">'+esc(F.nom)+' validé</button>'
+    +(st.complet?"":'<p class="hint">Toutes les compétences ne sont pas notées acquises ici. Validez seulement si elles l\'ont été ailleurs.</p>')
+    +'<button type="button" class="btn wide" id="clore-non" data-action="clore" data-id="'+esc(id)+'" data-r="non">Non validé, la formation s\'arrête</button></div>'
+    +'<p class="hint">L\'élève passe dans les archives avec tout son historique. Vous pourrez le remettre en formation.</p>'
+    +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
+}
+function clore(id,r){
+  const e=S.eleves.get(id);if(!e)return;
+  closeModal();
+  patchDoc("eleves",id,{archive:true,fin:{r:r,d:todayISO(),m:S.actif||""},maj:now()});
+  toast(r==="valide"?formationDe(e).nom+" validé. "+prenom(e)+" passe dans les archives.":prenom(e)+" passe dans les archives.");
+}
+function openSaison(){
+  const act=enFormation().map(p=>[p[0],p[1],stats(p[1])]),cur=S.club.groupe||"";
+  const fini=act.filter(x=>x[2].complet),hors=act.filter(x=>!x[2].complet&&x[2].alerte==="depasse");
+  const reste=act.filter(x=>fini.indexOf(x)<0&&hors.indexOf(x)<0);
+  const li=(x,r,t)=>'<li><label class="ck" for="sz-'+esc(x[0])+'"><input type="checkbox" id="sz-'+esc(x[0])+'" name="clore" value="'+esc(x[0])+'" data-r="'+r+'" checked><span><b>'+esc(x[1].nom)+'</b>, '+esc(t)+'</span></label></li>';
+  openModal('<form data-form="saison" novalidate><h2 id="mt">Nouvelle saison</h2>'
+    +'<div class="field"><label for="sz-nom">Nom de la nouvelle saison</label><input id="sz-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(saisonSuivante(cur))+'" placeholder="N1 2027-2028">'
+    +'<p class="hint">Les élèves ajoutés ensuite la recevront. Ceux déjà inscrits gardent la leur.</p></div>'
+    +(fini.length||hors.length?'<h3 class="sz-t">À clore et archiver</h3><ul class="sz">'
+      +fini.map(x=>li(x,"valide",NC+" sur "+NC+", "+formationDe(x[1]).nom+" validé")).join("")
+      +hors.map(x=>li(x,"non","délai des 15 mois dépassé, non validé")).join("")+'</ul><p class="hint">Décochez un élève pour le laisser en formation.</p>':"")
+    +(reste.length?'<h3 class="sz-t">Restent en formation</h3><ul class="sz-reste" id="sz-reste">'+reste.map(x=>'<li><b>'+esc(x[1].nom)+'</b>'+(x[1].groupe?', <span class="nw">'+esc(x[1].groupe)+'</span>':"")+'</li>').join("")+'</ul>':"")
+    +'<div class="actions"><button type="submit" class="btn primary" id="sz-ok">Ouvrir la saison</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
+}
 /* Un élève, sur une seule page : où il en est, ses dix compétences à modifier d'un appui, puis ses séances passées. */
 function viewEleve2(id){
   const e=S.eleves.get(id);
@@ -293,9 +342,13 @@ function viewEleve2(id){
   let h='<a class="back" href="#promo" data-go="promo">Promo</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
     +(readOnly()?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
     +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
-    +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>'+boiteComplet(st);
-  if(st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
-  else if(st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
+    +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
+  if(e.archive)h+='<section class="box'+(e.fin&&e.fin.r==="valide"?" ok":"")+'" id="issue"><p>'+esc(issueTexte(e))+'.'
+    +(peutGerer()&&!readOnly()?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre en formation</button>':"")+'</p></section>';
+  else h+=boiteComplet(st,e,id);
+  // Une formation close n'a plus de délai qui court.
+  if(!e.archive&&st.alerte==="depasse")h+='<section class="box bad"><p>Le délai fédéral de 15 mois est dépassé. Parlez-en au président.</p></section>';
+  else if(!e.archive&&st.alerte==="delai")h+='<section class="box warn"><p>Il reste '+plur(st.reste,"jour","jours")+' pour tout acquérir, c\'est la règle fédérale des 15 mois.</p></section>';
   h+='<div class="actions">'+(ro?"":'<button type="button" class="btn primary" id="noter-eleve" data-action="noter-eleve">Noter sa séance</button>')
     +(canExport()?'<button type="button" class="btn" id="exp-fiche" data-action="export-fiche">Télécharger la fiche</button>':"")+'</div>'
     +'<h2>Les 10 compétences'+infoB("gestes")+'</h2>'

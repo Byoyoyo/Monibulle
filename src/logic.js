@@ -148,7 +148,7 @@ const S={
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[]},
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
-  ui:{q:"",arch:false,drafts:{},dateOpen:false,aide:false,ouverture:null,
+  ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
     /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
     pal:{cle:"",ids:[],choix:false,open:"",mot:null},
     /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
@@ -173,8 +173,8 @@ const S={
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
 const peutGerer=()=>!SITE||S.admin;
-const RESERVE_ADMIN=["ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
-const FORMS_ADMIN=["eleve","moniteur","club"];
+const RESERVE_ADMIN=["clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+const FORMS_ADMIN=["eleve","moniteur","club","saison"];
 let db=null,downloads=null;
 
 /* ===== Mise au propre par l'IA =====

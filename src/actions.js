@@ -48,7 +48,7 @@ const A={
   "retirer-moniteur"(b){const id=b.dataset.id;closeModal();if(S.actif===id){S.actif=null;lsSet(null);}patchDoc("moniteurs",id,{actif:false});toast("Moniteur retiré de la liste");},
   "ajouter-eleve"(){openEleve("");},
   "modifier-eleve"(){openEleve(S.route.id);},
-  "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,{archive:!was,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
+  "archiver-eleve"(b){const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;closeModal();const was=!!e.archive;go("eleves");patchDoc("eleves",id,was?{archive:false,fin:null,maj:now()}:{archive:true,maj:now()});toast(was?"Élève remis en formation":"Élève archivé");},
   "supprimer-eleve"(b){openConfirm("Supprimer cet élève ?","Toutes ses séances et ses compétences notées seront effacées, sans retour possible.","Supprimer l'élève","confirmer-suppression",b.dataset.id);},
   "confirmer-suppression"(b){const id=b.dataset.id;closeModal();delete S.ui.drafts[draftKey(id)];S.route={name:"eleves"};go("eleves");poserDefil();delDoc("eleves",id);toast("Élève supprimé");},
   "supprimer-exemples"(){openConfirm("Supprimer les exemples ?","Les élèves et les moniteurs marqués « exemple » seront effacés. Vos vrais élèves ne bougent pas.","Supprimer les exemples","confirmer-exemples","");},
@@ -73,6 +73,10 @@ const A={
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
   "info"(b){openInfo(b.dataset.k);},
+  "clore-eleve"(b){openClore(b.dataset.id||S.route.id);},
+  "clore"(b){clore(b.dataset.id,b.dataset.r==="valide"?"valide":"non");},
+  "nouvelle-saison"(){openSaison();},
+  "saison-filtre"(b){S.ui.saison=b.dataset.g||"";render();},
   "faq"(){closeModal();go("aide");},
   "geste-fiche"(b){openGesteFiche(b.dataset.e,b.dataset.t);},
   "geste-n"(b){poserGesteFiche(b.dataset.e,b.dataset.t,Number(b.dataset.n));},
@@ -160,7 +164,7 @@ const F={
       patchDoc("eleves",id,{nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()});toast("Élève mis à jour");
     }else{
       const nid=newId("e");
-      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
+      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
       toast("Élève ajouté");
     }
   },
@@ -173,6 +177,16 @@ const F={
     if(id){patchDoc("moniteurs",id,data);toast("Moniteur mis à jour");}
     else{const nid=newId("m");if(fn||!actifM()){S.actif=nid;lsSet(nid);}setDoc("moniteurs",nid,Object.assign({num:"",president:false,actif:true,cree:now()},data));toast("Moniteur ajouté");}
     if(fn)fn();
+  },
+  saison(f){
+    const nom=f.elements.nom.value.trim().slice(0,40);
+    if(!nom){f.elements.nom.focus();toast("Donnez un nom à la nouvelle saison.","err");return;}
+    const cs=Array.from(f.querySelectorAll('input[name="clore"]:checked'));
+    closeModal();
+    cs.forEach(c=>patchDoc("eleves",c.value,{archive:true,fin:{r:c.dataset.r==="valide"?"valide":"non",d:todayISO(),m:S.actif||""},maj:now()}));
+    S.club=Object.assign({},S.club,{groupe:nom});S.ui.saison="";render();
+    write("club/config","set",{nom:S.club.nom||"Club",groupe:nom,jours:S.club.jours||[]});
+    toast("Saison "+nom+" ouverte"+(cs.length?", "+plur(cs.length,"élève archivé","élèves archivés"):"")+".");
   },
   club(f){
     const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40);

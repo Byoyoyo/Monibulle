@@ -343,17 +343,27 @@ function viewEleves(){
   const all=Array.from(S.eleves).map(p=>({id:p[0],e:p[1],st:stats(p[1])}));
   const actifs=all.filter(x=>!x.e.archive),arch=all.filter(x=>x.e.archive);
   if(S.ui.arch&&!arch.length)S.ui.arch=false;
-  const q=S.ui.q.trim().toLowerCase(),base=S.ui.arch?arch:actifs,ro=readOnly();
-  const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0).sort((a,b)=>byNom([0,a.e],[0,b.e]));
+  const q=S.ui.q.trim().toLowerCase(),ro=readOnly();
+  // Plusieurs saisons en cours : on peut n'en voir qu'une. Une seule : rien ne change à l'écran.
+  const saisons=Array.from(new Set(actifs.map(x=>x.e.groupe||""))).sort().reverse();
+  if(saisons.indexOf(S.ui.saison)<0)S.ui.saison="";
+  const base=S.ui.arch?arch:actifs.filter(x=>!S.ui.saison||(x.e.groupe||"")===S.ui.saison);
+  const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0)
+    .sort((a,b)=>S.ui.arch&&(a.e.groupe||"")!==(b.e.groupe||"")?((a.e.groupe||"")<(b.e.groupe||"")?1:-1):byNom([0,a.e],[0,b.e]));
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
+  if(!S.ui.arch&&saisons.length>1)h+='<div class="saisons" role="group" aria-label="Saison">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g||"Toutes")+'</button>').join("")+'</div>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
   else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
   if(!list.length)h+='<p class="empty">'+(q?"Aucun élève à ce nom.":S.ui.arch?"Aucun élève archivé.":ro?"Aucun élève pour l'instant.":"Aucun élève pour l'instant. Ajoutez le premier.")+'</p>';
-  else h+='<ul class="big">'+list.map(x=>{
+  else h+='<ul class="big">'+list.map((x,i)=>{
     const e=x.e,st=x.st,dn=derniere(e),g="e-"+esc(x.id),moi=noteParMoi(e);
+    const titre=S.ui.arch&&(i===0||(list[i-1].e.groupe||"")!==(e.groupe||""))?'<li class="grp-s"><h2>'+esc(e.groupe||"Sans saison")+'</h2></li>':"";
+    if(S.ui.arch)return titre+'<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
+      +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
+      +'<span class="info issue'+(e.fin&&e.fin.r==="valide"?" ok":"")+'">'+esc(issueTexte(e))+'</span></a></li>';
     return '<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
       +'<span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small><span class="sr"> compétences acquises</span></span>'+bar10(e)
       +'<span class="info'+(moi?" moi":"")+'">'+(st.complet?"Tout est acquis. ":"")+(moi?"Vous avez noté la séance du "+fmtC(S.seance)+".":dn?"Dernière séance le "+fmtC(dn.d)+" avec "+esc(dn.who.map(monNom).join(" et ")):"Pas encore de séance notée")+'</span></a></li>';
@@ -372,7 +382,8 @@ function enteteEleve(id,e,st,step){
     +'<a class="step" id="step-2" href="#'+b+'" data-go="'+b+'"'+(step===2?' aria-current="page"':"")+'>Compétences</a>'
     +'<a class="step" id="go-fiche" href="#'+d+'" data-go="'+d+'"'+(step===3?' aria-current="page"':"")+'>Fiche</a></nav>';
 }
-const boiteComplet=st=>st.complet?'<section class="box ok"><p>Les 10 compétences sont acquises. Le président peut valider le Niveau 1.</p></section>':"";
+const boiteComplet=(st,e,id)=>st.complet?'<section class="box ok" id="complet"><p>Les 10 compétences sont acquises. '
+  +(id&&peutGerer()&&!readOnly()?'Le Niveau 1 peut être validé.</p><button type="button" class="btn primary" id="valider-n1" data-action="clore-eleve" data-id="'+esc(id)+'">Valider le Niveau 1</button>':'Le président peut valider le Niveau 1.</p>')+'</section>':"";
 
 /* Étape 1 : ce que le moniteur d'avant a laissé, puis le mot de la séance */
 function viewEleve(id){
@@ -796,11 +807,13 @@ function viewClub(){
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
-      +'<div class="field"><label for="c-groupe">Groupe de cette année</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office.</p></div>'
+      +'<div class="field"><label for="c-groupe">Saison en cours</label><input id="c-groupe" name="groupe" maxlength="40" autocomplete="off" value="'+esc(S.club.groupe||"")+'"><p class="hint">Les nouveaux élèves y sont rangés d\'office. Pour corriger le nom, c\'est ici. Pour changer d\'année, utilisez « Passer à la saison suivante ».</p></div>'
       +'<fieldset class="field jours"><legend>Jours des séances</legend><div class="jrs">'
       +[1,2,3,4,5,6,0].map(i=>'<label class="jr" for="c-j'+i+'"><input type="checkbox" id="c-j'+i+'" name="jours" value="'+i+'"'+((S.club.jours||[]).indexOf(i)>=0?" checked":"")+'>'+cap(JOURS[i]).slice(0,3)+'</label>').join("")+'</div>'
       +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
-      +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>';
+      +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>'
+      +'<h2>Saison</h2><p class="sub">À la rentrée, ouvrez la nouvelle saison. Les élèves qui ont fini sont archivés avec leur issue, les autres continuent.</p>'
+      +'<div class="actions"><button type="button" class="btn" id="sz-btn" data-action="nouvelle-saison">Passer à la saison suivante</button></div>';
   }
   h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-aide" href="#aide" data-go="aide">Questions fréquentes</a></p><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
     +'<p class="mt8"><a class="link" id="go-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Le MFT Niveau 1 de la FFESSM</a></p>'
@@ -864,7 +877,7 @@ function openEleve(id){
     +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" value="'+esc(e.nom)+'"></div>'
     +'<div class="field"><label for="e-ref">Moniteur référent</label><select id="e-ref" name="ref"><option value="">Aucun</option>'+Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===e.ref).sort(byNom).map(p=>'<option value="'+esc(p[0])+'"'+(e.ref===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select><p class="hint">Facultatif. Il apparaît sur la fiche.</p></div>'
     +'<div class="actions"><button type="submit" class="btn primary">Enregistrer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
-    +'<div class="actions sep"><button type="button" class="btn" data-action="archiver-eleve" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Archiver, sa formation est finie")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
+    +'<div class="actions sep"><button type="button" class="btn" id="clore-btn" data-action="'+(e.archive?"archiver-eleve":"clore-eleve")+'" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Clore la formation")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
 }
 function openConfirm(titre,texte,label,action,id){
   openModal('<h2 id="mt">'+esc(titre)+'</h2><p class="mt8">'+esc(texte)+'</p><div class="actions"><button type="button" class="btn danger" data-action="'+action+'" data-id="'+esc(id||"")+'">'+esc(label)+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');

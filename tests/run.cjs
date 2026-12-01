@@ -506,11 +506,17 @@ const LONGWAIT = { timeout: 12000 };
     await step('archiver puis remettre en formation', async () => {
       await aller(page, '#e-' + zid, '#edit-eleve');
       await page.click('#edit-eleve');
-      await page.click('[data-action="archiver-eleve"]');
-      await page.waitForSelector('#row-ex1'); await settle(page);
-      assert.strictEqual((await docOf(page, 'eleves/' + zid)).archive, true);
+      // Clore la formation : on dit si le Niveau 1 est validé ou non, puis l'élève passe dans les archives.
+      await page.click('#clore-btn');
+      await page.waitForSelector('#clore-non');
+      assert.match(await txt(page, '.clore .hint'), /Validez seulement si elles l'ont été ailleurs/);
+      await page.click('#clore-non'); await settle(page);
+      const fin = (await docOf(page, 'eleves/' + zid));
+      assert.strictEqual(fin.archive, true);
+      assert.strictEqual(fin.fin.r, 'non');
+      assert.match(await txt(page, '#toast'), /passe dans les archives\.$/);
+      await page.click('#tab-eleves'); await page.waitForSelector('#row-ex1'); await settle(page);
       assert.strictEqual(await page.locator('.card.el').count(), 4);
-      assert.match(await txt(page, '#toast'), /Élève archivé/);
       await page.click('#tab-club');
       await page.waitForSelector('#tog-arch2');
       assert.strictEqual((await txt(page, '#tog-arch2')).trim(), 'Élèves archivés (1)');
@@ -1690,7 +1696,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 8);
+      assert.strictEqual(await page.locator('#faq details').count(), 11);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
@@ -1753,6 +1759,43 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(await txt(page, '#dg-ex3-vdm .trace'), /^1 séance, partiellement acquis le 27\/11 avec Seb$/);
       await page.click('#gv-ex3-vdm-2'); await settle(page);
       assert.strictEqual((await docOf(page, 'eleves/ex3')).j['20261204_g-vdm_mseb'].e, 2);
+      assert.deepStrictEqual(errors, []);
+    });
+    await step('les saisons : deux saisons en cours se trient, le Niveau 1 se valide, la nouvelle saison archive ceux qui ont fini', async () => {
+      const ids = async () => page.$$eval('.card.el', l => l.map(a => a.id));
+      await page.click('#tab-promo'); await page.waitForSelector('#row-ex1');
+      // Hugo vient de la saison d'avant : on peut n'afficher qu'une saison.
+      assert.deepStrictEqual(await textes('.saisons .chip-s'), ['Toutes', 'N1 2026-2027', 'N1 2025-2026']);
+      await page.click('#sais-2'); await settle(page);
+      assert.deepStrictEqual(await ids(), ['row-ex4']);
+      await page.click('#sais-0'); await settle(page);
+      assert.strictEqual((await ids()).length, 4);
+      await page.screenshot({ path: path.join(SHOTS, 'nav2-6-saisons.png') });
+      // Noa a tout acquis : sa fiche propose de valider le Niveau 1.
+      await page.click('#row-ex2'); await page.waitForSelector('#valider-n1');
+      await page.click('#valider-n1'); await page.waitForSelector('#clore-ok');
+      assert.strictEqual(await page.locator('.clore .hint').count(), 0, 'tout est acquis, pas d\'avertissement');
+      await page.click('#clore-ok'); await settle(page);
+      const noa = await docOf(page, 'eleves/ex2');
+      assert.strictEqual(noa.archive, true);
+      assert.deepStrictEqual(noa.fin, { r: 'valide', d: noa.fin.d, m: 'mseb' });
+      assert.match(await txt(page, '#issue'), /^Niveau 1 validé le \d\d\/\d\d\/\d{4} avec Seb\. Remettre en formation$/);
+      assert.strictEqual(await page.locator('#noter-eleve').count(), 0);
+      // La nouvelle saison, depuis l'onglet Club.
+      await page.click('#tab-club'); await page.waitForSelector('#sz-btn');
+      await page.click('#sz-btn'); await page.waitForSelector('#sz-nom');
+      assert.strictEqual(await page.inputValue('#sz-nom'), 'N1 2027-2028');
+      assert.match(await txt(page, '#sz-reste'), /Hugo T\., N1 2025-2026/);
+      await page.screenshot({ path: path.join(SHOTS, 'nav2-6b-nouvelle-saison.png') });
+      await page.click('#sz-ok'); await settle(page);
+      assert.strictEqual((await docOf(page, 'club/config')).groupe, 'N1 2027-2028');
+      assert.match(await txt(page, '#toast'), /^Saison N1 2027-2028 ouverte/);
+      assert.strictEqual(await page.inputValue('#c-groupe'), 'N1 2027-2028');
+      // Les archives, rangées par saison, avec leur issue.
+      await page.click('#tog-arch2'); await page.waitForSelector('#row-ex2');
+      assert.deepStrictEqual(await textes('.grp-s h2'), ['N1 2026-2027']);
+      assert.match(await txt(page, '#row-ex2 .issue'), /^Niveau 1 validé le /);
+      await page.screenshot({ path: path.join(SHOTS, 'nav2-6c-archives.png') });
       assert.deepStrictEqual(errors, []);
     });
     await ctx.close();
