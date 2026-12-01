@@ -78,7 +78,7 @@ function viewSoir(){
             +(ko?'<span class="etq-prq">Prérequis à revoir</span>':"")+'</button></li>';
         }).join("")+'</ul></section>';
     });
-    h+='<p><button type="button" class="link" id="soir-tout" data-action="soir-tout" aria-pressed="'+!!Z.tout+'">'+(Z.tout?"Ne montrer que ce qui reste à travailler":"Voir tous les gestes")+'</button></p>';
+    h+='<p class="mt16"><button type="button" class="link" id="soir-tout" data-action="soir-tout" aria-pressed="'+!!Z.tout+'">'+(Z.tout?"Ne montrer que ce qui reste à travailler":"Voir tous les gestes")+'</button></p>';
     if(gestes.length){
       // Pour chaque geste choisi, où en est chacun dans le cursus, et l'étape qui en découle pour ce soir.
       h+='<h2>Ce soir</h2>';

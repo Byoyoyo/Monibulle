@@ -1765,7 +1765,7 @@ const LONGWAIT = { timeout: 12000 };
       const ids = async () => page.$$eval('.card.el', l => l.map(a => a.id));
       await page.click('#tab-promo'); await page.waitForSelector('#row-ex1');
       // Hugo vient de la saison d'avant : on peut n'afficher qu'une saison.
-      assert.deepStrictEqual(await textes('.saisons .chip-s'), ['Toutes', 'N1 2026-2027', 'N1 2025-2026']);
+      assert.deepStrictEqual(await textes('.saisons .chip-s'), ['Toutes', '2026-2027', '2025-2026']);
       await page.click('#sais-2'); await settle(page);
       assert.deepStrictEqual(await ids(), ['row-ex4']);
       await page.click('#sais-0'); await settle(page);

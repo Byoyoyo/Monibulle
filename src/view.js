@@ -353,7 +353,11 @@ function viewEleves(){
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
-  if(!S.ui.arch&&saisons.length>1)h+='<div class="saisons" role="group" aria-label="Saison">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g||"Toutes")+'</button>').join("")+'</div>';
+  if(!S.ui.arch&&saisons.length>1){
+    // Sur les boutons, le début commun (« N1 ») est retiré : « 2026-2027 » tient sur une ligne de téléphone.
+    const mots=saisons.map(g=>g.split(" ")),pre=mots[0].length>1&&mots.every(m=>m.length>1&&m[0]===mots[0][0])?mots[0][0]+" ":"";
+    h+='<div class="saisons" role="group" aria-label="Saison'+(pre?", "+esc(pre.trim()):"")+'">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g?g.slice(pre.length):"Toutes")+'</button>').join("")+'</div>';
+  }
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
   else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';

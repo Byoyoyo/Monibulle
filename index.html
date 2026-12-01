@@ -156,6 +156,7 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .lead{color:var(--muted);margin-top:6px;font-size:1.05rem}
 .lead+.bar10{margin-top:10px}
 /* Les trois sous-onglets d'un élève. Ils ne bougent pas d'un écran à l'autre. */
+.steps+.tete,.steps+h1{margin-top:20px}
 .steps{display:grid;grid-template-columns:1fr 1.32fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:var(--r);background:var(--sunk);border:1px solid var(--line)}
 .step{display:grid;place-items:center;min-height:48px;padding:6px 4px;border-radius:11px;border:1.5px solid transparent;text-decoration:none;color:var(--muted);font-family:var(--display);font-stretch:84%;font-weight:720;font-size:1.05rem;min-width:0}
 .step[aria-current="page"]{border-color:var(--accent);background:var(--surface);color:var(--accent)}
@@ -281,8 +282,8 @@ button.g-l:active{background:var(--sunk)}
 .sz-reste{list-style:none;padding:0;margin:4px 0 0;color:var(--muted);display:grid;gap:2px}
 .sz-reste b{color:var(--ink);font-weight:650}
 .nw{white-space:nowrap}
-.saisons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
-.chip-s{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-weight:650;min-height:40px;cursor:pointer}
+.saisons{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip-s{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:.92rem;font-weight:650;min-height:36px;cursor:pointer}
 .chip-s[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .grp-s h2{margin:14px 0 2px;font-size:1.05rem}
 .info.issue{color:var(--muted)}
@@ -343,7 +344,7 @@ button.g-l:active{background:var(--sunk)}
 .desc{margin-top:3px;color:var(--muted);font-size:.95rem}
 .trace{margin-top:2px;color:var(--muted);font-size:.92rem}
 /* La première réponse, « Non acquise », est la plus longue : sa colonne est un peu plus large. */
-.seg{display:grid;grid-template-columns:1.28fr 1fr 1fr;gap:6px}
+.seg{display:grid;grid-template-columns:1.1fr 1.25fr .9fr;gap:6px}
 .seg button{min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-stretch:86%;font-weight:720;font-size:1.05rem;cursor:pointer;color:var(--ink);padding:6px 2px}
 .seg button:hover:not([disabled]){border-color:var(--muted)}
 .seg button:active:not([disabled]){transform:scale(.97)}
@@ -492,7 +493,11 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 .toast.err{background:var(--alerte);color:#fff}
 :root[data-theme="dark"] .toast.err{color:#2A0B05}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.err{color:#2A0B05}}
-@media (max-width:420px){.brand .club{font-size:1.15rem}.who .wl{max-width:104px}.seg button{font-size:1rem}.tab{font-size:.86rem}}
+@media (max-width:420px){.brand .club{font-size:1.15rem}.who .wl{max-width:104px}.seg button{font-size:.94rem;font-stretch:80%;padding:6px 1px}.tab{font-size:.86rem}
+  /* Dans la vue Compétences, le nombre d'élèves passe sous le nom pour que le nom tienne sur une ligne. */
+  .pal-t{grid-template-columns:auto 1fr auto;row-gap:0}
+  .pal-t .cpt{grid-column:2;grid-row:2}
+  .pal-t::after{grid-column:3;grid-row:1/3}}
 @media (prefers-reduced-motion:reduce){.duo button:active{transform:none}}
 </style>
 </head>
@@ -1579,7 +1584,11 @@ function viewEleves(){
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
   let h='<div class="tete"><h1>'+(S.ui.arch?"Élèves archivés":"Élèves")+'</h1>'
     +(!ro&&!S.ui.arch?'<button type="button" class="btn small add'+(actifs.length?"":" primary")+'" id="add-eleve" data-action="ajouter-eleve">Ajouter un élève</button>':"")+'</div>';
-  if(!S.ui.arch&&saisons.length>1)h+='<div class="saisons" role="group" aria-label="Saison">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g||"Toutes")+'</button>').join("")+'</div>';
+  if(!S.ui.arch&&saisons.length>1){
+    // Sur les boutons, le début commun (« N1 ») est retiré : « 2026-2027 » tient sur une ligne de téléphone.
+    const mots=saisons.map(g=>g.split(" ")),pre=mots[0].length>1&&mots.every(m=>m.length>1&&m[0]===mots[0][0])?mots[0][0]+" ":"";
+    h+='<div class="saisons" role="group" aria-label="Saison'+(pre?", "+esc(pre.trim()):"")+'">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g?g.slice(pre.length):"Toutes")+'</button>').join("")+'</div>';
+  }
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
   else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
@@ -2185,7 +2194,7 @@ function viewSoir(){
             +(ko?'<span class="etq-prq">Prérequis à revoir</span>':"")+'</button></li>';
         }).join("")+'</ul></section>';
     });
-    h+='<p><button type="button" class="link" id="soir-tout" data-action="soir-tout" aria-pressed="'+!!Z.tout+'">'+(Z.tout?"Ne montrer que ce qui reste à travailler":"Voir tous les gestes")+'</button></p>';
+    h+='<p class="mt16"><button type="button" class="link" id="soir-tout" data-action="soir-tout" aria-pressed="'+!!Z.tout+'">'+(Z.tout?"Ne montrer que ce qui reste à travailler":"Voir tous les gestes")+'</button></p>';
     if(gestes.length){
       // Pour chaque geste choisi, où en est chacun dans le cursus, et l'étape qui en découle pour ce soir.
       h+='<h2>Ce soir</h2>';
