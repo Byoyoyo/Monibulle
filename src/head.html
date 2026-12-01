@@ -253,6 +253,20 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 .etq.geste[aria-pressed="true"]::before{content:"✓\00A0"}
 .ce-soir{margin-top:12px;padding:12px 14px 14px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
 .ce-soir h3{font-family:var(--display);font-stretch:85%;font-weight:760;font-size:1.25rem}
+.prq{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.prq-t{font-weight:700}
+.prq-alerte{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--encours-soft,var(--sunk));border-left:4px solid var(--encours-fill);font-weight:600}
+.prq-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.prq-l li{display:grid;gap:1px;padding-left:22px;position:relative}
+.prq-l li::before{position:absolute;left:0;top:0;font-weight:800}
+.prq-l li.ok::before{content:"✓";color:var(--acquis-fill)}
+.prq-l li.ko::before{content:"!";color:var(--encours-fill)}
+.prq-l li.info::before{content:"?";color:var(--muted)}
+.prq-l .etat{color:var(--muted);font-size:.95rem}
+.prq-l li.ko .etat{color:var(--ink)}
+.prq-vide{margin-top:4px;color:var(--muted)}
+.prq-src{margin-top:8px;color:var(--muted);font-size:.85rem}
+.etq.geste .etq-prq{display:block;font-family:var(--body,inherit);font-stretch:100%;font-weight:600;font-size:.8rem;color:var(--muted)}
 .cursus{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;color:var(--muted)}
 .cursus b{color:var(--ink)}
 .geste-fait{color:var(--muted);font-size:.95rem;margin-top:2px}

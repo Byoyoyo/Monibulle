@@ -721,6 +721,11 @@ function demandeSeance(){
   }).join("\n")+"\n";
   let fin="";
   if(G.length<2)fin+="Étape de la progression : "+stadeNom(un?etapeDe(un):A.stade).toLowerCase()+"\n";
+  // Les prérequis qui manquent : l'IA ouvre la séance par un rappel, ou dit s'il vaut mieux les travailler d'abord.
+  const prq=G.map(t=>({t:t,L:manquesPrereq(t.id,els).filter(x=>x.qui.length)})).filter(x=>x.L.length);
+  if(prq.length)fin+="Prérequis non acquis :\n"+prq.map(x=>x.L.map(m=>{const pt=themeDe(m.p);
+      return "- pour « "+x.t.t+" », « "+(pt?pt.t:m.p)+" » : "+m.qui.map(q=>"[E"+(els.findIndex(p=>p[1]===q[0])+1)+"] "+PRQ_TXT[q[1]]).join(", ");}).join("\n")).join("\n")
+    +"\nContrainte : commence la séance par un court rappel de ces prérequis, ou dis s'il vaut mieux les travailler à une autre séance.\n";
   if(A.info.trim())fin+="À savoir sur le groupe : "+M.cacher(A.info.trim().slice(0,300))+"\n";
   // Le relais n'accepte pas plus de 3000 caractères : avec beaucoup d'élèves, on raccourcit les dernières notes plutôt que d'échouer.
   const monter=max=>(tete+(ids.length?"Élèves : "+ids.length+"\n"+eleves(max):"Élèves : groupe non précisé\n")+fin).trim();

@@ -172,6 +172,51 @@ const THEMES=[
   ["","milieu-naturel","Avant la première plongée en milieu naturel","Préparer l'élève à ce qui change en milieu naturel, la visibilité, le froid et la mise à l'eau."]
 ].map(x=>{const f=ficheDe(x[1]);return {comp:x[0],id:x[1],t:f?f.titre:x[2],but:f?f.objectif:x[3],fiche:!!f};});
 const themeDe=id=>THEMES.find(t=>t.id===id)||null;
+
+/* ===== Les prérequis de chaque geste =====
+   Ce que l'élève doit déjà savoir faire avant d'aborder le geste. Chaque lien porte sa source :
+   les fiches du LPC, les supports de stage initiateur de comités départementaux de la FFESSM, ou un choix pédagogique
+   qui reste à valider par l'équipe. Le MFT ne donne pas de liste officielle de prérequis.
+   « p » liste les gestes de l'appli, que l'on peut vérifier dans le cursus de l'élève. « a » liste ce qui ne se vérifie pas ici. */
+const PRQ_SOURCES={
+  club:"Fiche du LPC",
+  codep01:"CODEP 01, stage initiateur",
+  codep54:"CODEP 54, stage initiateur",
+  codep67:"CODEP 67, stage initiateur",
+  choix:"Choix pédagogique, à valider"
+};
+const PREREQ={
+  vdm:{src:"club",p:["pmt","dbn","lre","rec"],a:[["Savoir se poser capelé sur petit fond","codep01"]]},
+  gilet:{src:"club",p:["ballast","greer","vdm","lre","signes"],a:[["Se mettre à l'eau et s'immerger","club"]]},
+  panne:{src:"club",p:["signes","rec","lre","vdm"],a:[["Lâcher et reprise d'embout poumons pleins puis poumons vides","club"]]},
+  "saut-droit":{src:"codep01",p:["apnee","tuba","sustentation","dbn","gilet-surface"],a:[["Savoir nager","codep01"]]},
+  phoque:{src:"codep67",p:["sustentation","oreilles","lestage"],a:[["Apnée expiratoire","codep67"]]},
+  lre:{src:"codep54",p:["rec"],a:[["À 3 m seulement, après la remontée en expirant. En petit fond, une courte apnée suffit","codep54"]]},
+  echelle:{src:"codep54",p:[]},
+  tuba:{src:"codep54",p:[]},
+  "eau-masque":{src:"choix",p:["dbn"]},
+  "embout-tuba":{src:"choix",p:["tuba","lre"]},
+  apnee:{src:"choix",p:["tuba","canard"]},
+  apnee2:{src:"choix",p:["apnee"]},
+  canard:{src:"choix",p:["ventral"]},
+  oreilles:{src:"choix",p:["canard"]},
+  ballast:{src:"choix",p:["lestage"]},
+  "gilet-surface":{src:"choix",p:["gilet"]},
+  stab:{src:"choix",p:["ballast","gilet"]},
+  sustentation:{src:"choix",p:["pmt"]},
+  ventral:{src:"choix",p:["pmt"]},
+  dorsal:{src:"choix",p:["ventral"]},
+  capelage:{src:"choix",p:["gilet-surface"]},
+  "bascule-arriere":{src:"choix",p:["saut-droit"]},
+  air:{src:"choix",p:["signes"]},
+  essoufflement:{src:"choix",p:["signes"]},
+  palanquee:{src:"choix",p:["signes"]},
+  remontee:{src:"choix",p:["stab","signes"]},
+  perte:{src:"choix",p:["palanquee","remontee"]},
+  respect:{src:"choix",p:["stab"]},
+  especes:{src:"choix",p:["respect"]}
+};
+const prereqDe=id=>PREREQ[id]||{src:"choix",p:[]};
 /* Le thème proposé d'office pour une compétence : celui qui a une fiche du club, sinon le premier. */
 const themeDeComp=cid=>THEMES.find(t=>t.comp===cid&&t.fiche)||THEMES.find(t=>t.comp===cid)||null;
 /* Les parties d'une fiche, dans l'ordre où on les lit. */

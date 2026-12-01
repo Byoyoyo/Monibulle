@@ -71,7 +71,12 @@ function viewSoir(){
       const tousLa=x.qui.length===els.length;
       h+='<section class="gr-comp" id="gr-'+x.c.id+'"><h3>'+esc(x.c.t)+'</h3><p class="by">'
         +(!x.qui.length?"Acquise par tous":tousLa?(els.length>1?"À travailler par tous":"À travailler"):"À travailler par "+x.qui.map(p=>esc(prenom(p[1]))).join(", "))+'</p><ul class="etiquettes">'
-        +THEMES.filter(t=>t.comp===x.c.id).map(t=>'<li><button type="button" class="etq geste" id="ge-'+t.id+'" data-action="soir-geste" data-t="'+t.id+'" aria-pressed="'+(Z.gestes.indexOf(t.id)>=0)+'">'+esc(t.t)+'</button></li>').join("")+'</ul></section>';
+        +THEMES.filter(t=>t.comp===x.c.id).map(t=>{
+          // Un geste dont un prérequis manque à un élève du soir le signale, sans empêcher de le choisir.
+          const ko=manquesPrereq(t.id,els).some(m=>m.qui.length);
+          return '<li><button type="button" class="etq geste'+(ko?" prq-ko":"")+'" id="ge-'+t.id+'" data-action="soir-geste" data-t="'+t.id+'" aria-pressed="'+(Z.gestes.indexOf(t.id)>=0)+'">'+esc(t.t)
+            +(ko?'<span class="etq-prq">Prérequis à revoir</span>':"")+'</button></li>';
+        }).join("")+'</ul></section>';
     });
     h+='<p><button type="button" class="link" id="soir-tout" data-action="soir-tout" aria-pressed="'+!!Z.tout+'">'+(Z.tout?"Ne montrer que ce qui reste à travailler":"Voir tous les gestes")+'</button></p>';
     if(gestes.length){
@@ -81,6 +86,7 @@ function viewSoir(){
         const st=stadeSoir(t.id,els);
         h+='<section class="ce-soir" id="cs-'+t.id+'"><h3>'+esc(t.t)+'</h3><ul class="cursus">'
           +els.map(p=>'<li><b>'+esc(prenom(p[1]))+'</b>, '+cursusTexte(p[1],t.id)+'</li>').join("")+'</ul>'
+          +prereqHTML(t.id,els)
           +'<div class="field"><label for="stade-'+t.id+'">Étape de ce soir</label><select id="stade-'+t.id+'" data-stade="'+t.id+'">'
           +STADES.map(s=>'<option value="'+s[0]+'"'+(st===s[0]?" selected":"")+'>'+s[1].split(",")[0]+'</option>').join("")+'</select>'
           +(Z.stades[t.id]?"":'<p class="hint">Étape proposée d\'après le cursus. Vous pouvez la changer.</p>')+'</div></section>';
@@ -134,6 +140,37 @@ function cursusTexte(e,tid,tout){
   if(!c.length)return "jamais travaillé";
   const d=c[c.length-1];
   return plur(c.length,"séance","séances")+", "+GNIV[d.n].toLowerCase()+" le "+fmtC(d.d)+" avec "+esc(monNom(d.m));
+}
+/* ===== Les prérequis, vus pour chaque élève =====
+   Un prérequis est prêt quand l'élève l'a noté « En progrès » ou « Maîtrisé » à sa dernière séance, ou quand la compétence
+   du Niveau 1 dont il relève est acquise. L'appli le signale, elle n'interdit rien : c'est le moniteur qui décide. */
+const PRQ_TXT={jamais:"jamais travaillé",revoir:"à revoir",progres:"en progrès",maitrise:"maîtrisé",acquis:"compétence acquise"};
+const prqPret=x=>x==="acquis"||x==="maitrise"||x==="progres";
+function etatPrereq(e,tid){
+  const t=themeDe(tid);
+  if(t&&t.comp&&compOf(e,t.comp).n===2)return "acquis";
+  const c=cursusAvant(e,tid);
+  return !c.length?"jamais":["revoir","progres","maitrise"][c[c.length-1].n];
+}
+/* Pour chaque prérequis du geste, les élèves pour qui il n'est pas prêt. */
+function manquesPrereq(tid,els){
+  return prereqDe(tid).p.map(p=>({p:p,qui:(els||[]).map(x=>[x[1],etatPrereq(x[1],p)]).filter(q=>!prqPret(q[1]))}));
+}
+function prereqHTML(tid,els){
+  const P=prereqDe(tid),L=manquesPrereq(tid,els),autres=P.a||[];
+  const srcs=Array.from(new Set([P.src].concat(autres.map(a=>a[1])))).map(s=>PRQ_SOURCES[s]);
+  let h='<div class="prq" id="prq-'+tid+'"><p class="prq-t">Prérequis</p>';
+  if(!PREREQ[tid])return h+'<p class="prq-vide">Aucun prérequis noté pour ce geste.</p></div>';
+  if(!L.length&&!autres.length)return h+'<p class="prq-vide">Aucun prérequis.</p><p class="prq-src">'+esc(srcs.join(". "))+'</p></div>';
+  // Les élèves concernés, dans l'ordre de la palanquée.
+  const qui=(els||[]).filter(x=>L.some(m=>m.qui.some(q=>q[0]===x[1]))).map(x=>prenom(x[1]));
+  if(qui.length)h+='<p class="prq-alerte" id="prq-a-'+tid+'">À revoir avant ce geste pour '+esc(qui.join(", "))+'. L\'assistant ouvrira la séance par un rappel.</p>';
+  h+='<ul class="prq-l">'+L.map(x=>{const t=themeDe(x.p);
+      return '<li class="'+(x.qui.length?"ko":"ok")+'" id="prq-'+tid+'-'+x.p+'"><b>'+esc(t?t.t:x.p)+'</b><span class="etat">'
+        +(x.qui.length?x.qui.map(q=>esc(prenom(q[0]))+", "+PRQ_TXT[q[1]]).join(". "):(els&&els.length>1?"Tous prêts":"Prêt"))+'</span></li>';}).join("")
+    +autres.map((a,i)=>'<li class="info" id="prq-'+tid+'-a'+i+'"><b>'+esc(a[0])+'</b><span class="etat">À vérifier par le moniteur</span></li>').join("")+'</ul>'
+    +'<p class="prq-src">'+esc(srcs.join(". "))+'</p>';
+  return h+'</div>';
 }
 /* L'étape qui attend un élève sur un geste : initiation s'il ne l'a jamais travaillé, maîtrise s'il l'a réussi, sinon perfectionnement. */
 function stadeDe(e,tid){const c=cursusAvant(e,tid);return !c.length?1:c[c.length-1].n===2?3:2;}

@@ -1235,6 +1235,12 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(demande[8], /^- \[E3\] : 4 compétences acquises sur 10, « Se ventiler » en cours/);
       assert.strictEqual(demande[9], 'Étape de la progression : perfectionnement, déjà travaillé');
       assert.strictEqual(demande[demande.length - 1], 'À savoir sur le groupe : [E2] appréhende d\'enlever son masque.');
+      // Les prérequis qui manquent partent aussi, prénoms masqués, avec la consigne de commencer par un rappel.
+      const iP = demande.indexOf('Prérequis non acquis :');
+      assert.deepStrictEqual(demande.slice(iP, iP + 5), ['Prérequis non acquis :', '- pour « Vidage de masque », « Dissociation bucco-nasale » : [E3] jamais travaillé',
+        '- pour « Vidage de masque », « Lâcher et reprise d\'embout » : [E3] jamais travaillé',
+        '- pour « Vidage de masque », « Remontée en expirant » : [E1] jamais travaillé, [E2] jamais travaillé, [E3] jamais travaillé',
+        'Contrainte : commence la séance par un court rappel de ces prérequis, ou dis s\'il vaut mieux les travailler à une autre séance.']);
       assert.ok(!/Camille|Hugo|Inès|Noa/.test(envoi), 'aucun prénom dans ce qui part');
       // Entre <fiche> et </fiche>, le cadre réglementaire d'abord, puis la fiche du club entière.
       const jointe = envoi.slice(envoi.lastIndexOf('<fiche>\n') + 8, envoi.lastIndexOf('\n</fiche>'));
@@ -1469,7 +1475,8 @@ const LONGWAIT = { timeout: 12000 };
     await step('temps 2 : on choisit le geste du soir, rangé par compétence, et le cursus de chacun s\'affiche', async () => {
       assert.deepStrictEqual(await textes('.gr-comp h3'), ['Appliquer les conduites de sécurité', 'Retourner en surface', 'Se ventiler', "S'équilibrer", 'Communiquer', 'Respecter le milieu']);
       assert.deepStrictEqual((await textes('.gr-comp .by')).slice(0, 3), ['À travailler par tous', 'À travailler par tous', 'À travailler par Inès']);
-      assert.deepStrictEqual(await textes('#gr-c10 .geste'), ['Surveiller son air', "Réagir à une panne d'air", 'Évoluer en palanquée', 'Réagir à un essoufflement']);
+      // Le nom du geste, sans la mention des prérequis qui le suit.
+      assert.deepStrictEqual(await page.$$eval('#gr-c10 .geste', l => l.map(b => b.firstChild.textContent)), ['Surveiller son air', "Réagir à une panne d'air", 'Évoluer en palanquée', 'Réagir à un essoufflement']);
       assert.strictEqual(await page.locator('#cs-panne').count(), 0);
       await page.click('#go-seance');
       await toastDit(/^Choisissez d'abord un geste\.$/);
@@ -1477,6 +1484,21 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual([await page.getAttribute('#ge-panne', 'aria-pressed'), await page.getAttribute('#ge-vdm', 'aria-pressed'), await page.getAttribute('#ge-air', 'aria-pressed')], ['true', 'true', 'false']);
       // Personne ne l'a encore travaillé : le cursus le dit, et l'étape proposée est l'initiation.
       assert.deepStrictEqual(await textes('#cs-vdm .cursus li'), ['Camille, jamais travaillé', 'Inès, jamais travaillé']);
+      // Les prérequis de chaque geste, élève par élève, avec leur source. Une compétence acquise vaut prérequis prêt.
+      assert.strictEqual(await txt(page, '#prq-a-vdm'), 'À revoir avant ce geste pour Camille, Inès. L\'assistant ouvrira la séance par un rappel.');
+      assert.deepStrictEqual(await page.$$eval('#prq-vdm .prq-l li', l => l.map(x => x.className + ' | ' + x.querySelector('b').textContent + ' | ' + x.querySelector('.etat').textContent)), [
+        'ok | Palmes, masque et tuba | Tous prêts', 'ko | Dissociation bucco-nasale | Inès, jamais travaillé', 'ko | Lâcher et reprise d\'embout | Inès, jamais travaillé',
+        'ko | Remontée en expirant | Camille, jamais travaillé. Inès, jamais travaillé', 'info | Savoir se poser capelé sur petit fond | À vérifier par le moniteur']);
+      assert.strictEqual(await txt(page, '#prq-vdm .prq-src'), 'Fiche du LPC. CODEP 01, stage initiateur');
+      assert.strictEqual(await txt(page, '#prq-panne .prq-src'), 'Fiche du LPC');
+      // Un geste sans prérequis le dit simplement, et son étiquette n'est pas signalée.
+      await page.click('#ge-tuba');
+      assert.strictEqual(await txt(page, '#prq-tuba .prq-vide'), 'Aucun prérequis.');
+      assert.strictEqual(await page.locator('#ge-tuba .etq-prq').count(), 0);
+      assert.strictEqual(await txt(page, '#ge-vdm .etq-prq'), 'Prérequis à revoir');
+      await page.locator('#cs-vdm').screenshot({ path: path.join(SHOTS, 'nav2-2b-prerequis.png') });
+      await page.click('#ge-tuba');
+      assert.strictEqual(await page.locator('#cs-tuba').count(), 0);
       assert.strictEqual(await page.inputValue('#stade-vdm'), '1');
       assert.deepStrictEqual(await textes('#stade-vdm option'), ['Initiation', 'Perfectionnement', 'Maîtrise']);
       assert.match(await txt(page, '#cs-vdm .hint'), /^Étape proposée d'après le cursus\. Vous pouvez la changer\.$/);
