@@ -293,9 +293,9 @@ function messageSeance(e){
   const c=e&&e.code;
   if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
-  if(c==="reseau")return "Pas de réseau pour l'instant. La fiche du club reste lisible.";
-  if(c==="injoignable")return "L'assistant n'a pas pu être joint depuis cet appareil. La fiche du club reste lisible.";
-  if(c==="coupe")return "La liaison avec l'assistant s'est coupée pendant qu'il préparait la séance. Réessayez.";
+  if(c==="reseau")return "Ce téléphone n'est pas connecté à internet. Activez le wifi ou les données mobiles, puis touchez à nouveau « Proposer une séance ». En attendant, la fiche du club reste lisible.";
+  if(c==="injoignable")return "L'assistant ne répond pas depuis ce réseau. Passez en 4G ou sur un autre wifi, puis réessayez. En attendant, la fiche du club reste lisible.";
+  if(c==="coupe")return "La connexion s'est coupée pendant que l'assistant préparait la séance. Vérifiez votre réseau et réessayez.";
   if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
   if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";
   if(c==="indispo")return "L'assistant de séance n'est pas encore branché sur ce site.";
@@ -306,9 +306,9 @@ function messageIA(e){
   const c=e&&e.code;
   if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, votre texte n'a pas bougé.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
-  if(c==="reseau")return "Pas de réseau pour l'instant. Votre texte n'a pas bougé.";
-  if(c==="injoignable")return "L'IA n'a pas pu être jointe depuis cet appareil. Votre texte n'a pas bougé.";
-  if(c==="coupe")return "La liaison avec l'IA s'est coupée en route. Votre texte n'a pas bougé.";
+  if(c==="reseau")return "Ce téléphone n'est pas connecté à internet. Activez le wifi ou les données mobiles, puis réessayez. Votre texte n'a pas bougé.";
+  if(c==="injoignable")return "L'IA ne répond pas depuis ce réseau. Passez en 4G ou sur un autre wifi, puis réessayez. Votre texte n'a pas bougé.";
+  if(c==="coupe")return "La connexion s'est coupée pendant que l'IA travaillait. Vérifiez votre réseau et réessayez. Votre texte n'a pas bougé.";
   if(c==="delai")return "L'IA met trop de temps à répondre. Votre texte n'a pas bougé.";
   if(c==="refuse"||c==="not_granted")return "La correction par l'IA n'est pas autorisée ici.";
   return "La correction par l'IA n'a pas marché. Votre texte n'a pas bougé.";

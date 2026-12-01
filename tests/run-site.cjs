@@ -550,13 +550,13 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     // Le relais injoignable n'est pas une panne de réseau : le message le dit, pour qu'on cherche au bon endroit.
     reponse = { bloque: true };
     await pi.click('#ia-note');
-    await toastDit(pi, /^L'IA n'a pas pu être jointe depuis cet appareil\. Votre texte n'a pas bougé\.$/);
+    await toastDit(pi, /^L'IA ne répond pas depuis ce réseau\. Passez en 4G ou sur un autre wifi, puis réessayez\. Votre texte n'a pas bougé\.$/);
     reponse = { coupe: true };
     await pi.click('#ia-note');
-    await toastDit(pi, /^La liaison avec l'IA s'est coupée en route\. Votre texte n'a pas bougé\.$/);
+    await toastDit(pi, /^La connexion s'est coupée pendant que l'IA travaillait\. Vérifiez votre réseau et réessayez\. Votre texte n'a pas bougé\.$/);
     await ctx5.setOffline(true);
     await pi.click('#ia-note');
-    await toastDit(pi, /^Pas de réseau pour l'instant\. Votre texte n'a pas bougé\.$/);
+    await toastDit(pi, /^Ce téléphone n'est pas connecté à internet\. Activez le wifi ou les données mobiles, puis réessayez\. Votre texte n'a pas bougé\.$/);
     await ctx5.setOffline(false);
     assert.strictEqual(await pi.inputValue('#note-seance'), 'palmage a revoir en surface');
     reponse = { status: 401, body: { erreur: 'connexion' } };
@@ -597,7 +597,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await toastDit(pi, /L'assistant de séance n'est pas encore branché sur ce site\./);
     reponse = { bloque: true };
     await pi.click('#sea-go');
-    await toastDit(pi, /^L'assistant n'a pas pu être joint depuis cet appareil\. La fiche du club reste lisible\.$/);
+    await toastDit(pi, /^L'assistant ne répond pas depuis ce réseau\. Passez en 4G ou sur un autre wifi, puis réessayez\. En attendant, la fiche du club reste lisible\.$/);
     assert.strictEqual(await pi.locator('#sea-plan').count(), 1, 'la proposition d\'avant reste');
     // La nouvelle adresse ne répond pas (le domaine n'est pas encore branché, ou un réseau la refuse) : l'appli passe par l'ancienne.
     const avant = recus.length;

@@ -97,10 +97,11 @@ async function versRelais(opts){
 async function iaRelais(tache,c,signal){
   const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
   let tok;
-  try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
+  try{tok=await u.getIdToken();}catch(e){throw {code:navigator.onLine===false?"reseau":"injoignable"};}
   /* L'appel n'a pas abouti. Trois cas à ne pas confondre : l'appareil est hors ligne ; le relais est injoignable
      (adresse bloquée par le réseau, relais en panne) ; ou la liaison est tombée pendant que le modèle travaillait. */
-  const t0=Date.now(),echec=()=>({code:navigator.onLine===false||S.sync.hors?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
+  // « Pas connecté » seulement si le téléphone le dit. La base qui lit sa copie locale ne prouve pas l'absence de réseau.
+  const t0=Date.now(),echec=()=>({code:navigator.onLine===false?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
   let r;
   try{r=await versRelais({method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
   catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:echec();}
@@ -114,7 +115,7 @@ if(IA_URL){iaFn=iaRelais;S.ia=true;}
    Les codes partent dans la demande et ne sont gardés nulle part, ni ici ni là-bas. */
 async function relaisComptes(corps){
   const u=auth&&auth.currentUser;if(!u)throw {code:"connexion"};
-  let tok;try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
+  let tok;try{tok=await u.getIdToken();}catch(e){throw {code:navigator.onLine===false?"reseau":"injoignable"};}
   let r;
   try{r=await versRelais({method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(corps)});}
   catch(e){throw {code:navigator.onLine===false?"reseau":"injoignable"};}
