@@ -294,7 +294,7 @@ function messageSeance(e){
   if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
   if(c==="reseau")return "Pas de réseau pour l'instant. La fiche du club reste lisible.";
-  if(c==="injoignable")return "L'assistant n'a pas pu être joint depuis cet appareil. La fiche du club reste lisible.";
+  if(c==="injoignable")return "L'assistant n'a pas pu être joint depuis cet appareil."+(SITE?" Pour savoir pourquoi, touchez « Tester la connexion » dans l'onglet Club.":" La fiche du club reste lisible.");
   if(c==="coupe")return "La liaison avec l'assistant s'est coupée pendant qu'il préparait la séance. Réessayez.";
   if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
   if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";

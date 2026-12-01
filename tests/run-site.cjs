@@ -593,8 +593,22 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await toastDit(pi, /L'assistant de séance n'est pas encore branché sur ce site\./);
     reponse = { bloque: true };
     await pi.click('#sea-go');
-    await toastDit(pi, /^L'assistant n'a pas pu être joint depuis cet appareil\. La fiche du club reste lisible\.$/);
+    await toastDit(pi, /^L'assistant n'a pas pu être joint depuis cet appareil\. Pour savoir pourquoi, touchez « Tester la connexion » dans l'onglet Club\.$/);
     assert.strictEqual(await pi.locator('#sea-plan').count(), 1, 'la proposition d\'avant reste');
+    // « Tester la connexion » dit quel maillon manque, et rappelle le dernier échec de l'assistant.
+    await pi.click('#tab-club'); await pi.waitForSelector('#diag-btn');
+    await pi.click('#diag-btn');
+    await pi.waitForFunction(() => document.querySelectorAll('#diag-l li').length === 4 && !document.querySelector('#diag-l li.attente'), null, { timeout: 30000 });
+    assert.deepStrictEqual(await pi.$$eval('#diag-l li', l => l.map(x => x.id + ':' + x.className)), ['diag-net:ok', 'diag-base:ok', 'diag-compte:ok', 'diag-ia:ko']);
+    assert.match(await txt(pi, '#diag-ia span'), /^Injoignable depuis ce réseau\./);
+    assert.match(await txt(pi, '#diag-fin'), /^Dernier échec de l'assistant à \d\d:\d\d, injoignable/);
+    await pi.screenshot({ path: path.join(SHOTS, 'site-diag.png') });
+    await pi.click('#modal [data-action="fermer-modal"]');
+    reponse = { status: 400, body: { erreur: 'texte' } };
+    await pi.click('#diag-btn');
+    await pi.waitForFunction(() => document.querySelectorAll('#diag-l li').length === 4 && !document.querySelector('#diag-l li.attente'), null, { timeout: 30000 });
+    assert.strictEqual(await pi.getAttribute('#diag-ia', 'class'), 'ok');
+    await pi.click('#modal [data-action="fermer-modal"]');
   });
   await step('aucune erreur JavaScript (C)', async () => assert.deepStrictEqual(errors5, []));
   await ctx5.close();

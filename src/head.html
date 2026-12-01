@@ -276,6 +276,13 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 button.g-l{cursor:pointer;background:var(--sunk);padding:8px 10px}
 button.g-l:active{background:var(--sunk)}
 .g-seg{margin-top:12px}
+.diag{list-style:none;padding:0;margin:12px 0 8px;display:grid;gap:8px}
+.diag li{display:grid;grid-template-columns:28px 1fr;gap:0 8px;padding:10px;border:1.5px solid var(--line);border-radius:10px}
+.diag li::before{content:"…";grid-row:1/3;font-weight:800;font-size:1.1rem;color:var(--muted)}
+.diag li.ok::before{content:"✓";color:var(--acquis)}
+.diag li.ko{border-color:var(--encours-fill)}
+.diag li.ko::before{content:"✗";color:var(--bad,#B3261E)}
+.diag li span{color:var(--muted);font-size:.92rem}
 .clore{display:grid;gap:10px;margin-top:12px}
 .sz-t{margin-top:16px;font-size:1rem}
 .sz{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}

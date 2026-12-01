@@ -73,6 +73,9 @@ const A={
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
   "info"(b){openInfo(b.dataset.k);},
+/*SITE*/
+  "tester-connexion"(){testerConnexion();},
+/*FIN-SITE*/
   "clore-eleve"(b){openClore(b.dataset.id||S.route.id);},
   "clore"(b){clore(b.dataset.id,b.dataset.r==="valide"?"valide":"non");},
   "nouvelle-saison"(){openSaison();},

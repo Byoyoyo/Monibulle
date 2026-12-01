@@ -77,20 +77,77 @@ S.login={code:"",mail:"",voir:false,busy:false,err:""};
    Le relais garde la consigne et n'accepte que les appareils connectés avec le code du club.
    Tant que l'adresse est vide, le bouton « Corriger avec l'IA » n'apparaît pas. */
 const IA_URL="https://monibulle-ia.seb-pham.workers.dev/";
+/* La dernière panne de l'assistant, gardée pour l'écran « Tester la connexion ». */
+let iaPanne=null;
+const noterPanne=(code,detail)=>{iaPanne={code:code,detail:String(detail||"").slice(0,80),quand:new Date()};return {code:code};};
 async function iaRelais(tache,c,signal){
-  const u=auth&&auth.currentUser;if(!u)throw {code:"refuse"};
+  const u=auth&&auth.currentUser;if(!u)throw noterPanne("refuse","pas connecté");
+  // Le jeton se renouvelle auprès de Google. Un raté passager arrive sur mobile : on réessaie une fois.
   let tok;
-  try{tok=await u.getIdToken();}catch(e){throw {code:"reseau"};}
-  /* L'appel n'a pas abouti. Trois cas à ne pas confondre : l'appareil est hors ligne ; le relais est injoignable
-     (adresse bloquée par le réseau, relais en panne) ; ou la liaison est tombée pendant que le modèle travaillait. */
-  const t0=Date.now(),echec=()=>({code:navigator.onLine===false||S.sync.hors?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
+  try{tok=await u.getIdToken();}
+  catch(e){try{await attendre(1200);tok=await u.getIdToken();}catch(e2){throw noterPanne(navigator.onLine===false?"reseau":"injoignable","jeton "+(e2&&e2.code||""));}}
+  const corps=JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte});
+  const envoyer=()=>fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:corps,signal:signal});
+  /* L'appel n'a pas abouti. Trois cas à ne pas confondre. L'appareil est hors ligne. Le relais est injoignable depuis ce réseau
+     (adresse bloquée, filtre, relais en panne). Ou la liaison est tombée pendant que le modèle travaillait.
+     L'état de la base n'entre pas en compte : elle peut lire son cache alors que le réseau marche. */
+  const t0=Date.now();
   let r;
-  try{r=await fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
-  catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:echec();}
+  try{r=await envoyer();}
+  catch(e){
+    if(e&&e.name==="AbortError")throw {code:"annule"};
+    // Un échec immédiat est souvent passager sur mobile : un second essai, une seconde plus tard.
+    if(Date.now()-t0<4000&&navigator.onLine!==false){
+      try{await attendre(1200);r=await envoyer();}
+      catch(e2){if(e2&&e2.name==="AbortError")throw {code:"annule"};throw noterPanne(navigator.onLine===false?"reseau":"injoignable",e2&&e2.message);}
+    }else throw noterPanne(navigator.onLine===false?"reseau":"coupe",e&&e.message);
+  }
   let j=null;try{j=await r.json();}catch(e){}
-  if(r.ok&&j&&typeof j.texte==="string")return j.texte;
+  if(r.ok&&j&&typeof j.texte==="string"){iaPanne=null;return j.texte;}
   // Un relais resté à l'ancienne version ne connaît pas encore la tâche « seance » : il répond 400.
-  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&tache==="seance"?"indispo":"panne"};
+  throw noterPanne(r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&tache==="seance"?"indispo":"panne","HTTP "+r.status+(j&&j.erreur?" "+j.erreur:""));
+}
+const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+/* ===== Tester la connexion =====
+   Quand l'assistant ou la base coince chez un moniteur, cet écran dit lequel des maillons manque.
+   Il ne demande rien à l'IA : le relais est sondé avec une demande vide, qu'il refuse après avoir vérifié le compte. */
+const avecDelai=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko({code:"delai"}),ms))]);
+function navigateurDe(){
+  const u=navigator.userAgent||"",m=/(SamsungBrowser|Edg|OPR|Firefox|CriOS|Chrome|Version)\/(\d+)/.exec(u);
+  const nom=m?{SamsungBrowser:"Samsung Internet",Edg:"Edge",OPR:"Opera",Firefox:"Firefox",CriOS:"Chrome",Chrome:"Chrome",Version:"Safari"}[m[1]]+" "+m[2]:"Navigateur inconnu";
+  const sys=/Android/.test(u)?"Android":/iPhone|iPad/.test(u)?"iPhone":/Windows/.test(u)?"Windows":/Mac OS/.test(u)?"Mac":"";
+  const dans=/; wv\)|WhatsApp|FBAN|FBAV|Instagram/.test(u)?", ouvert depuis une autre appli":"";
+  return nom+(sys?", "+sys:"")+dans;
+}
+async function testerConnexion(){
+  const L=[["net","Internet sur cet appareil"],["base","Base du club"],["compte","Compte du club"],["ia","Assistant de séance"]];
+  const res={};
+  const dessiner=()=>{
+    const el=$("#diag-l");if(!el)return;
+    el.innerHTML=L.map(x=>{const r=res[x[0]];return '<li class="'+(r?r[0]:"attente")+'" id="diag-'+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(r?r[1]:"Vérification…")+'</span></li>';}).join("");
+  };
+  openModal('<h2 id="mt">Tester la connexion</h2><p class="sub">Si quelque chose coince, faites une capture de cet écran et envoyez-la à votre administrateur.</p>'
+    +'<ul class="diag" id="diag-l"></ul><p class="hint" id="diag-nav">'+esc(navigateurDe())+'</p><p class="hint" id="diag-fin"></p>'
+    +'<div class="actions"><button type="button" class="btn primary" data-action="fermer-modal">Fermer</button></div>');
+  dessiner();
+  res.net=navigator.onLine===false?["ko","L'appareil se dit hors ligne. Vérifiez le wifi ou les données mobiles."]:["ok","Connecté"];dessiner();
+  try{await avecDelai(store.doc(base("club/config")).get({source:"server"}),9000);res.base=["ok","Joignable"];}
+  catch(e){res.base=["ko",e&&e.code==="delai"?"Pas de réponse de Google. Fermez les autres onglets de Monibulle puis rouvrez l'appli.":"Inaccessible ("+(e&&e.code||"erreur")+")."];}
+  dessiner();
+  let tok="";
+  try{tok=await avecDelai(auth.currentUser.getIdToken(true),9000);res.compte=["ok","Connecté"];}
+  catch(e){res.compte=["ko",!auth.currentUser?"Pas connecté. Entrez à nouveau le code du club.":"Le compte ne se renouvelle pas ("+(e&&e.code||"erreur")+")."];}
+  dessiner();
+  if(!tok)res.ia=["ko","Pas testé, le compte doit d'abord marcher."];
+  else{
+    try{
+      const r=await avecDelai(fetch(IA_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({texte:""})}),9000);
+      res.ia=r.status===400?["ok","Joignable"]:r.status===401||r.status===403?["ko","Refusé par le relais ("+r.status+"). Reconnectez-vous avec le code du club."]:["ko","Réponse inattendue ("+r.status+")."];
+    }catch(e){res.ia=["ko",e&&e.code==="delai"?"Pas de réponse.":"Injoignable depuis ce réseau. Essayez en 4G, sans wifi, ou sans bloqueur de publicités."];}
+  }
+  dessiner();
+  const f=$("#diag-fin");
+  if(f&&iaPanne)f.textContent="Dernier échec de l'assistant à "+iaPanne.quand.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+", "+iaPanne.code+(iaPanne.detail?", "+iaPanne.detail:"")+".";
 }
 if(IA_URL){iaFn=iaRelais;S.ia=true;}
 /* Les comptes des clubs passent par le même relais, qui seul a le droit de les créer (voir cloudflare/relais-ia.js).

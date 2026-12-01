@@ -819,7 +819,11 @@ function viewClub(){
       +'<h2>Saison</h2><p class="sub">À la rentrée, ouvrez la nouvelle saison. Les élèves qui ont fini sont archivés avec leur issue, les autres continuent.</p>'
       +'<div class="actions"><button type="button" class="btn" id="sz-btn" data-action="nouvelle-saison">Passer à la saison suivante</button></div>';
   }
-  h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-aide" href="#aide" data-go="aide">Questions fréquentes</a></p><p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
+  h+='<h2>Aide</h2><p class="mt8"><a class="link" id="go-aide" href="#aide" data-go="aide">Questions fréquentes</a></p>'
+/*SITE*/
+    +'<p class="mt8"><button type="button" class="link" id="diag-btn" data-action="tester-connexion">Tester la connexion</button></p>'
+/*FIN-SITE*/
+    +'<p class="mt8"><a class="link" id="go-ref" href="#referentiel" data-go="referentiel">Ce qu\'il faut observer pour chaque compétence</a></p>'
     +'<p class="mt8"><a class="link" id="go-mft" href="'+MFT_URL+'" target="_blank" rel="noopener">Le MFT Niveau 1 de la FFESSM</a></p>'
     +'<h2>Données</h2><p class="sub">'+(SITE?"":"Seules les personnes invitées sur cette page voient les élèves. ")+'Un prénom et une initiale suffisent. Ne notez ni date de naissance ni information médicale.</p><div class="actions">'
     +(canExport()?'<button type="button" class="btn" id="exp-csv" data-action="export-csv">Exporter le suivi (CSV)</button><button type="button" class="btn" id="exp-json" data-action="export-json">Sauvegarde complète</button>':"")
