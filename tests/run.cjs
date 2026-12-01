@@ -1490,9 +1490,9 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.locator('#prq-d-vdm[open]').count(), 0, 'le détail est replié');
       await page.click('#prq-d-vdm summary');
       assert.deepStrictEqual(await page.$$eval('#prq-vdm .prq-l li', l => l.map(x => x.className + ' | ' + x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.etat .pas')].map(p => p.className.split(' ')[1] + ':' + p.textContent).join(' / ') + (x.querySelector('.pas') ? '' : x.querySelector('.etat').textContent))), [
-        'ok | Palmes, masque et tuba | pas-ok:Camille, maîtrisé / pas-ok:Inès, maîtrisé',
-        'ko | Dissociation bucco-nasale | pas-ok:Camille, maîtrisé / pas-ko:Inès, jamais travaillé',
-        'ko | Lâcher et reprise d\'embout | pas-ok:Camille, maîtrisé / pas-ko:Inès, jamais travaillé',
+        'ok | Palmes, masque et tuba | pas-ok:Camille, acquis / pas-ok:Inès, acquis',
+        'ko | Dissociation bucco-nasale | pas-ok:Camille, acquis / pas-ko:Inès, jamais travaillé',
+        'ko | Lâcher et reprise d\'embout | pas-ok:Camille, acquis / pas-ko:Inès, jamais travaillé',
         'ko | Remontée en expirant | pas-ko:Camille, jamais travaillé / pas-ko:Inès, jamais travaillé',
         'info | Savoir se poser capelé sur petit fond | À vérifier par le moniteur']);
       assert.strictEqual(await txt(page, '#prq-vdm .prq-src'), 'Fiche du LPC. CODEP 01, stage initiateur');
@@ -1575,7 +1575,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual(await textes('#bg-ex3 .trace'), ['Pas encore noté', 'Pas encore noté']);
       // Les deux blocs ne se confondent pas : chacun son fond.
       assert.notStrictEqual(await page.$eval('#bg-ex3', b => getComputedStyle(b).backgroundColor), await page.$eval('#bc-ex3', b => getComputedStyle(b).backgroundColor));
-      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#dg-ex3-vdm .seg button')].map(b => b.textContent)), ['À revoir', 'En progrès', 'Maîtrisé']);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#dg-ex3-vdm .seg button')].map(b => b.textContent)), ['Non acquis', 'Partiellement acquis', 'Acquis']);
       await page.click('#gv-ex3-vdm-1'); await settle(page);
       const g = (await docOf(page, 'eleves/ex3')).j[S8 + '_g-vdm_mseb'];
       assert.deepStrictEqual(pick(g, ['k', 'ref', 'n', 'e', 'd', 'm']), { k: 'geste', ref: 'vdm', n: 1, e: 1, d: SEANCE, m: 'mseb' });
@@ -1685,18 +1685,18 @@ const LONGWAIT = { timeout: 12000 };
       const jg = Object.values((await docOf(page, 'eleves/ex4')).j).find(x => x.k === 'geste' && x.ref === gb && x.d === SEANCE);
       assert.ok(jg && jg.n === 2 && jg.m === 'mseb' && jg.fiche === true, 'le geste est noté à mon nom');
       if (!(await page.locator('#gpl-c7[open]').count())) await page.click('#gpl-c7 summary');
-      assert.match(await txt(page, '#gst-' + gb + ' .pas'), /^Maîtrisé$/);
+      assert.match(await txt(page, '#gst-' + gb + ' .pas'), /^Acquis$/);
       // La bulle d'aide, puis toutes les questions.
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
       assert.strictEqual(await page.locator('#faq details').count(), 8);
       await page.click('#faq-2 summary');
-      assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Maîtrisé\u00a0»/);
+      assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
       await page.goBack(); await settle(page);
       await page.waitForSelector('#comp-c1');
-      assert.strictEqual((await txt(page, '#gpl-c5 summary')).replace(/\s+/g, ' '), 'Les gestes 8 sur 8 maîtrisés');
+      assert.strictEqual((await txt(page, '#gpl-c5 summary')).replace(/\s+/g, ' '), 'Les gestes 8 sur 8 acquis');
       // « Noter sa séance » : une palanquée de un, toutes ses compétences dépliées.
       await page.click('#noter-eleve');
       await page.waitForSelector('#carte-ex4');
@@ -1730,9 +1730,9 @@ const LONGWAIT = { timeout: 12000 };
       if (await page.locator('#gpl-c5').count()) await page.click('#gpl-c5 summary');
       const gst = await page.$$eval('#comp-c5 .gestes-el li', l => l.map(x => x.id + ' | ' + x.innerText.replace(/\n/g, ' / ')));
       assert.strictEqual(gst.length, 8);
-      assert.strictEqual(gst[0], 'gst-dbn | Dissociation bucco-nasale / Maîtrisé / Pas noté à part, la compétence est acquise');
-      assert.strictEqual(gst[1], 'gst-vdm | Vidage de masque / En progrès / 1 séance, dernière le 27/11 avec Seb');
-      assert.match(await txt(page, '.journal > li:nth-child(1) .vus'), /Vidage de masque en progrès/);
+      assert.strictEqual(gst[0], 'gst-dbn | Dissociation bucco-nasale / Acquis / Pas noté à part, la compétence est acquise');
+      assert.strictEqual(gst[1], 'gst-vdm | Vidage de masque / Partiellement acquis / 1 séance, dernière le 27/11 avec Seb');
+      assert.match(await txt(page, '.journal > li:nth-child(1) .vus'), /Vidage de masque partiellement acquis/);
       // Une semaine plus tard, avec Inès seule.
       await page.click('#tab-soir');
       await page.waitForSelector('#date-btn');
@@ -1746,11 +1746,11 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForSelector('.gr-comp');
       await page.click('#soir-tout');
       await page.click('#ge-vdm');
-      assert.deepStrictEqual(await textes('#cs-vdm .cursus li'), ['Inès, 1 séance, en progrès le 27/11 avec Seb']);
+      assert.deepStrictEqual(await textes('#cs-vdm .cursus li'), ['Inès, 1 séance, partiellement acquis le 27/11 avec Seb']);
       assert.strictEqual(await page.inputValue('#stade-vdm'), '2', 'déjà travaillé sans être maîtrisé : perfectionnement');
       await page.click('#soir-3');
       await page.waitForSelector('#dg-ex3-vdm');
-      assert.match(await txt(page, '#dg-ex3-vdm .trace'), /^1 séance, en progrès le 27\/11 avec Seb$/);
+      assert.match(await txt(page, '#dg-ex3-vdm .trace'), /^1 séance, partiellement acquis le 27\/11 avec Seb$/);
       await page.click('#gv-ex3-vdm-2'); await settle(page);
       assert.strictEqual((await docOf(page, 'eleves/ex3')).j['20261204_g-vdm_mseb'].e, 2);
       assert.deepStrictEqual(errors, []);

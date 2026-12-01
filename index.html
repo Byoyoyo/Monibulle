@@ -280,7 +280,7 @@ button.g-l:active{background:var(--sunk)}
 .prq-l li.ko::before{content:"!";color:var(--encours-fill)}
 .prq-l li.info::before{content:"?";color:var(--muted)}
 .prq-l .etat{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
-/* Les pastilles : vert prêt ou maîtrisé, orange à travailler, gris jamais travaillé. */
+/* Les pastilles : vert prêt ou acquis, orange à travailler, gris jamais travaillé. */
 .pas{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.88rem;font-weight:650;line-height:1.35;border:1.5px solid transparent}
 .pas-ok,.pas-maitrise,.pas-acquis{background:var(--acquis-fill);color:var(--on-acquis)}
 .pas-ko,.pas-progres{background:var(--encours-fill);color:var(--on-encours)}
@@ -2207,7 +2207,8 @@ function viewSoir(){
 }
 /* ===== Le cursus : pour chaque élève, les gestes travaillés, séance après séance =====
    Une séance sur un geste est une ligne du journal de l'élève : le geste, l'étape travaillée, et où il en est à la fin. */
-const GNIV=["À revoir","En progrès","Maîtrisé"];
+/* Les mots du moniteur de plongée pour un geste. */
+const GNIV=["Non acquis","Partiellement acquis","Acquis"];
 function cursus(e,tid){
   return Object.keys((e&&e.j)||{}).map(k=>e.j[k]).filter(x=>x&&x.k==="geste"&&x.ref===tid)
     .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:String(a.ts||"")<String(b.ts||"")?-1:1);
@@ -2221,9 +2222,9 @@ function cursusTexte(e,tid,tout){
   return plur(c.length,"séance","séances")+", "+GNIV[d.n].toLowerCase()+" le "+fmtC(d.d)+" avec "+esc(monNom(d.m));
 }
 /* ===== Les prérequis, vus pour chaque élève =====
-   Un prérequis est prêt quand l'élève l'a noté « En progrès » ou « Maîtrisé » à sa dernière séance, ou quand la compétence
+   Un prérequis est prêt quand l'élève l'a noté « Partiellement acquis » ou « Acquis » à sa dernière séance, ou quand la compétence
    du Niveau 1 dont il relève est acquise. L'appli le signale, elle n'interdit rien : c'est le moniteur qui décide. */
-const PRQ_TXT={jamais:"jamais travaillé",revoir:"à revoir",progres:"en progrès",maitrise:"maîtrisé",acquis:"maîtrisé"};
+const PRQ_TXT={jamais:"jamais travaillé",revoir:"non acquis",progres:"partiellement acquis",maitrise:"acquis",acquis:"acquis"};
 const prqPret=x=>x==="acquis"||x==="maitrise"||x==="progres";
 function etatPrereq(e,tid){
   const t=themeDe(tid);
@@ -2233,9 +2234,9 @@ function etatPrereq(e,tid){
 }
 /* ===== L'aide : une bulle « ? » à côté de ce qui peut surprendre, et une page de questions ===== */
 const INFOS={
-  prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté en progrès ou maîtrisé, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
+  prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté partiellement acquis ou acquis, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
   gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. La compétence se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis."],
-  couleurs:["Les couleurs","Vert, c'est maîtrisé. Un geste compte comme maîtrisé quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est en cours ou à revoir. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
+  couleurs:["Les couleurs","Vert, c'est acquis. Un geste compte comme acquis quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est partiellement acquis ou non acquis. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
 };
 const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
 function openInfo(k){
@@ -2246,7 +2247,7 @@ function openInfo(k){
 const FAQ=[
   ["Comment noter une séance ?","Dans l'onglet Séance, choisissez les élèves de la palanquée et les gestes du soir. Après la plongée, notez chaque geste et, si besoin, les compétences, puis touchez « Terminer la séance »."],
   ["Quelle différence entre un geste et une compétence ?",INFOS.gestes[1]+" "+INFOS.gestes[2]],
-  ["Comment valider un geste déjà acquis ?","Ouvrez la fiche de l'élève dans Promo, dépliez « Les gestes » sous la compétence, puis touchez le geste et choisissez « Maîtrisé ». C'est noté à votre nom et à la date de séance."],
+  ["Comment valider un geste déjà acquis ?","Ouvrez la fiche de l'élève dans Promo, dépliez « Les gestes » sous la compétence, puis touchez le geste et choisissez « Acquis ». C'est noté à votre nom et à la date de séance."],
   ["Comment valider une compétence ?","Sur la fiche de l'élève, touchez « Acquise » sous la compétence. La date et votre nom sont enregistrés. Seul un moniteur E1 ou plus peut le faire."],
   ["Qu'est-ce qu'un prérequis ?",INFOS.prq[1]+" "+INFOS.prq[2]],
   ["D'où viennent les prérequis ?","Des fiches du club et de supports de formation de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
@@ -2271,7 +2272,7 @@ function gestesEleve(e,c,s){
         :g.e==="acquis"?'<span class="g-d">Pas noté à part, la compétence est acquise</span>':"");
     return '<li id="gst-'+t.id+'">'+(ro?'<div class="g-l">'+corps+'</div>'
       :'<button type="button" class="g-l" id="gb-'+t.id+'" data-action="geste-fiche" data-e="'+esc(eid)+'" data-t="'+t.id+'">'+corps+'</button>')+'</li>';}).join("")+'</ul>';
-  return '<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' maîtrisés</span></summary>'
+  return '<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' acquis</span></summary>'
     +(ro?"":'<p class="g-aide">Touchez un geste pour noter où en est l\'élève, même hors séance.</p>')+ul+'</details>';
 }
 /* Noter un geste depuis la fiche de l'élève, par exemple un geste déjà validé ailleurs. Même ligne de journal qu'en débrief. */
@@ -2282,7 +2283,7 @@ function openGesteFiche(eid,tid){
     openModal('<h2 id="mt">'+esc(t.t)+'</h2><p class="sub">'+esc(e.nom)+', noté au '+fmtC(S.seance)+' à votre nom.</p>'
       +'<div class="seg g-seg" role="group" aria-label="Où en est l\'élève">'
       +GNIV.map((l,n)=>'<button type="button" class="g'+(n===2?2:n===1?1:0)+'" id="gf-'+n+'" aria-pressed="'+!!(prev&&prev.n===n)+'" data-action="geste-n" data-e="'+esc(eid)+'" data-t="'+tid+'" data-n="'+n+'">'+l+'</button>').join("")+'</div>'
-      +'<p class="hint">Maîtrisé ou en progrès, le geste compte comme prérequis prêt. La compétence, elle, se valide avec le bouton « Acquise ».</p>'
+      +'<p class="hint">Acquis ou partiellement acquis, le geste compte comme prérequis prêt. La compétence, elle, se valide avec le bouton « Acquise ».</p>'
       +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
   });
 }
@@ -2301,7 +2302,7 @@ function etatGeste(e,tid){
   if(c.length)return {e:["revoir","progres","maitrise"][c[c.length-1].n],c:c};
   return {e:t&&t.comp&&compOf(e,t.comp).n===2?"acquis":"jamais",c:c};
 }
-const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"À revoir",progres:"En progrès",maitrise:"Maîtrisé",acquis:"Maîtrisé"};
+const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"Non acquis",progres:"Partiellement acquis",maitrise:"Acquis",acquis:"Acquis"};
 /* Pour chaque prérequis du geste, les élèves pour qui il n'est pas prêt. */
 function manquesPrereq(tid,els){
   return prereqDe(tid).p.map(p=>({p:p,qui:(els||[]).map(x=>[x[1],etatPrereq(x[1],p)]).filter(q=>!prqPret(q[1]))}));
