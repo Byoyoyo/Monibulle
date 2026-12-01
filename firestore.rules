@@ -7,18 +7,23 @@ rules_version = '2';
 // Le compte de la plateforme, plateforme@…, est le seul à ouvrir un club, en créant sa fiche clubs/<identifiant>.
 // Il ne lit ni n'écrit rien dans l'espace d'un club.
 // Tant que la fiche d'un club n'existe pas, son espace reste fermé, même à qui aurait déjà ses comptes.
-// La fiche d'un club ne contient que son nom et sa date d'ouverture. Elle se lit sans être connecté, pour que l'écran du code
-// affiche le nom du club à qui a reçu son lien. La liste des clubs, elle, n'est lisible que par la plateforme.
+// La fiche d'un club ne contient que son nom, son logo et sa date d'ouverture. Elle se lit sans être connecté, pour que l'écran
+// du code affiche le nom et le logo du club à qui a reçu son lien. La liste des clubs, elle, n'est lisible que par la plateforme.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
     function noteSeulement() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comp', 'j', 'maj']);
     }
-    // Renommer un club ne touche qu'à son nom, un texte de 60 caractères au plus.
-    function nomSeulement() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom'])
-        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60;
+    // L'administrateur d'un club ne touche, dans sa fiche, qu'à son nom (60 caractères au plus) et à son logo.
+    // Le logo est une petite image rangée dans la fiche elle-même (PNG, JPEG ou WebP, 70 000 caractères au plus), ou rien.
+    function logoValide(l) {
+      return l is string && (l.size() == 0 || (l.size() <= 70000 && l.matches('data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+')));
+    }
+    function nomOuLogo() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'logo'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && (!('logo' in request.resource.data) || logoValide(request.resource.data.logo));
     }
     function plateforme() {
       return request.auth != null && request.auth.token.email == 'plateforme@monibulle-app.firebaseapp.com';
@@ -36,12 +41,12 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/clubs/$(c));
     }
     match /clubs/{c} {
-      // Le registre : la plateforme ouvre un club. L'administrateur du club peut en changer le nom, et rien d'autre.
+      // Le registre : la plateforme ouvre un club. L'administrateur du club peut en changer le nom et le logo, et rien d'autre.
       // On ne supprime pas un club d'ici.
       allow get: if true;
       allow list: if plateforme();
       allow create: if plateforme();
-      allow update: if plateforme() || (adminDe(c) && nomSeulement());
+      allow update: if plateforme() || (adminDe(c) && nomOuLogo());
       allow delete: if false;
 
       // Dans l'espace d'un club, on regarde d'abord qui demande, puis si le club est ouvert.

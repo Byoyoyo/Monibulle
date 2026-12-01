@@ -23,7 +23,7 @@
      Dans un club, l'administrateur peut tout ; un moniteur lit tout et ne peut, sur un élève qui existe, changer que les compétences
      (comp), le journal (j) et la date de mise à jour (maj). Le registre (clubs/<identifiant>) est tenu par le compte de la
      plateforme, qui ne voit rien d'autre, et l'espace d'un club reste fermé tant que sa fiche n'y est pas. La fiche d'un club se lit
-     sans être connecté, la liste des clubs seulement par la plateforme, et l'administrateur d'un club ne peut changer que son nom. */
+     sans être connecté, la liste des clubs seulement par la plateforme, et l'administrateur d'un club ne peut changer que son nom et son logo. */
   const D = '@monibulle-app.firebaseapp.com', NOTE = ['comp', 'j', 'maj'];
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function droit(st, path, lecture, avant, apres) {
@@ -36,8 +36,9 @@
       // « ? » tient la place de l'identifiant quand on demande la liste.
       if (lecture) return c === '?' ? pf : true;
       if (pf) return apres !== undefined;
-      return a && avant !== undefined && apres !== undefined && typeof apres.nom === 'string' && apres.nom.length <= 60
-        && Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k])).every(k => k === 'nom');
+      const logoOk = l => l === undefined || (typeof l === 'string' && (l === '' || (l.length <= 70000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l))));
+      return a && avant !== undefined && apres !== undefined && typeof apres.nom === 'string' && apres.nom.length <= 60 && logoOk(apres.logo)
+        && Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k])).every(k => k === 'nom' || k === 'logo');
     }
     return (st.docs || {})['clubs/' + c] !== undefined && dans(a, m, seg.slice(2));
   }

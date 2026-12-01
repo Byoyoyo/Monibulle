@@ -83,7 +83,18 @@ small{font-size:.86rem}
 /* En-tête : le club, et qui tient l'appareil */
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
-.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1 1 auto;min-width:0;text-decoration:none;color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;text-decoration:none;color:var(--ink)}
+.brand .txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+/* Le logo garde ses proportions dans un carré à fond blanc : un logo sombre reste lisible en mode sombre. */
+.brand .logo{width:44px;height:44px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:3px;border:1px solid var(--line)}
+.brand .logo[hidden]{display:none}
+.logo-club{display:flex;gap:16px;align-items:flex-start;margin-top:8px}
+.logo-club img,.logo-club .logo-vide{width:88px;height:88px;flex:none;border-radius:14px;border:1.5px solid var(--line);background:#fff;object-fit:contain;padding:6px}
+.logo-club .logo-vide{display:grid;place-items:center;background:var(--sunk);color:var(--muted);font-size:.85rem;text-align:center;border-style:dashed}
+.logo-club .actions{margin-top:8px}
+.porte-logo{display:block;width:96px;height:96px;object-fit:contain;margin:4px 0 12px;border-radius:16px;background:#fff;padding:6px;border:1px solid var(--line)}
+.pf-logo{width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px;flex:none}
+.oc-logo{display:flex;gap:12px;align-items:center}
 /* Le nom du club tient sur deux lignes au plus, et laisse toujours sa place au nom du moniteur à droite. */
 .brand .club{max-width:100%;font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.3rem;line-height:1.1;color:var(--accent);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:.85rem;color:var(--muted);white-space:nowrap}
@@ -504,7 +515,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#eleves" data-go="eleves"><span class="club" id="club-nom"></span><span class="app">Monibulle</span></a>
+    <a class="brand" href="#eleves" data-go="eleves"><img class="logo" id="club-logo" alt="" hidden><span class="txt"><span class="club" id="club-nom"></span><span class="app">Monibulle</span></span></a>
     <button type="button" class="who" id="btn-moniteur" data-action="choisir-moniteur" hidden><span class="av" id="who-av">?</span><span><span class="wl" id="who-label">Qui êtes-vous ?</span><small id="who-sub">Choisir</small></span></button>
   </div>
 </header>
@@ -601,7 +612,51 @@ const jourDe=s=>JOURS[parseISO(s).getDay()];
 function lireClub(v){
   v=v||{};
   const js=Array.isArray(v.jours)?v.jours:typeof v.jour==="number"?[v.jour]:[];
-  return {nom:v.nom||"Club",groupe:v.groupe||"",jours:Array.from(new Set(js.filter(j=>Number.isInteger(j)&&j>=0&&j<=6))).sort()};
+  return {nom:v.nom||"Club",groupe:v.groupe||"",jours:Array.from(new Set(js.filter(j=>Number.isInteger(j)&&j>=0&&j<=6))).sort(),logo:logoOk(v.logo)?v.logo:""};
+}
+/* ===== Le logo du club =====
+   Une petite image carrée, rangée avec le nom du club : pas de stockage de fichiers à ouvrir, l'image tient dans sa fiche.
+   L'appli la réduit d'elle-même avant de l'enregistrer, quelle que soit la taille de l'image choisie. */
+const LOGO_MAX=70000;
+const logoOk=l=>typeof l==="string"&&l.length>30&&l.length<=LOGO_MAX&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l);
+const logoClub=()=>S.club.logo||S.regLogo||"";
+function reduireLogo(file){
+  return new Promise((ok,ko)=>{
+    if(!file||!/^image\//.test(file.type||"")){ko({code:"type"});return;}
+    const img=new Image(),lecteur=new FileReader();
+    const fin=()=>{};
+    img.onload=()=>{
+      try{
+        for(const t of [192,160,128,96]){
+          const c=document.createElement("canvas");c.width=c.height=t;
+          const g=c.getContext("2d"),r=Math.min(t/img.naturalWidth,t/img.naturalHeight),w=img.naturalWidth*r,h=img.naturalHeight*r;
+          g.drawImage(img,(t-w)/2,(t-h)/2,w,h);
+          let d=c.toDataURL("image/webp",.85);
+          if(!/^data:image\/webp/.test(d))d=c.toDataURL("image/png");
+          if(logoOk(d)){fin();ok(d);return;}
+        }
+        fin();ko({code:"lourd"});
+      }catch(e){fin();ko({code:"type"});}
+    };
+    img.onerror=()=>ko({code:"type"});
+    lecteur.onload=()=>{img.src=String(lecteur.result||"");};
+    lecteur.onerror=()=>ko({code:"type"});
+    lecteur.readAsDataURL(file);
+  });
+}
+function choisirImage(cb){
+  const i=document.createElement("input");i.type="file";i.accept="image/*";
+  i.addEventListener("change",()=>{
+    const f=i.files&&i.files[0];if(!f)return;
+    reduireLogo(f).then(cb,e=>toast(e&&e.code==="lourd"?"Cette image est trop chargée. Essayez un logo plus simple.":"Ce fichier n'est pas une image lisible. Essayez un PNG ou un JPEG.","err"));
+  });
+  i.click();
+}
+function poserLogo(d){
+  S.club=Object.assign({},S.club,{logo:d});render();
+  write("club/config","set",{nom:S.club.nom,groupe:S.club.groupe||"",jours:S.club.jours||[],logo:d});
+  if(SITE&&typeof majLogoRegistre==="function")majLogoRegistre(d);
+  toast(d?"Logo enregistré.":"Logo retiré.");
 }
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const uniq=a=>Array.from(new Set(a));
@@ -675,7 +730,7 @@ function exemples(){
 /* ===== État ===== */
 const S={
   mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
-  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[]},
+  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[],logo:""},regLogo:"",
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
   ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
@@ -703,7 +758,7 @@ const S={
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
 const peutGerer=()=>!SITE||S.admin;
-const RESERVE_ADMIN=["clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+const RESERVE_ADMIN=["logo-choisir","logo-retirer","clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
 const FORMS_ADMIN=["eleve","moniteur","club","saison"];
 let db=null,downloads=null;
 
@@ -1448,6 +1503,8 @@ const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.
 function chrome(){
   // Tant que le club n'est pas connu (écran du code, espace de la plateforme), l'en-tête ne porte que le nom de l'appli.
   $("#club-nom").textContent=S.club.nom||"";
+  const lg=$("#club-logo"),lsrc=S.club.nom?logoClub():"";
+  if(lg){if(lsrc){if(lg.getAttribute("src")!==lsrc)lg.src=lsrc;lg.hidden=false;}else{lg.hidden=true;lg.removeAttribute("src");}}
   document.body.classList.toggle("pas-admin",!peutGerer());
   const m=actifM(),n=S.route.name;
   $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m
@@ -2045,6 +2102,10 @@ function viewClub(){
       +[1,2,3,4,5,6,0].map(i=>'<label class="jr" for="c-j'+i+'"><input type="checkbox" id="c-j'+i+'" name="jours" value="'+i+'"'+((S.club.jours||[]).indexOf(i)>=0?" checked":"")+'>'+cap(JOURS[i]).slice(0,3)+'</label>').join("")+'</div>'
       +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
       +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>'
+      +'<h2>Logo du club</h2><div class="logo-club" id="logo-club">'+(S.club.logo?'<img id="c-logo-img" src="'+esc(S.club.logo)+'" alt="Logo du club">':'<div class="logo-vide" id="c-logo-img">Aucun logo</div>')
+      +'<div><p class="sub">Il s\'affiche en haut de l\'appli, sur l\'écran du code et sur la fiche des élèves. Une image carrée rend le mieux.</p>'
+      +'<div class="actions"><button type="button" class="btn" id="logo-choisir" data-action="logo-choisir">'+(S.club.logo?"Changer le logo":"Choisir une image")+'</button>'
+      +(S.club.logo?'<button type="button" class="btn" id="logo-retirer" data-action="logo-retirer">Retirer</button>':"")+'</div></div></div>'
       +'<h2>Saison</h2><p class="sub">À la rentrée, ouvrez la nouvelle saison. Les élèves qui ont fini sont archivés avec leur issue, les autres continuent.</p>'
       +'<div class="actions"><button type="button" class="btn" id="sz-btn" data-action="nouvelle-saison">Passer à la saison suivante</button></div>';
   }
@@ -2525,7 +2586,8 @@ function ficheHTML(e){
     +'table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #777;padding:6px 8px;text-align:center}th.l,td.l{text-align:left}thead th{background:#eee}th.h{width:170px;background:#eee}'
     +'.cb{display:inline-block;width:15px;height:15px;border:1.5px solid #111;line-height:14px;font-size:12px;font-weight:bold;vertical-align:middle}'
     +'.sig{display:flex;gap:24px;margin-top:26px}.sig div{flex:1;border:1px solid #777;min-height:84px;padding:8px}small{color:#444}ul{margin:4px 0;padding-left:18px}'
-    +'@media print{body{margin:12mm}}</style></head><body>'
+    +'.logo{float:right;width:64px;height:64px;object-fit:contain}@media print{body{margin:12mm}}</style></head><body>'
+    +(logoClub()?'<img class="logo" src="'+esc(logoClub())+'" alt="">':"")
     +'<p class="club">Club '+esc(S.club.nom||"")+' • Formation plongeur Niveau 1</p><h1>FICHE DE SUIVI ET D\'ÉVALUATION N1</h1>'
     +'<table><tbody><tr><th class="l h">Candidat</th><td class="l">'+esc(e.nom)+'</td></tr>'
     +'<tr><th class="l h">Moniteur référent</th><td class="l">'+esc(e.ref&&mon(e.ref)?monLabel(e.ref):"")+'</td></tr>'
@@ -2584,20 +2646,25 @@ const SS_RELANCE="suivi-n1-relance";
    « etat » dit où l'on en est : "attente", "connu", "inconnu" (aucun club sous cet identifiant) ou "muet" (pas de réponse). */
 const LS_NOM="monibulle-club-nom";
 S.porte={etat:"",nom:""};
-function nomGarde(){try{const o=JSON.parse(localStorage.getItem(LS_NOM)||"null");return o&&o.id===CLUB&&typeof o.nom==="string"?o.nom:"";}catch(e){return "";}}
-function garderNom(nom){try{localStorage.setItem(LS_NOM,JSON.stringify({id:CLUB,nom:nom}));}catch(e){}}
+function gardeClub(){try{const o=JSON.parse(localStorage.getItem(LS_NOM)||"null");return o&&o.id===CLUB&&typeof o.nom==="string"?o:null;}catch(e){return null;}}
+function nomGarde(){const o=gardeClub();return o?o.nom:"";}
+// Le nom et le logo du club restent sur l'appareil : l'écran du code les affiche avant même que la base réponde.
+function garderNom(nom,logo){
+  const o=gardeClub(),l=logo===undefined?(o&&logoOk(o.logo)?o.logo:""):logo;
+  try{localStorage.setItem(LS_NOM,JSON.stringify({id:CLUB,nom:nom,logo:l}));}catch(e){}
+}
 function chercherClub(){
   if(!CLUB||CLUB===PF||!store||S.porte.etat)return;
-  const g=nomGarde();
-  S.porte={etat:g?"connu":"attente",nom:g};
-  if(g)S.club.nom=g;
+  const g=nomGarde(),go=gardeClub();
+  S.porte={etat:g?"connu":"attente",nom:g,logo:go&&logoOk(go.logo)?go.logo:""};
+  if(g){S.club.nom=g;S.regLogo=S.porte.logo;}
   store.doc("clubs/"+CLUB).get().then(d=>{
     if(S.mode!=="login")return;
     if(d.exists){
-      const n=String((d.data()||{}).nom||"").trim().slice(0,60);
-      S.porte={etat:n?"connu":"muet",nom:n};
-      if(n){S.club.nom=n;garderNom(n);}
-    }else{S.porte={etat:"inconnu",nom:""};S.club.nom="";}
+      const v=d.data()||{},n=String(v.nom||"").trim().slice(0,60),l=logoOk(v.logo)?v.logo:"";
+      S.porte={etat:n?"connu":"muet",nom:n,logo:l};S.regLogo=l;
+      if(n){S.club.nom=n;garderNom(n,l);}
+    }else{S.porte={etat:"inconnu",nom:"",logo:""};S.club.nom="";S.regLogo="";}
     render();
   },()=>{if(S.mode==="login"&&S.porte.etat==="attente"){S.porte={etat:"muet",nom:""};render();}});
 }
@@ -2607,13 +2674,18 @@ function porteClub(){
     :P.etat==="attente"?"Entrez le code de votre club. Cet appareil s'en souviendra."
     :P.etat==="inconnu"?"Aucun club n'est ouvert sous l'identifiant « "+CLUB+" ». Vérifiez le lien que votre club vous a envoyé."
     :"Espace du club « "+CLUB+" ». Entrez son code, cet appareil s'en souviendra.";
-  return '<p class="sub" id="k-quel">'+esc(t)+'</p>';
+  return (P.logo&&P.etat==="connu"?'<img class="porte-logo" id="k-logo" src="'+esc(P.logo)+'" alt="Logo du club">':"")+'<p class="sub" id="k-quel">'+esc(t)+'</p>';
 }
 /* Le nom donné dans les réglages du club est aussi celui de sa fiche du registre : c'est lui que la porte affiche.
    Les règles ne laissent l'administrateur du club changer que ce nom-là. */
 function majNomRegistre(nom){
   if(!S.admin||!store)return;
   store.doc("clubs/"+CLUB).update(new firebase.firestore.FieldPath("nom"),nom).then(()=>garderNom(nom),()=>{});
+}
+// Le logo va aussi dans la fiche du registre, pour l'écran du code. Une chaîne vide le retire.
+function majLogoRegistre(logo){
+  if(!S.admin||!store)return;
+  store.doc("clubs/"+CLUB).update(new firebase.firestore.FieldPath("logo"),logo).then(()=>{S.regLogo=logo;garderNom(S.club.nom,logo);},e=>fail(e));
 }
 let auth=null,store=null,arrets=[],enCours=0,tSync=0;
 const metas={e:null,m:null,c:null};
@@ -2728,7 +2800,8 @@ function ecouter(){
   ];
   // Un club tout juste ouvert n'a pas encore ses réglages : il porte le nom donné à l'ouverture.
   let regle=false;
-  store.doc("clubs/"+CLUB).get().then(d=>{if(d.exists){const n=(d.data()||{}).nom||"Club";garderNom(n);if(!regle){S.club.nom=n;render();}}}).catch(()=>{});
+  // Le logo posé à l'ouverture du club par la plateforme est dans le registre : il sert tant que le club n'a pas choisi le sien.
+  store.doc("clubs/"+CLUB).get().then(d=>{if(d.exists){const v=d.data()||{},n=v.nom||"Club",l=logoOk(v.logo)?v.logo:"";S.regLogo=l;garderNom(n,l);if(!regle)S.club.nom=n;render();}}).catch(()=>{});
 }
 
 /* Une mise à jour partielle. Donné tel quel, un objet remplacerait tout un tiroir (toutes les séances d'un élève) :
@@ -2894,9 +2967,10 @@ function viewPlateforme(){
   const O=S.ui.ouverture,cl=Array.from(S.clubs).sort((a,b)=>String(a[1].nom||a[0]).localeCompare(String(b[1].nom||b[0]),"fr"));
   const copier=(t,libelle,id)=>'<button type="button" class="link" id="'+id+'" data-action="copier" data-texte="'+esc(t)+'">'+libelle+'</button>';
   let h='<h1 id="pf-t">Monibulle, les clubs</h1><p class="sub">Chaque club a son espace, ses deux codes et son lien. Vous seul pouvez en ouvrir un, et vous ne voyez pas ce qu\'il contient.</p>';
-  h+=cl.length?'<ul class="clubs" id="pf-clubs">'+cl.map(p=>'<li id="club-'+esc(p[0])+'"><span class="nm">'+esc(p[1].nom||p[0])+'</span><span class="info">'+esc(lienClub(p[0]))+'</span>'
+  h+=cl.length?'<ul class="clubs" id="pf-clubs">'+cl.map(p=>'<li id="club-'+esc(p[0])+'"><span class="nm">'+(logoOk(p[1].logo)?'<img class="pf-logo" src="'+esc(p[1].logo)+'" alt="">':"")+esc(p[1].nom||p[0])+'</span><span class="info">'+esc(lienClub(p[0]))+'</span>'
       +'<span class="liens">'+copier(lienClub(p[0]),"Copier le lien","lien-"+esc(p[0]))
-      +'<button type="button" class="link" id="code-'+esc(p[0])+'" data-action="club-code" data-id="'+esc(p[0])+'">Changer un code</button></span></li>').join("")+'</ul>'
+      +'<button type="button" class="link" id="code-'+esc(p[0])+'" data-action="club-code" data-id="'+esc(p[0])+'">Changer un code</button>'
+      +'<button type="button" class="link" id="plogo-'+esc(p[0])+'" data-action="pf-logo" data-id="'+esc(p[0])+'">'+(logoOk(p[1].logo)?"Changer le logo":"Ajouter un logo")+'</button></span></li>').join("")+'</ul>'
     :'<p class="hint" id="pf-vide">Aucun club pour l\'instant.</p>';
   if(O&&!O.manuel){
     const champ=(id,nom,lib)=>'<div class="field"><label for="'+id+'">'+lib+'</label><input id="'+id+'" name="'+nom+'" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"></div>';
@@ -2925,11 +2999,21 @@ function viewEspacePlateforme(){
     +'<h2>Connexion</h2><p class="sub">Cet appareil reste connecté à l\'espace Monibulle. Déconnectez-le s\'il ne doit plus servir à ouvrir des clubs.</p>'
     +'<div class="actions"><button type="button" class="btn" id="deco" data-action="deconnexion">Se déconnecter</button></div>';
 }
+function logoPlateforme(id){
+  if(!S.plateforme||!S.clubs.has(id))return;
+  choisirImage(d=>{
+    const avant=S.clubs.get(id);S.clubs.set(id,Object.assign({},avant,{logo:d}));render();
+    store.doc("clubs/"+id).update(new firebase.firestore.FieldPath("logo"),d).then(()=>toast("Logo enregistré."),e=>{S.clubs.set(id,avant);render();fail(e);});
+  });
+}
 function openClubNouveau(){
   openModal('<form data-form="ouverture" novalidate><h2 id="mt">Ouvrir un club</h2>'
     +'<div class="field"><label for="oc-nom">Nom du club</label><input id="oc-nom" name="nom" required maxlength="40" autocomplete="off"></div>'
     +'<div class="field"><label for="oc-id">Identifiant</label><input id="oc-id" name="id" maxlength="30" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">'
     +'<p class="hint">Lettres minuscules, chiffres et tirets. Il figure dans le lien du club et ne se change plus. Laissez vide pour le tirer du nom.</p></div>'
+    +'<div class="field"><span class="lbl">Logo, facultatif</span><div class="oc-logo"><span id="oc-logo-v">'+(S.ui.ocLogo?'<img class="pf-logo" src="'+esc(S.ui.ocLogo)+'" alt="">':'')+'</span>'
+    +'<button type="button" class="btn" id="oc-logo" data-action="oc-logo">'+(S.ui.ocLogo?"Changer l\'image":"Choisir une image")+'</button></div>'
+    +'<p class="hint">Le club pourra le changer lui-même dans ses réglages.</p></div>'
     +'<div class="actions"><button type="submit" class="btn primary">Continuer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
 }
 function preparerClub(f){
@@ -2938,14 +3022,14 @@ function preparerClub(f){
   if(!nom){f.elements.nom.focus();toast("Écrivez le nom du club.","err");return;}
   if(!formeClub(id)){f.elements.id.focus();toast("L'identifiant n'accepte que des lettres minuscules, des chiffres et des tirets, deux caractères au moins.","err");return;}
   if([PF,"plateforme","admin","moniteurs"].indexOf(id)>=0||S.clubs.has(id)){f.elements.id.focus();toast("Cet identifiant est déjà pris.","err");return;}
-  S.ui.ouverture={nom:nom,id:id};closeModal();render();
+  S.ui.ouverture={nom:nom,id:id,logo:S.ui.ocLogo||""};S.ui.ocLogo="";closeModal();render();
   const c=$("#pf-ouverture");if(c){try{c.scrollIntoView({block:"start"});}catch(e){}}
 }
 /* Les comptes existent : on écrit la fiche du club dans le registre, ce qui ouvre son espace. */
 function creerClub(){
   const O=S.ui.ouverture;if(!S.plateforme||!O)return;
-  S.ui.ouverture=null;S.clubs.set(O.id,{nom:O.nom});render();
-  store.doc("clubs/"+O.id).set({nom:O.nom,cree:now()}).then(()=>toast("Club ouvert. Envoyez-lui son lien et ses deux codes."),e=>{S.clubs.delete(O.id);S.ui.ouverture=O;render();fail(e);});
+  S.ui.ouverture=null;S.clubs.set(O.id,{nom:O.nom,logo:O.logo||""});render();
+  store.doc("clubs/"+O.id).set(Object.assign({nom:O.nom,cree:now()},O.logo?{logo:O.logo}:{})).then(()=>toast("Club ouvert. Envoyez-lui son lien et ses deux codes."),e=>{S.clubs.delete(O.id);S.ui.ouverture=O;render();fail(e);});
 }
 /* Ouvrir un club d'ici : le relais crée ses deux comptes avec les codes choisis, puis on écrit sa fiche.
    En cas d'échec, l'écran n'est pas redessiné : les codes tapés restent dans les champs. */
@@ -3074,6 +3158,13 @@ const A={
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
   "info"(b){openInfo(b.dataset.k);},
+  "logo-choisir"(){choisirImage(poserLogo);},
+  "logo-retirer"(){poserLogo("");},
+  "pf-logo"(b){logoPlateforme(b.dataset.id);},
+  "oc-logo"(){
+    // La fenêtre reste ouverte : on garde ce qui est déjà tapé et on ne change que l'aperçu.
+    choisirImage(d=>{S.ui.ocLogo=d;const v=$("#oc-logo-v"),b=$("#oc-logo");if(v)v.innerHTML='<img class="pf-logo" src="'+esc(d)+'" alt="">';if(b)b.textContent="Changer l'image";});
+  },
   "clore-eleve"(b){openClore(b.dataset.id||S.route.id);},
   "clore"(b){clore(b.dataset.id,b.dataset.r==="valide"?"valide":"non");},
   "nouvelle-saison"(){openSaison();},
@@ -3190,8 +3281,9 @@ const F={
   club(f){
     const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40);
     const jours=Array.from(f.querySelectorAll('input[name="jours"]:checked')).map(i=>Number(i.value)).sort();
-    S.club={nom:nom,groupe:groupe,jours:jours};if(S.seanceAuto)S.seance=defaultSeance();
-    render();write("club/config","set",{nom:nom,groupe:groupe,jours:jours});toast("Club mis à jour");
+    const logo=S.club.logo||"";
+    S.club={nom:nom,groupe:groupe,jours:jours,logo:logo};if(S.seanceAuto)S.seance=defaultSeance();
+    render();write("club/config","set",{nom:nom,groupe:groupe,jours:jours,logo:logo});toast("Club mis à jour");
     majNomRegistre(nom);
   }
   ,connexion(f){connecter(f);}

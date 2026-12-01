@@ -73,6 +73,15 @@ const A={
   "reprendre-mot"(){const id=S.route.id,r=motDeCeSoir(id);if(!r)return;S.ui.drafts[draftKey(id)]=r.x.txt;render();const t=$("#note-seance");if(t){try{t.focus();}catch(e){}}},
   "aide"(){S.ui.aide=!S.ui.aide;render();},
   "info"(b){openInfo(b.dataset.k);},
+  "logo-choisir"(){choisirImage(poserLogo);},
+  "logo-retirer"(){poserLogo("");},
+/*SITE*/
+  "pf-logo"(b){logoPlateforme(b.dataset.id);},
+  "oc-logo"(){
+    // La fenêtre reste ouverte : on garde ce qui est déjà tapé et on ne change que l'aperçu.
+    choisirImage(d=>{S.ui.ocLogo=d;const v=$("#oc-logo-v"),b=$("#oc-logo");if(v)v.innerHTML='<img class="pf-logo" src="'+esc(d)+'" alt="">';if(b)b.textContent="Changer l'image";});
+  },
+/*FIN-SITE*/
   "clore-eleve"(b){openClore(b.dataset.id||S.route.id);},
   "clore"(b){clore(b.dataset.id,b.dataset.r==="valide"?"valide":"non");},
   "nouvelle-saison"(){openSaison();},
@@ -191,8 +200,9 @@ const F={
   club(f){
     const nom=f.elements.nom.value.trim().slice(0,40)||"Club",groupe=f.elements.groupe.value.trim().slice(0,40);
     const jours=Array.from(f.querySelectorAll('input[name="jours"]:checked')).map(i=>Number(i.value)).sort();
-    S.club={nom:nom,groupe:groupe,jours:jours};if(S.seanceAuto)S.seance=defaultSeance();
-    render();write("club/config","set",{nom:nom,groupe:groupe,jours:jours});toast("Club mis à jour");
+    const logo=S.club.logo||"";
+    S.club={nom:nom,groupe:groupe,jours:jours,logo:logo};if(S.seanceAuto)S.seance=defaultSeance();
+    render();write("club/config","set",{nom:nom,groupe:groupe,jours:jours,logo:logo});toast("Club mis à jour");
 /*SITE*/
     majNomRegistre(nom);
 /*FIN-SITE*/

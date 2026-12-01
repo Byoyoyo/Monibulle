@@ -85,7 +85,18 @@ small{font-size:.86rem}
 /* En-tête : le club, et qui tient l'appareil */
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
-.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1 1 auto;min-width:0;text-decoration:none;color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;text-decoration:none;color:var(--ink)}
+.brand .txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+/* Le logo garde ses proportions dans un carré à fond blanc : un logo sombre reste lisible en mode sombre. */
+.brand .logo{width:44px;height:44px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:3px;border:1px solid var(--line)}
+.brand .logo[hidden]{display:none}
+.logo-club{display:flex;gap:16px;align-items:flex-start;margin-top:8px}
+.logo-club img,.logo-club .logo-vide{width:88px;height:88px;flex:none;border-radius:14px;border:1.5px solid var(--line);background:#fff;object-fit:contain;padding:6px}
+.logo-club .logo-vide{display:grid;place-items:center;background:var(--sunk);color:var(--muted);font-size:.85rem;text-align:center;border-style:dashed}
+.logo-club .actions{margin-top:8px}
+.porte-logo{display:block;width:96px;height:96px;object-fit:contain;margin:4px 0 12px;border-radius:16px;background:#fff;padding:6px;border:1px solid var(--line)}
+.pf-logo{width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);padding:2px;flex:none}
+.oc-logo{display:flex;gap:12px;align-items:center}
 /* Le nom du club tient sur deux lignes au plus, et laisse toujours sa place au nom du moniteur à droite. */
 .brand .club{max-width:100%;font-family:var(--display);font-stretch:68%;font-weight:800;font-size:1.3rem;line-height:1.1;color:var(--accent);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .brand .app{font-family:var(--display);font-stretch:82%;font-weight:650;font-size:.85rem;color:var(--muted);white-space:nowrap}
@@ -506,7 +517,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#eleves" data-go="eleves"><span class="club" id="club-nom"></span><span class="app">Monibulle</span></a>
+    <a class="brand" href="#eleves" data-go="eleves"><img class="logo" id="club-logo" alt="" hidden><span class="txt"><span class="club" id="club-nom"></span><span class="app">Monibulle</span></span></a>
     <button type="button" class="who" id="btn-moniteur" data-action="choisir-moniteur" hidden><span class="av" id="who-av">?</span><span><span class="wl" id="who-label">Qui êtes-vous ?</span><small id="who-sub">Choisir</small></span></button>
   </div>
 </header>

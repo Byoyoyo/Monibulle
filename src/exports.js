@@ -39,7 +39,8 @@ function ficheHTML(e){
     +'table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #777;padding:6px 8px;text-align:center}th.l,td.l{text-align:left}thead th{background:#eee}th.h{width:170px;background:#eee}'
     +'.cb{display:inline-block;width:15px;height:15px;border:1.5px solid #111;line-height:14px;font-size:12px;font-weight:bold;vertical-align:middle}'
     +'.sig{display:flex;gap:24px;margin-top:26px}.sig div{flex:1;border:1px solid #777;min-height:84px;padding:8px}small{color:#444}ul{margin:4px 0;padding-left:18px}'
-    +'@media print{body{margin:12mm}}</style></head><body>'
+    +'.logo{float:right;width:64px;height:64px;object-fit:contain}@media print{body{margin:12mm}}</style></head><body>'
+    +(logoClub()?'<img class="logo" src="'+esc(logoClub())+'" alt="">':"")
     +'<p class="club">Club '+esc(S.club.nom||"")+' • Formation plongeur Niveau 1</p><h1>FICHE DE SUIVI ET D\'ÉVALUATION N1</h1>'
     +'<table><tbody><tr><th class="l h">Candidat</th><td class="l">'+esc(e.nom)+'</td></tr>'
     +'<tr><th class="l h">Moniteur référent</th><td class="l">'+esc(e.ref&&mon(e.ref)?monLabel(e.ref):"")+'</td></tr>'

@@ -614,8 +614,34 @@ const LONGWAIT = { timeout: 12000 };
       // Un club qui plonge le mardi et le vendredi : la dernière séance est celle du vendredi.
       await page.check('#c-j2');
       await page.click('#club-save'); await settle(page);
-      assert.deepStrictEqual(await docOf(page, 'club/config'), { nom: 'LPC', groupe: 'N1 2026-2027', jours: [2, 5] });
+      assert.deepStrictEqual(await docOf(page, 'club/config'), { nom: 'LPC', groupe: 'N1 2026-2027', jours: [2, 5], logo: '' });
       assert.match(await txt(page, '#toast'), /Club mis à jour/);
+      // Le logo : une image choisie est réduite à une vignette, enregistrée avec le club, et s'affiche dans l'en-tête.
+      assert.strictEqual(await page.isHidden('#club-logo'), true);
+      const [choix] = await Promise.all([page.waitForEvent('filechooser'), page.click('#logo-choisir')]);
+      await choix.setFiles(path.join(__dirname, 'fixtures', 'logo.png'));
+      await page.waitForFunction(() => !document.querySelector('#club-logo').hidden); await settle(page);
+      const logo = (await docOf(page, 'club/config')).logo;
+      assert.match(logo, /^data:image\/(webp|png);base64,/);
+      assert.ok(logo.length < 70000, 'une vignette légère : ' + logo.length);
+      const dim = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = document.querySelector('#club-logo').src; }));
+      assert.deepStrictEqual(dim, [192, 192]);
+      assert.match(await txt(page, '#toast'), /^Logo enregistré\.$/);
+      assert.strictEqual(await page.getAttribute('#c-logo-img', 'src'), logo);
+      await page.locator('header').screenshot({ path: path.join(SHOTS, 'logo-entete.png') });
+      await page.locator('#logo-club').screenshot({ path: path.join(SHOTS, 'logo-reglage.png') });
+      // Le nom changé ensuite ne fait pas perdre le logo.
+      await page.click('#club-save'); await settle(page);
+      assert.strictEqual((await docOf(page, 'club/config')).logo, logo);
+      // Un fichier qui n'est pas une image est refusé avec un mot clair.
+      const [choix2] = await Promise.all([page.waitForEvent('filechooser'), page.click('#logo-choisir')]);
+      await choix2.setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('pas une image') });
+      await page.waitForFunction(() => /n'est pas une image lisible/.test((document.querySelector('#toast') || {}).textContent || ''));
+      assert.strictEqual((await docOf(page, 'club/config')).logo, logo);
+      await page.click('#logo-retirer'); await settle(page);
+      assert.strictEqual((await docOf(page, 'club/config')).logo, '');
+      assert.strictEqual(await page.isHidden('#club-logo'), true);
+      assert.match(await txt(page, '#toast'), /^Logo retiré\.$/);
       await aller(page, '#e-ex1', '#continuer');
       assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre/);
       // Le mardi seul.

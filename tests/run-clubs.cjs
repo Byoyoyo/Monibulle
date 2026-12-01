@@ -228,7 +228,13 @@ const essais = (page, liste) => page.evaluate(async liste => {
     assert.deepStrictEqual(relais.recu, [{ tache: 'ouvrir', club: 'abysse', moniteurs: 'abysse-moniteurs-1', admin: 'abysse-admin-1' }]);
     await page.waitForSelector('#club-abysse');
     assert.strictEqual(await page.locator('#pf-ouverture').count(), 0);
-    assert.match(await txt(page, '#club-abysse'), new RegExp('^Abysse Plongée\\s+' + srv.url.replace(/[.:/]/g, '\\$&') + '/\\?club=abysse\\s+Copier le lien\\s+Changer un code$'));
+    assert.match(await txt(page, '#club-abysse'), new RegExp('^Abysse Plongée\\s+' + srv.url.replace(/[.:/]/g, '\\$&') + '/\\?club=abysse\\s+Copier le lien\\s+Changer un code\\s+Ajouter un logo$'));
+    // La plateforme pose un logo au club qu'elle vient d'ouvrir : il va dans la fiche du registre, lisible depuis la porte.
+    const [choixPf] = await Promise.all([page.waitForEvent('filechooser'), page.click('#plogo-abysse')]);
+    await choixPf.setFiles(path.join(__dirname, 'fixtures', 'logo.png'));
+    await page.waitForSelector('#club-abysse .pf-logo');
+    await page.waitForFunction(() => { try { const d = JSON.parse(localStorage.getItem('__fauxfb')).docs['clubs/abysse']; return d && /^data:image\//.test(d.logo || ''); } catch (e) { return false; } });
+    assert.match(await txt(page, '#plogo-abysse'), /^Changer le logo$/);
     // Les codes ne restent nulle part sur l'appareil (la fausse base, elle, garde les codes de ses comptes pour les tests).
     assert.ok(!(await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(e => e[0] !== '__fauxfb'))) + JSON.stringify(sessionStorage))).includes('abysse-moniteurs-1'));
     const reg = (await base(page)).docs['clubs/abysse'];
@@ -287,6 +293,9 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.evaluate(() => localStorage.setItem('suivi-n1-palanquee', '{"d":"x","m":"m1","ids":["e1"]}'));
     await page.goto(srv.url + '/?club=abysse');
     await porte(page, PORTE('Abysse Plongée'));
+    // La porte du club montre son logo, posé par la plateforme à l'ouverture.
+    assert.strictEqual(await page.locator('#k-logo').count(), 1);
+    assert.match(await page.getAttribute('#k-logo', 'src'), /^data:image\//);
     assert.strictEqual(new URL(page.url()).search, '', 'le club ne reste pas dans l\'adresse');
     assert.strictEqual(await txt(page, '#club-nom'), 'Abysse Plongée');
     assert.deepStrictEqual(await page.evaluate(() => [localStorage.getItem('monibulle-club'), localStorage.getItem('suivi-n1-palanquee'), localStorage.getItem('suivi-n1-moniteur')]), ['abysse', null, null]);
@@ -337,7 +346,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.click('#club-save');
     await toastDit(page, /Club mis à jour/);
     await page.waitForTimeout(300);
-    assert.deepStrictEqual((await base(page)).docs['clubs/abysse/club/config'], { nom: 'Abysse Plongée', groupe: 'N1 hiver', jours: [] });
+    assert.deepStrictEqual((await base(page)).docs['clubs/abysse/club/config'], { nom: 'Abysse Plongée', groupe: 'N1 hiver', jours: [], logo: '' });
     assert.strictEqual((await base(page)).docs['clubs/lpc/club/config'].nom, 'LPC');
     // Le nom donné dans les réglages devient celui de la fiche du club, celle que la porte affiche. La date d'ouverture ne bouge pas.
     const ouvertLe = (await base(page)).docs['clubs/abysse'].cree;
@@ -352,7 +361,10 @@ const essais = (page, liste) => page.evaluate(async liste => {
       assert.ok(g.droite <= g.large - 4 && !g.chevauche && g.lignes <= 2, JSON.stringify(g));
       await noOverflow(page);
     }
-    assert.deepStrictEqual((await base(page)).docs['clubs/abysse'], { nom: 'Abysse Plongée', cree: ouvertLe });
+    const fiche = (await base(page)).docs['clubs/abysse'];
+    assert.deepStrictEqual(Object.keys(fiche).sort(), ['cree', 'logo', 'nom']);
+    assert.deepStrictEqual([fiche.nom, fiche.cree], ['Abysse Plongée', ouvertLe]);
+    assert.match(fiche.logo, /^data:image\//, 'le logo posé par la plateforme reste');
     assert.strictEqual((await base(page)).docs['clubs/lpc'].nom, 'LPC');
     await noOverflow(page);
   });
@@ -378,11 +390,14 @@ const essais = (page, liste) => page.evaluate(async liste => {
       // Le nom d'un club se lit sans être de ce club : il est écrit sur sa porte. Rien d'autre ne se lit.
       ['nomVoisin', 'lire', 'clubs/corail'], ['nomLpc', 'lire', 'clubs/lpc'],
       ['racine', 'lister', 'eleves'], ['racineEcrire', 'poser', 'eleves/x', { nom: 'X' }],
-      ['saFiche', 'lire', 'clubs/abysse'], ['sonEleve', 'changer', 'clubs/abysse/eleves/' + nina, 'groupe', 'N1 hiver']
+      ['saFiche', 'lire', 'clubs/abysse'], ['sonEleve', 'changer', 'clubs/abysse/eleves/' + nina, 'groupe', 'N1 hiver'],
+      // Le logo : une vraie image pour son club, rien d'autre et jamais chez le voisin.
+      ['sonLogo', 'changer', 'clubs/abysse', 'logo', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='],
+      ['logoPirate', 'changer', 'clubs/abysse', 'logo', 'javascript:alert(1)'], ['voisinLogo', 'changer', 'clubs/corail', 'logo', 'data:image/png;base64,AAAA']
     ]);
     assert.deepStrictEqual(r, { lpcEleve: REFUS, lpcListe: REFUS, lpcMoniteurs: REFUS, lpcReglages: REFUS, lpcEcrire: REFUS, lpcCreer: REFUS, lpcSupprimer: REFUS, lpcNom: REFUS,
       voisinListe: REFUS, voisinEcrire: REFUS, voisinNom: REFUS, registreListe: REFUS, registreRemplacer: REFUS, registreDate: REFUS, registreOuvrir: REFUS,
-      nomVoisin: 'ok', nomLpc: 'ok', racine: REFUS, racineEcrire: REFUS, saFiche: 'ok', sonEleve: 'ok' });
+      nomVoisin: 'ok', nomLpc: 'ok', racine: REFUS, racineEcrire: REFUS, saFiche: 'ok', sonEleve: 'ok', sonLogo: 'ok', logoPirate: REFUS, voisinLogo: REFUS });
     const b = await base(page);
     assert.strictEqual(b.docs['clubs/lpc/eleves/e1'].nom, 'Camille R.');
     assert.strictEqual(b.docs['clubs/lpc'].nom, 'LPC');

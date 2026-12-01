@@ -71,7 +71,51 @@ const jourDe=s=>JOURS[parseISO(s).getDay()];
 function lireClub(v){
   v=v||{};
   const js=Array.isArray(v.jours)?v.jours:typeof v.jour==="number"?[v.jour]:[];
-  return {nom:v.nom||"Club",groupe:v.groupe||"",jours:Array.from(new Set(js.filter(j=>Number.isInteger(j)&&j>=0&&j<=6))).sort()};
+  return {nom:v.nom||"Club",groupe:v.groupe||"",jours:Array.from(new Set(js.filter(j=>Number.isInteger(j)&&j>=0&&j<=6))).sort(),logo:logoOk(v.logo)?v.logo:""};
+}
+/* ===== Le logo du club =====
+   Une petite image carrée, rangée avec le nom du club : pas de stockage de fichiers à ouvrir, l'image tient dans sa fiche.
+   L'appli la réduit d'elle-même avant de l'enregistrer, quelle que soit la taille de l'image choisie. */
+const LOGO_MAX=70000;
+const logoOk=l=>typeof l==="string"&&l.length>30&&l.length<=LOGO_MAX&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l);
+const logoClub=()=>S.club.logo||S.regLogo||"";
+function reduireLogo(file){
+  return new Promise((ok,ko)=>{
+    if(!file||!/^image\//.test(file.type||"")){ko({code:"type"});return;}
+    const img=new Image(),lecteur=new FileReader();
+    const fin=()=>{};
+    img.onload=()=>{
+      try{
+        for(const t of [192,160,128,96]){
+          const c=document.createElement("canvas");c.width=c.height=t;
+          const g=c.getContext("2d"),r=Math.min(t/img.naturalWidth,t/img.naturalHeight),w=img.naturalWidth*r,h=img.naturalHeight*r;
+          g.drawImage(img,(t-w)/2,(t-h)/2,w,h);
+          let d=c.toDataURL("image/webp",.85);
+          if(!/^data:image\/webp/.test(d))d=c.toDataURL("image/png");
+          if(logoOk(d)){fin();ok(d);return;}
+        }
+        fin();ko({code:"lourd"});
+      }catch(e){fin();ko({code:"type"});}
+    };
+    img.onerror=()=>ko({code:"type"});
+    lecteur.onload=()=>{img.src=String(lecteur.result||"");};
+    lecteur.onerror=()=>ko({code:"type"});
+    lecteur.readAsDataURL(file);
+  });
+}
+function choisirImage(cb){
+  const i=document.createElement("input");i.type="file";i.accept="image/*";
+  i.addEventListener("change",()=>{
+    const f=i.files&&i.files[0];if(!f)return;
+    reduireLogo(f).then(cb,e=>toast(e&&e.code==="lourd"?"Cette image est trop chargée. Essayez un logo plus simple.":"Ce fichier n'est pas une image lisible. Essayez un PNG ou un JPEG.","err"));
+  });
+  i.click();
+}
+function poserLogo(d){
+  S.club=Object.assign({},S.club,{logo:d});render();
+  write("club/config","set",{nom:S.club.nom,groupe:S.club.groupe||"",jours:S.club.jours||[],logo:d});
+  if(SITE&&typeof majLogoRegistre==="function")majLogoRegistre(d);
+  toast(d?"Logo enregistré.":"Logo retiré.");
 }
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const uniq=a=>Array.from(new Set(a));
@@ -145,7 +189,7 @@ function exemples(){
 /* ===== État ===== */
 const S={
   mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
-  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[]},
+  eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[],logo:""},regLogo:"",
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
   ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
@@ -173,7 +217,7 @@ const S={
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
 const peutGerer=()=>!SITE||S.admin;
-const RESERVE_ADMIN=["clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+const RESERVE_ADMIN=["logo-choisir","logo-retirer","clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
 const FORMS_ADMIN=["eleve","moniteur","club","saison"];
 let db=null,downloads=null;
 

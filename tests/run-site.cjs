@@ -240,7 +240,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
       return { eleves: e.docs.map(x => Object.assign({ id: x.id }, x.data())), moniteurs: m.docs.map(x => Object.assign({ id: x.id }, x.data())), club: c.data(), attente: e.metadata.hasPendingWrites };
     });
     assert.strictEqual(d.attente, true, 'les écritures attendent le réseau');
-    assert.deepStrictEqual(d.club, { nom: 'LPC', groupe: 'N1 2026-2027', jours: [5] });
+    assert.deepStrictEqual(d.club, { nom: 'LPC', groupe: 'N1 2026-2027', jours: [5], logo: '' });
     assert.strictEqual(d.moniteurs.length, 1);
     seb = d.moniteurs[0].id;
     assert.deepStrictEqual([d.moniteurs[0].nom, d.moniteurs[0].niveau, d.moniteurs[0].actif], ['Seb', 'E1', true]);

@@ -203,6 +203,8 @@ const porte=()=>!readOnly()&&!actifM()&&S.mode!=="loading"&&(S.mode!=="live"||S.
 function chrome(){
   // Tant que le club n'est pas connu (écran du code, espace de la plateforme), l'en-tête ne porte que le nom de l'appli.
   $("#club-nom").textContent=S.club.nom||"";
+  const lg=$("#club-logo"),lsrc=S.club.nom?logoClub():"";
+  if(lg){if(lsrc){if(lg.getAttribute("src")!==lsrc)lg.src=lsrc;lg.hidden=false;}else{lg.hidden=true;lg.removeAttribute("src");}}
   document.body.classList.toggle("pas-admin",!peutGerer());
   const m=actifM(),n=S.route.name;
   $("#btn-moniteur").hidden=readOnly()||S.mode==="loading"||!m
@@ -816,6 +818,10 @@ function viewClub(){
       +[1,2,3,4,5,6,0].map(i=>'<label class="jr" for="c-j'+i+'"><input type="checkbox" id="c-j'+i+'" name="jours" value="'+i+'"'+((S.club.jours||[]).indexOf(i)>=0?" checked":"")+'>'+cap(JOURS[i]).slice(0,3)+'</label>').join("")+'</div>'
       +'<p class="hint">Cochez un jour ou plusieurs. La date de séance se cale d\'office sur le dernier d\'entre eux, pour une saisie le soir même ou le lendemain. Sans jour coché, c\'est la date du jour.</p></fieldset>'
       +'<div class="actions"><button type="submit" class="btn primary" id="club-save">Enregistrer</button></div></form>'
+      +'<h2>Logo du club</h2><div class="logo-club" id="logo-club">'+(S.club.logo?'<img id="c-logo-img" src="'+esc(S.club.logo)+'" alt="Logo du club">':'<div class="logo-vide" id="c-logo-img">Aucun logo</div>')
+      +'<div><p class="sub">Il s\'affiche en haut de l\'appli, sur l\'écran du code et sur la fiche des élèves. Une image carrée rend le mieux.</p>'
+      +'<div class="actions"><button type="button" class="btn" id="logo-choisir" data-action="logo-choisir">'+(S.club.logo?"Changer le logo":"Choisir une image")+'</button>'
+      +(S.club.logo?'<button type="button" class="btn" id="logo-retirer" data-action="logo-retirer">Retirer</button>':"")+'</div></div></div>'
       +'<h2>Saison</h2><p class="sub">À la rentrée, ouvrez la nouvelle saison. Les élèves qui ont fini sont archivés avec leur issue, les autres continuent.</p>'
       +'<div class="actions"><button type="button" class="btn" id="sz-btn" data-action="nouvelle-saison">Passer à la saison suivante</button></div>';
   }
