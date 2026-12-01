@@ -1575,7 +1575,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual(await textes('#bg-ex3 .trace'), ['Pas encore noté', 'Pas encore noté']);
       // Les deux blocs ne se confondent pas : chacun son fond.
       assert.notStrictEqual(await page.$eval('#bg-ex3', b => getComputedStyle(b).backgroundColor), await page.$eval('#bc-ex3', b => getComputedStyle(b).backgroundColor));
-      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#dg-ex3-vdm .seg button')].map(b => b.textContent)), ['Non acquis', 'Partiellement acquis', 'Acquis']);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#dg-ex3-vdm .seg button')].map(b => b.textContent)), ['Non acquis', 'Partiellement', 'Acquis']);
       await page.click('#gv-ex3-vdm-1'); await settle(page);
       const g = (await docOf(page, 'eleves/ex3')).j[S8 + '_g-vdm_mseb'];
       assert.deepStrictEqual(pick(g, ['k', 'ref', 'n', 'e', 'd', 'm']), { k: 'geste', ref: 'vdm', n: 1, e: 1, d: SEANCE, m: 'mseb' });
@@ -1731,7 +1731,7 @@ const LONGWAIT = { timeout: 12000 };
       const gst = await page.$$eval('#comp-c5 .gestes-el li', l => l.map(x => x.id + ' | ' + x.innerText.replace(/\n/g, ' / ')));
       assert.strictEqual(gst.length, 8);
       assert.strictEqual(gst[0], 'gst-dbn | Dissociation bucco-nasale / Acquis / Pas noté à part, la compétence est acquise');
-      assert.strictEqual(gst[1], 'gst-vdm | Vidage de masque / Partiellement acquis / 1 séance, dernière le 27/11 avec Seb');
+      assert.strictEqual(gst[1], 'gst-vdm | Vidage de masque / Partiellement / 1 séance, dernière le 27/11 avec Seb');
       assert.match(await txt(page, '.journal > li:nth-child(1) .vus'), /Vidage de masque partiellement acquis/);
       // Une semaine plus tard, avec Inès seule.
       await page.click('#tab-soir');

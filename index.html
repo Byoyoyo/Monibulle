@@ -2191,7 +2191,7 @@ function viewSoir(){
         const moi=e.j&&e.j[jkey(S.seance,"g-"+t.id,S.actif)],n=moi?moi.n:-1,at=' data-action="geste" data-id="'+esc(id)+'" data-t="'+t.id+'"';
         const avant=cursusAvant(e,t.id).length;
         return '<div class="pal-l geste-l" id="dg-'+esc(id)+'-'+t.id+'"><h4>'+esc(t.t)+'</h4><p class="trace">'+(avant?cap(cursusTexte(e,t.id)):"Pas encore noté")+'</p>'
-          +'<div class="seg" role="group" aria-label="'+esc(e.nom+", "+t.t)+'">'+GNIV.map((lib,k)=>'<button type="button" class="g'+k+'" id="gv-'+esc(id)+'-'+t.id+'-'+k+'" aria-pressed="'+(n===k)+'"'+at+' data-n="'+k+'">'+lib+'</button>').join("")+'</div></div>';
+          +'<div class="seg" role="group" aria-label="'+esc(e.nom+", "+t.t)+'">'+GBTN.map((lib,k)=>'<button type="button" class="g'+k+'" id="gv-'+esc(id)+'-'+t.id+'-'+k+'" aria-pressed="'+(n===k)+'"'+at+' data-n="'+k+'">'+lib+'</button>').join("")+'</div></div>';
       }).join("")+'</div>':"")
       +(ouvert||compsSoir.length?'<div class="bloc bloc-c" id="bc-'+esc(id)+'"><p class="bloc-t">Compétences du Niveau 1</p><p class="bloc-s">'
         +(ouvert?"Les dix compétences officielles. Changez-en une seulement si ce soir fait avancer l\'élève."
@@ -2209,6 +2209,8 @@ function viewSoir(){
    Une séance sur un geste est une ligne du journal de l'élève : le geste, l'étape travaillée, et où il en est à la fin. */
 /* Les mots du moniteur de plongée pour un geste. */
 const GNIV=["Non acquis","Partiellement acquis","Acquis"];
+/* Sur les boutons et les pastilles, le mot court se lit mieux. */
+const GBTN=["Non acquis","Partiellement","Acquis"];
 function cursus(e,tid){
   return Object.keys((e&&e.j)||{}).map(k=>e.j[k]).filter(x=>x&&x.k==="geste"&&x.ref===tid)
     .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:String(a.ts||"")<String(b.ts||"")?-1:1);
@@ -2282,7 +2284,7 @@ function openGesteFiche(eid,tid){
     const prev=e.j&&e.j[jkey(S.seance,"g-"+tid,S.actif)];
     openModal('<h2 id="mt">'+esc(t.t)+'</h2><p class="sub">'+esc(e.nom)+', noté au '+fmtC(S.seance)+' à votre nom.</p>'
       +'<div class="seg g-seg" role="group" aria-label="Où en est l\'élève">'
-      +GNIV.map((l,n)=>'<button type="button" class="g'+(n===2?2:n===1?1:0)+'" id="gf-'+n+'" aria-pressed="'+!!(prev&&prev.n===n)+'" data-action="geste-n" data-e="'+esc(eid)+'" data-t="'+tid+'" data-n="'+n+'">'+l+'</button>').join("")+'</div>'
+      +GBTN.map((l,n)=>'<button type="button" class="g'+(n===2?2:n===1?1:0)+'" id="gf-'+n+'" aria-pressed="'+!!(prev&&prev.n===n)+'" data-action="geste-n" data-e="'+esc(eid)+'" data-t="'+tid+'" data-n="'+n+'">'+l+'</button>').join("")+'</div>'
       +'<p class="hint">Acquis ou partiellement acquis, le geste compte comme prérequis prêt. La compétence, elle, se valide avec le bouton « Acquise ».</p>'
       +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
   });
@@ -2302,7 +2304,7 @@ function etatGeste(e,tid){
   if(c.length)return {e:["revoir","progres","maitrise"][c[c.length-1].n],c:c};
   return {e:t&&t.comp&&compOf(e,t.comp).n===2?"acquis":"jamais",c:c};
 }
-const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"Non acquis",progres:"Partiellement acquis",maitrise:"Acquis",acquis:"Acquis"};
+const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"Non acquis",progres:"Partiellement",maitrise:"Acquis",acquis:"Acquis"};
 /* Pour chaque prérequis du geste, les élèves pour qui il n'est pas prêt. */
 function manquesPrereq(tid,els){
   return prereqDe(tid).p.map(p=>({p:p,qui:(els||[]).map(x=>[x[1],etatPrereq(x[1],p)]).filter(q=>!prqPret(q[1]))}));
