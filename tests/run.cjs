@@ -1538,9 +1538,15 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await etape(), 'Débrief');
       assert.deepStrictEqual(await textes('.carte-t h3'), ['Camille R.', 'Inès M.']);
       assert.deepStrictEqual(await textes('#carte-ex3 h4'), ["Réagir à une panne d'air", 'Vidage de masque', 'Se ventiler', 'Appliquer les conduites de sécurité']);
-      // Chaque suivi a son titre : les gestes du soir d'abord, les compétences officielles ensuite.
-      assert.deepStrictEqual(await textes('#carte-ex3 .grp'), ['Les gestes de ce soir', 'Les compétences de la fiche']);
-      assert.strictEqual(await page.evaluate(() => { const c = document.querySelector('#carte-ex3'), g = c.querySelector('.grp-g'), l = c.querySelector('.geste-l'); return !!(g.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING); }), true);
+      // Chaque suivi a son bloc, avec son titre et sa phrase : les exercices de ce soir d'abord, les compétences officielles ensuite.
+      assert.deepStrictEqual(await textes('#carte-ex3 .bloc-t'), ['Ce soir dans l\'eau', 'Compétences du Niveau 1']);
+      assert.deepStrictEqual(await textes('#carte-ex3 .bloc-s'), ['Comment chaque exercice s\'est passé.', 'Les compétences officielles liées à cette séance. Changez-les seulement si ce soir fait avancer l\'élève.']);
+      assert.deepStrictEqual(await textes('#bg-ex3 h4'), ["Réagir à une panne d'air", 'Vidage de masque']);
+      assert.deepStrictEqual(await textes('#bc-ex3 h4'), ['Se ventiler', 'Appliquer les conduites de sécurité']);
+      // Un exercice jamais noté le dit simplement.
+      assert.deepStrictEqual(await textes('#bg-ex3 .trace'), ['Pas encore noté', 'Pas encore noté']);
+      // Les deux blocs ne se confondent pas : chacun son fond.
+      assert.notStrictEqual(await page.$eval('#bg-ex3', b => getComputedStyle(b).backgroundColor), await page.$eval('#bc-ex3', b => getComputedStyle(b).backgroundColor));
       assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#dg-ex3-vdm .seg button')].map(b => b.textContent)), ['À revoir', 'En progrès', 'Maîtrisé']);
       await page.click('#gv-ex3-vdm-1'); await settle(page);
       const g = (await docOf(page, 'eleves/ex3')).j[S8 + '_g-vdm_mseb'];
@@ -1555,6 +1561,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(await txt(page, '#carte-ex3 .carte-t'), /5\/10/);
       await page.click('#plus-ex1');
       assert.strictEqual(await page.locator('#carte-ex1 .pal-l').count(), 12);
+      assert.match(await txt(page, '#bc-ex1 .bloc-s'), /^Les dix compétences officielles\./);
       assert.strictEqual(await page.locator('#carte-ex3 .pal-l').count(), 4, 'les autres cartes ne bougent pas');
       await page.click('#plus-ex1');
       assert.strictEqual(await page.locator('#carte-ex1 .pal-l').count(), 4);

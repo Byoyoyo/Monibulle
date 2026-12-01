@@ -255,9 +255,18 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 .cursus{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;color:var(--muted)}
 .cursus b{color:var(--ink)}
 .geste-fait{color:var(--muted);font-size:.95rem;margin-top:2px}
-/* Sur une carte, le titre d'un groupe se lit comme une étiquette, moins fort que le nom du geste ou de la compétence. */
-.carte-el .grp{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
-.carte-el .grp-g{margin-top:8px;padding-top:0;border-top:0}
+/* Sur une carte, chaque suivi a son bloc : un fond à lui, un titre aussi fort que les noms des gestes, une phrase qui dit à quoi il sert. */
+.carte-el .bloc{margin-top:14px;padding:12px 12px 14px;border-radius:var(--r);border:1.5px solid var(--line)}
+.carte-el .bloc-g{background:var(--accent-soft);border-color:transparent}
+.carte-el .bloc-c{background:var(--sunk)}
+.carte-el .bloc+.bloc{margin-top:18px}
+.bloc-t{font-family:var(--display);font-stretch:85%;font-weight:780;font-size:1.3rem;line-height:1.15}
+.bloc-g .bloc-t{color:var(--accent)}
+.bloc-s{margin-top:2px;color:var(--muted);font-size:.95rem}
+.carte-el .bloc .pal-l:first-of-type{margin-top:10px}
+.carte-el .bloc .pal-l+.pal-l{margin-top:16px}
+.carte-el .bloc .pal-l h4{margin:0}
+.carte-el .bloc .pal-l .trace{margin:-4px 0 2px}
 
 /* Étape 2 : les compétences, trois réponses possibles par ligne */
 .aide{margin-top:4px}

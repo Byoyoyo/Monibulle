@@ -99,18 +99,22 @@ function viewSoir(){
   els.forEach(p=>{
     const id=p[0],e=p[1],st=stats(e),ouvert=Z.plus===id;
     h+='<section class="carte-el" id="carte-'+esc(id)+'"><div class="carte-t"><h3>'+esc(e.nom)+'</h3><span class="fig'+(st.complet?" ok":"")+'">'+st.acq+'<small>/'+NC+'</small></span></div>'
-      // Deux suivis sur la même carte, chacun sous son titre : les gestes travaillés ce soir, puis les compétences officielles de la fiche.
-      +(gestes.length?'<p class="grp grp-g">'+(gestes.length>1?"Les gestes de ce soir":"Le geste de ce soir")+'</p>':"")
+      // Deux suivis sur la même carte, chacun dans son bloc avec un titre et une phrase qui dit à quoi il sert :
+      // les exercices de ce soir, notés sur leur propre échelle, puis les compétences officielles du Niveau 1.
+      +(gestes.length?'<div class="bloc bloc-g" id="bg-'+esc(id)+'"><p class="bloc-t">Ce soir dans l\'eau</p><p class="bloc-s">Comment chaque exercice s\'est passé.</p>'
       +gestes.map(t=>{
         const moi=e.j&&e.j[jkey(S.seance,"g-"+t.id,S.actif)],n=moi?moi.n:-1,at=' data-action="geste" data-id="'+esc(id)+'" data-t="'+t.id+'"';
-        return '<div class="pal-l geste-l" id="dg-'+esc(id)+'-'+t.id+'"><h4>'+esc(t.t)+'</h4><p class="trace">'+cap(cursusTexte(e,t.id))+'</p>'
+        const avant=cursusAvant(e,t.id).length;
+        return '<div class="pal-l geste-l" id="dg-'+esc(id)+'-'+t.id+'"><h4>'+esc(t.t)+'</h4><p class="trace">'+(avant?cap(cursusTexte(e,t.id)):"Pas encore noté")+'</p>'
           +'<div class="seg" role="group" aria-label="'+esc(e.nom+", "+t.t)+'">'+GNIV.map((lib,k)=>'<button type="button" class="g'+k+'" id="gv-'+esc(id)+'-'+t.id+'-'+k+'" aria-pressed="'+(n===k)+'"'+at+' data-n="'+k+'">'+lib+'</button>').join("")+'</div></div>';
-      }).join("")
-      +(gestes.length&&(ouvert||compsSoir.length)?'<p class="grp">'+(ouvert||compsSoir.length>1?"Les compétences de la fiche":"La compétence de la fiche")+'</p>':"")
+      }).join("")+'</div>':"")
+      +(ouvert||compsSoir.length?'<div class="bloc bloc-c" id="bc-'+esc(id)+'"><p class="bloc-t">Compétences du Niveau 1</p><p class="bloc-s">'
+        +(ouvert?"Les dix compétences officielles. Changez-en une seulement si ce soir fait avancer l\'élève."
+          :"Les compétences officielles liées à cette séance. Changez-les seulement si ce soir fait avancer l\'élève.")+'</p>'
       +(ouvert?COMPS:compsSoir).map(c=>{
         const s=compOf(e,c.id),tr=traceDe(s);
         return '<div class="pal-l" id="deb-'+esc(id)+'-'+c.id+'"><h4>'+esc(c.t)+'</h4>'+(tr?'<p class="trace">'+tr+'</p>':"")+troisReponses(id,c.id,s,e.nom+", "+c.t,false)+'</div>';
-      }).join("")
+      }).join("")+'</div>':"")
       +'<p><button type="button" class="link" id="plus-'+esc(id)+'" data-action="soir-plus" data-id="'+esc(id)+'" aria-expanded="'+ouvert+'">'+(ouvert?"Revenir aux compétences du soir":"Autres compétences")+'</button></p>'
       +noteCarte(id,e)+'</section>';
   });
