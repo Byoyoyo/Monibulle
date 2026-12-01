@@ -144,7 +144,7 @@ function cursusTexte(e,tid,tout){
 /* ===== Les prérequis, vus pour chaque élève =====
    Un prérequis est prêt quand l'élève l'a noté « En progrès » ou « Maîtrisé » à sa dernière séance, ou quand la compétence
    du Niveau 1 dont il relève est acquise. L'appli le signale, elle n'interdit rien : c'est le moniteur qui décide. */
-const PRQ_TXT={jamais:"jamais travaillé",revoir:"à revoir",progres:"en progrès",maitrise:"maîtrisé",acquis:"compétence acquise"};
+const PRQ_TXT={jamais:"jamais travaillé",revoir:"à revoir",progres:"en progrès",maitrise:"maîtrisé",acquis:"maîtrisé"};
 const prqPret=x=>x==="acquis"||x==="maitrise"||x==="progres";
 function etatPrereq(e,tid){
   const t=themeDe(tid);
@@ -156,7 +156,7 @@ function etatPrereq(e,tid){
 const INFOS={
   prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté en progrès ou maîtrisé, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
   gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. La compétence se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis."],
-  couleurs:["Les couleurs","Vert, c'est maîtrisé ou acquis. Orange, c'est en cours ou à revoir. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
+  couleurs:["Les couleurs","Vert, c'est maîtrisé. Un geste compte comme maîtrisé quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est en cours ou à revoir. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
 };
 const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
 function openInfo(k){
@@ -188,7 +188,8 @@ function gestesEleve(e,c,s){
   const ok=gs.filter(x=>x[1].e==="maitrise"||x[1].e==="acquis").length;
   const ul='<ul class="gestes-el">'+gs.map(x=>{const t=x[0],g=x[1],d=g.c[g.c.length-1];
     const corps='<span class="g-nm">'+esc(t.t)+'</span>'+pastille(g.e==="jamais"?"vide":g.e,GESTE_TXT[g.e])
-      +(d?'<span class="g-d">'+plur(g.c.length,"séance","séances")+', dernière le '+fmtC(d.d)+' avec '+esc(monNom(d.m))+'</span>':"");
+      +(d?'<span class="g-d">'+plur(g.c.length,"séance","séances")+', dernière le '+fmtC(d.d)+' avec '+esc(monNom(d.m))+'</span>'
+        :g.e==="acquis"?'<span class="g-d">Pas noté à part, la compétence est acquise</span>':"");
     return '<li id="gst-'+t.id+'">'+(ro?'<div class="g-l">'+corps+'</div>'
       :'<button type="button" class="g-l" id="gb-'+t.id+'" data-action="geste-fiche" data-e="'+esc(eid)+'" data-t="'+t.id+'">'+corps+'</button>')+'</li>';}).join("")+'</ul>';
   return '<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' maîtrisés</span></summary>'
@@ -221,7 +222,7 @@ function etatGeste(e,tid){
   if(c.length)return {e:["revoir","progres","maitrise"][c[c.length-1].n],c:c};
   return {e:t&&t.comp&&compOf(e,t.comp).n===2?"acquis":"jamais",c:c};
 }
-const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"À revoir",progres:"En progrès",maitrise:"Maîtrisé",acquis:"Acquis"};
+const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"À revoir",progres:"En progrès",maitrise:"Maîtrisé",acquis:"Maîtrisé"};
 /* Pour chaque prérequis du geste, les élèves pour qui il n'est pas prêt. */
 function manquesPrereq(tid,els){
   return prereqDe(tid).p.map(p=>({p:p,qui:(els||[]).map(x=>[x[1],etatPrereq(x[1],p)]).filter(q=>!prqPret(q[1]))}));
