@@ -417,12 +417,12 @@ const essais = (page, liste) => page.evaluate(async liste => {
     assert.strictEqual(await page.locator('#add-eleve').isHidden(), true);
     await page.click('#row-' + nina);
     await page.waitForSelector('#lv-' + nina + '-c1-1');
-    await page.click('#lv-' + nina + '-c1-1');
+    await page.click('#lv-' + nina + '-c1-2');
     await toastDit(page, /Enregistré/);
     await page.waitForTimeout(300);
     const b = await base(page);
     assert.strictEqual(b.user.email, 'moniteurs.abysse' + D);
-    assert.strictEqual(b.docs['clubs/abysse/eleves/' + nina].comp.c1.n, 1);
+    assert.strictEqual(b.docs['clubs/abysse/eleves/' + nina].comp.c1.n, 2);
     assert.strictEqual(b.docs['clubs/abysse/eleves/' + nina].comp.c1.m, leo);
     assert.deepStrictEqual(await essais(page, [['renommer', 'changer', 'clubs/abysse/eleves/' + nina, 'nom', 'Autre'], ['ajouter', 'poser', 'clubs/abysse/eleves/x', { nom: 'X' }],
       ['moniteur', 'poser', 'clubs/abysse/moniteurs/x', { nom: 'X' }], ['reglages', 'poser', 'clubs/abysse/club/config', { nom: 'X' }], ['nomDuClub', 'changer', 'clubs/abysse', 'nom', 'X'], ['lpc', 'lire', 'clubs/lpc/eleves/e1']]),

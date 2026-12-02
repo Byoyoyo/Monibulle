@@ -726,7 +726,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pm.waitForSelector('#comp-c1');
     assert.strictEqual(await pm.locator('#edit-eleve').isHidden(), true, 'pas de modification du dossier');
     // Noter reste possible.
-    await pm.click('#lv-e1-c1-1');
+    await pm.click('#lv-e1-c10-2');
     await toastDit(pm, /Enregistré/);
     assert.strictEqual(await pm.locator('#noter-eleve').isVisible(), true);
     await pm.click('#tab-club');
@@ -744,7 +744,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pm.locator('#modal .sheet').count(), 0);
     const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
     assert.strictEqual(st.user.email, IDENT);
-    assert.strictEqual(st.docs[LPC + 'eleves/e1'].comp.c1.n, 1);
+    assert.strictEqual(st.docs[LPC + 'eleves/e1'].comp.c10.n, 2);
     await noOverflow(pm);
   });
   await step('une soirée complète avec le code moniteur : la base, qui applique les règles, laisse tout passer', async () => {

@@ -119,7 +119,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(await txt(page, 'h1'), /Camille R\./);
       assert.match(await txt(page, '.lead'), /^8 compétences acquises sur 10$/);
       assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.steps .step')].map(a => a.textContent + ':' + a.getAttribute('aria-current'))), ['Séance:page', 'Compétences:null', 'Fiche:null']);
-      assert.match(await txt(page, '.mot'), /La dernière fois\s*Vendredi 27\/11 avec Paul T\.\s*Bonne aisance en grand bain\. Reprendre la remontée contrôlée avant de valider\.\s*Sécurité partiellement acquise\./);
+      assert.match(await txt(page, '.mot'), /La dernière fois\s*Vendredi 27\/11 avec Paul T\.\s*Bonne aisance en grand bain\. Reprendre la remontée contrôlée avant de valider\.\s*Réagir à un essoufflement partiellement acquis, Sécurité partiellement acquise\./);
       assert.match(await txt(page, '.reste'), /Reste à valider\s*Sécurité\s*, partiellement acquise\s*Retour en surface\s*, partiellement acquise/);
       assert.match(await txt(page, '.seance'), /Séance du vendredi 27 novembre\s*Changer la date/);
       assert.match(await txt(page, '.lbl'), /Qu'avez-vous fait pendant cette séance \?/);
@@ -207,7 +207,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(j1, /Bonne aisance en grand bain\. Reprendre la remontée contrôlée avant de valider\. Paul T\./);
       assert.match(j1, /Palmage et remontée contrôlée à deux\. Seb/);
       assert.match(j1, /Sécurité partiellement acquise, Sécurité acquise\./);
-      assert.match(await txt(page, '.journal > li:nth-child(2)'), /^Vendredi 20\/11\/2026, Paul T\.\s*Remontée un peu rapide sur les deux derniers mètres\.\s*Retour en surface partiellement acquise\./);
+      assert.match(await txt(page, '.journal > li:nth-child(2)'), /^Vendredi 20\/11\/2026, Paul T\.\s*Remontée un peu rapide sur les deux derniers mètres\.\s*Perte de palanquée partiellement acquis, Retour en surface partiellement acquise\./);
       assert.strictEqual(await page.locator('#exp-fiche').count(), 0, 'pas de téléchargement hors plateforme');
       await noOverflow(page);
       await shot(page, 'phone-5-fiche');
@@ -293,7 +293,7 @@ const LONGWAIT = { timeout: 12000 };
     await step('étape 1 pour Inès : le mot de Claire, et pas de liste « reste à valider » quand il reste beaucoup', async () => {
       await page.click('#row-ex3');
       await page.waitForSelector('#continuer');
-      assert.match(await txt(page, '.mot'), /La dernière fois\s*Vendredi 27\/11 avec Claire D\.\s*Absente le 20\. Refaire le vidage de masque en petit bain avant le grand bain\.\s*Se ventiler partiellement acquise, S'équilibrer partiellement acquise\./);
+      assert.match(await txt(page, '.mot'), /La dernière fois\s*Vendredi 27\/11 avec Claire D\.\s*Absente le 20\. Refaire le vidage de masque en petit bain avant le grand bain\.\s*Perfectionnement à l'apnée partiellement acquis, Stabilisation au gilet partiellement acquis, Se ventiler partiellement acquise, S'équilibrer partiellement acquise\./);
       assert.strictEqual(await page.locator('.reste').count(), 0);
       assert.strictEqual(await page.locator('.box').count(), 0);
     });
@@ -1703,8 +1703,19 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.locator('.comps .comp').count(), 10);
       assert.ok(await page.locator('.journal > li').count() >= 1);
       assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
+      // « Partiellement » suppose un geste travaillé : sans geste noté, l'appli refuse et dit quoi faire.
+      const c8 = (await docOf(page, 'eleves/ex4')).comp.c8;
       await page.click('#lv-ex4-c8-1'); await settle(page);
-      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp.c8, { n: 1, d: SEANCE, m: 'mseb' });
+      await toastDit(/^Aucun geste de cette compétence n'a encore été travaillé\. Notez d'abord un geste, la compétence passera d'elle-même en « Partiellement »\.$/);
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp.c8, c8);
+      // À l'inverse, un geste noté fait passer sa compétence « Non acquise » en « Partiellement », jamais plus loin.
+      const c0 = await page.evaluate(() => [...document.querySelectorAll('.gestes-pli')].map(d => d.id.slice(4)).find(id => document.querySelector('#lv-ex4-' + id + '-0').getAttribute('aria-pressed') === 'true'));
+      assert.ok(c0, 'une compétence encore non acquise');
+      await page.click('#gpl-' + c0 + ' summary');
+      await page.locator('#gpl-' + c0 + ' button.g-l').first().click(); await page.waitForSelector('#gf-0');
+      await page.click('#gf-0'); await settle(page);
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp[c0], { n: 1, d: SEANCE, m: 'mseb' });
+      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-1', 'aria-pressed'), 'true');
       await noOverflow(page);
       await shot(page, 'nav2-4-eleve');
       // Les gestes de la compétence se déplient, et chacun se note d'un appui, même hors séance.

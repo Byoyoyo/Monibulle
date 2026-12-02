@@ -124,6 +124,7 @@ const uniq=a=>Array.from(new Set(a));
 function jkey(d,ref,mid){return String(d).replace(/-/g,"")+"_"+ref+"_"+mid;}
 function exemples(){
   const P="mpaul",C="mclaire";
+  const GESTE_EX={c1:"entretien",c2:"sortie",c3:"oreilles",c4:"dorsal",c5:"apnee2",c6:"stab",c7:"especes",c8:"signes",c9:"perte",c10:"essoufflement"};
   function mk(nom,groupe,debut,plan){
     const e={nom:nom,groupe:groupe,debut:debut,exemple:true,archive:false,comp:{},j:{},cree:debut+"T18:00:00.000Z",maj:debut+"T18:00:00.000Z"};
     plan.forEach(function(p){
@@ -133,6 +134,8 @@ function exemples(){
       if(txt)x.txt=txt;
       e.j[jkey(d,ref,m)]=x;
       if(k==="comp")e.comp[ref]={n:n,d:d,m:m};
+      // Une compétence « Partiellement » suppose un geste travaillé : l'exemple en note un, le dernier de la compétence.
+      if(k==="comp"&&n===1&&GESTE_EX[ref]){const g=jkey(d,"g-"+GESTE_EX[ref],m);if(!e.j[g])e.j[g]={k:"geste",ref:GESTE_EX[ref],n:1,e:0,d:d,m:m};}
       e.maj=d+"T21:30:00.000Z";
     });
     return e;
