@@ -17,15 +17,6 @@ function poserNiveau(eid,cid,n){
   const cur=compOf(e,cid);
   // L'ancienne navigation ne note pas les gestes : la règle ne vaut que dans la nouvelle.
   if(NAV2&&n===1&&cur.n!==1&&!gesteTravaille(e,cid))return {r:"sansgeste"};
-  /* Aucun bouton allumé : la compétence n'a pas encore été travaillée. « Non acquise » se note avec sa date,
-     et un second appui sur « Non acquise » déjà allumé l'éteint, pour revenir à « pas encore travaillée ». */
-  if(n===0&&cur.n===0){
-    const key0=jkey(S.seance,cid,S.actif),p0={j:{},maj:now(),comp:{}};
-    p0.comp[cid]=cur.d?{n:0,d:"",m:""}:{n:0,d:S.seance,m:S.actif};
-    p0.j[key0]={k:"comp",ref:cid,n:0,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:""};
-    if(cur.d)p0.j[key0].efface=true;
-    return {r:"ok",p:patchDoc("eleves",eid,p0)};
-  }
   if(cur.n===n){
     // Une compétence acquise garde sa date et son moniteur d'origine, même si on retouche le bouton plus tard.
     if(n===2)return {r:"deja",d:cur.d};
@@ -38,6 +29,12 @@ function poserNiveau(eid,cid,n){
   if(cur.n>0&&cur.d&&S.seance<cur.d)return {r:"ancien",d:cur.d,p:patchDoc("eleves",eid,patch)};
   patch.comp={};
   patch.comp[cid]={n:n,d:S.seance,m:S.actif};
+  /* Une compétence acquise qui redescend ne doit pas effacer ses gestes. Ceux qui n'étaient acquis que par elle
+     sont notés acquis à part, à la date et au nom de la validation, avant qu'elle ne bouge. */
+  if(cur.n===2&&n<2)THEMES.filter(t=>t.comp===cid&&etatGeste(e,t.id).e==="acquis").forEach(t=>{
+    const d=cur.d||S.seance,m=cur.m||S.actif;
+    patch.j[jkey(d,"g-"+t.id,m)]={k:"geste",ref:t.id,n:2,e:3,d:d,m:m,uid:S.uid,ts:now(),auto:true};
+  });
   return {r:"ok",p:patchDoc("eleves",eid,patch)};
 }
 function setNiveau(eid,cid,n){
@@ -438,12 +435,12 @@ function viewEleve(id){
 /* Les trois réponses d'une compétence pour un élève, et la trace de ce qui est déjà noté. */
 function traceDe(s){
   const qui=esc(monNom(s.m).replace(/ (\S{1,3})$/,"\u00A0$1"));
-  return s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:s.d?"Non acquise le "+fmtC(s.d)+" avec "+qui:"Pas encore travaillée";
+  return s.n===2?"Acquise le "+fmtC(s.d)+" avec "+qui:s.n===1?"Vue le "+fmtC(s.d)+" avec "+qui:"";
 }
 function troisReponses(id,cid,s,label,ro){
   const bid="lv-"+esc(id)+"-"+cid+"-",at=' data-action="niveau" data-e="'+esc(id)+'" data-c="'+cid+'"'+(ro?" disabled":"");
   return '<div class="seg" role="group" aria-label="'+esc(label)+'">'
-    +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0&&!!s.d)+'"'+at+' data-n="0">Non acquise</button>'
+    +'<button type="button" class="g0" id="'+bid+'0" aria-pressed="'+(s.n===0)+'"'+at+' data-n="0">Non acquise</button>'
     +'<button type="button" class="g1" id="'+bid+'1" aria-pressed="'+(s.n===1)+'"'+at+' data-n="1">Partiellement</button>'
     +'<button type="button" class="g2" id="'+bid+'2" aria-pressed="'+(s.n===2)+'"'+at+' data-n="2">Acquise</button></div>';
 }

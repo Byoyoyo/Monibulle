@@ -147,7 +147,7 @@ function cursusTexte(e,tid,tout){
 /* ===== Les prérequis, vus pour chaque élève =====
    Un prérequis est prêt quand l'élève l'a noté « Partiellement acquis » ou « Acquis » à sa dernière séance, ou quand la compétence
    du Niveau 1 dont il relève est acquise. L'appli le signale, elle n'interdit rien : c'est le moniteur qui décide. */
-const PRQ_TXT={jamais:"jamais travaillé",revoir:"non acquis",progres:"partiellement acquis",maitrise:"acquis",acquis:"acquis"};
+const PRQ_TXT={jamais:"non acquis",revoir:"non acquis",progres:"partiellement acquis",maitrise:"acquis",acquis:"acquis"};
 const prqPret=x=>x==="acquis"||x==="maitrise"||x==="progres";
 function etatPrereq(e,tid){
   const t=themeDe(tid);
@@ -159,7 +159,7 @@ function etatPrereq(e,tid){
 const INFOS={
   prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté partiellement acquis ou acquis, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
   gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. Dès qu'un geste est noté « Partiellement » ou « Acquis », sa compétence passe en « Partiellement ». Un geste « Non acquis » ne suffit pas. Elle se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis. Quand tous ses gestes sont acquis, la fiche propose de la valider d'un appui."],
-  couleurs:["Les couleurs","Vert, c'est acquis. Un geste compte comme acquis quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est partiellement acquis ou non acquis. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
+  couleurs:["Les couleurs","Vert, c'est acquis. Un geste compte comme acquis quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est partiellement acquis ou non acquis, y compris un geste jamais noté.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
 };
 const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
 function openInfo(k){
@@ -194,7 +194,7 @@ function gestesEleve(e,c,s){
   const ro=readOnly(),eid=S.route.id,gs=ts.map(t=>[t,etatGeste(e,t.id)]);
   const ok=gs.filter(x=>x[1].e==="maitrise"||x[1].e==="acquis").length;
   const ul='<ul class="gestes-el">'+gs.map(x=>{const t=x[0],g=x[1],d=g.c[g.c.length-1];
-    const corps='<span class="g-nm">'+esc(t.t)+'</span>'+pastille(g.e==="jamais"?"vide":g.e,GESTE_TXT[g.e])
+    const corps='<span class="g-nm">'+esc(t.t)+'</span>'+pastille(g.e==="jamais"?"revoir":g.e,GESTE_TXT[g.e])
       +(d?'<span class="g-d">'+plur(g.c.length,"séance","séances")+', dernière le '+fmtC(d.d)+' avec '+esc(monNom(d.m))+'</span>'
         :g.e==="acquis"?'<span class="g-d">Pas noté à part, la compétence est acquise</span>':"");
     return '<li id="gst-'+t.id+'">'+(ro?'<div class="g-l">'+corps+'</div>'
@@ -240,7 +240,8 @@ function etatGeste(e,tid){
   if(der)return {e:["revoir","progres","maitrise"][der.n],c:c};
   return {e:"jamais",c:c};
 }
-const GESTE_TXT={jamais:"Pas encore travaillé",revoir:"Non acquis",progres:"Partiellement",maitrise:"Acquis",acquis:"Acquis"};
+/* Jamais noté ou noté non acquis, c'est la même chose pour le moniteur : « Non acquis ». */
+const GESTE_TXT={jamais:"Non acquis",revoir:"Non acquis",progres:"Partiellement",maitrise:"Acquis",acquis:"Acquis"};
 /* Pour chaque prérequis du geste, les élèves pour qui il n'est pas prêt. */
 function manquesPrereq(tid,els){
   return prereqDe(tid).p.map(p=>({p:p,qui:(els||[]).map(x=>[x[1],etatPrereq(x[1],p)]).filter(q=>!prqPret(q[1]))}));
@@ -271,15 +272,13 @@ function stadeDe(e,tid){const c=cursusAvant(e,tid);return !c.length?1:c[c.length
 function stadeSoir(tid,els){const Z=S.ui.soir;return Z.stades[tid]||String(els.length?Math.min.apply(null,els.map(p=>stadeDe(p[1],tid))):1);}
 /* Où en est l'élève sur le geste, noté par le moniteur à la fin de la séance. */
 /* La compétence suit ses gestes. Un geste noté « Partiellement » ou « Acquis » fait passer une compétence « Non acquise » en « Partiellement ».
-   Un geste « Non acquis » sur une compétence pas encore travaillée la marque « Non acquise ».
    Si plus aucun de ses gestes n'est partiellement acquis, une compétence « Partiellement » revient à « Non acquise ».
    Elle ne passe jamais « Acquise » toute seule et ne quitte jamais « Acquise ». Seul un moniteur E1 ou plus fait bouger une compétence. */
 function leverComp(e,t,patch,n){
   const m=actifM();
   if(!t.comp||!m||!m.niveau)return;
-  const k0=compOf(e,t.comp),cur=k0.n,avance=n>=1||gesteTravaille(e,t.comp,t.id);
-  // Un geste noté « Non acquis » sur une compétence jamais travaillée la marque « Non acquise » : elle a été travaillée.
-  const vers=cur===0&&n>=1?1:cur===1&&!avance?0:cur===0&&!k0.d?0:-1;
+  const cur=compOf(e,t.comp).n,avance=n>=1||gesteTravaille(e,t.comp,t.id);
+  const vers=cur===0&&n>=1?1:cur===1&&!avance?0:-1;
   if(vers<0)return;
   const k=jkey(S.seance,t.comp,S.actif),prev=e.j&&e.j[k];
   patch.j[k]={k:"comp",ref:t.comp,n:vers,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||"",auto:true};
