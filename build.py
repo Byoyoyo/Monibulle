@@ -65,8 +65,8 @@ for r, c in zip(RE_CONSIGNES, consignes):
     m = r.search(open(relais_f, encoding='utf-8').read())
     if not m or m.group(0) != c:
         erreurs.append('relais : une consigne diffère de src/logic.js')
-if 'CONSIGNE_SEANCE' not in artefact or 'const FICHES=' not in site:
-    erreurs.append('assistant de séance : consigne ou fiches absentes')
+if 'CONSIGNE_SEANCE' not in artefact or 'const MFT_COMPS=' not in site:
+    erreurs.append('assistant de séance : consigne ou MFT absents')
 if 'const SITE=false;' not in artefact:
     erreurs.append('artefact, manque : const SITE=false;')
 if erreurs:

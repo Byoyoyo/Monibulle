@@ -1169,7 +1169,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(options[0], 'Choisir un thème');
       assert.strictEqual(options[41], 'Autre thème, à écrire');
       assert.ok(['Saut droit', 'Bascule arrière', 'Canard', 'Phoque'].every(t => options.includes(t)), 'un geste par thème');
-      assert.deepStrictEqual(options.filter(o => /fiche du club/.test(o)), ['Vidage de masque (fiche du club)', 'Découverte du gilet (fiche du club)', 'Réagir à une panne d\'air (fiche du club)']);
+      assert.ok(options.every(o => !/fiche/.test(o)), 'plus aucune « fiche du club »');
       assert.strictEqual(await page.inputValue('#sea-theme'), '');
       // Seb est E1 : pas de profondeur au-delà de 6 mètres.
       assert.deepStrictEqual(await textes('#sea-prof option'), ['1,5 m', '2 m', '3 m', '5 m', '6 m']);
@@ -1179,23 +1179,21 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual((await M()).sampleCalls.length, 0);
       await noOverflow(page);
     });
-    await step('la fiche du club se lit avant de demander quoi que ce soit', async () => {
+    await step('le MFT de la compétence se lit avant de demander quoi que ce soit', async () => {
       await page.selectOption('#sea-theme', 'vdm');
-      assert.strictEqual(await txt(page, '#sea-but'), 'Vider son masque sous l\'eau, sans remonter et sans stress, en gardant les yeux ouverts.');
-      assert.strictEqual(await page.locator('#sea-sans-fiche').count(), 0);
-      await page.click('#sea-fiche');
-      await page.waitForSelector('#fiche-vdm');
-      assert.deepStrictEqual(await textes('#fiche-vdm h4'), ['Pourquoi', 'Prérequis', 'Le geste', 'Progression', 'Critères de réussite', 'Sécurité', 'Fautes fréquentes', 'Pour la suite']);
-      assert.match(await txt(page, '#fiche-vdm'), /À la remontée, ne jamais bloquer sa respiration/);
-      assert.strictEqual(await page.locator('#fiche-vdm .box.warn').count(), 0);
+      assert.strictEqual(await txt(page, '#sea-but'), 'Vider son masque sous l\'eau calmement, sans remonter, dans la zone de 0 à 6 m.');
+      assert.strictEqual((await txt(page, '#sea-mft')).trim(), 'Lire le MFT de la compétence');
+      await page.click('#sea-mft');
+      await page.waitForSelector('#mft-theme');
+      assert.strictEqual(await txt(page, '#mft-theme h3'), 'Se ventiler');
+      assert.deepStrictEqual(await textes('#mft-theme h4'), ['Technique', 'Comportement', 'Théorie', 'Évaluation', 'Cadre du Niveau 1']);
+      assert.match(await txt(page, '#mft-theme'), /Vidage de masque dans la zone de 0 à 6 m/);
+      assert.match(await txt(page, '#mft-theme .hint'), /^Reformulé d'après le MFT Niveau 1 de la FFESSM, version de décembre 2025\. Ouvrir le document officiel$/);
+      assert.match(await page.getAttribute('#mft-theme .hint a', 'href'), /^https:\/\/api\.ffessm\.fr\//);
       await noOverflow(page);
-      await shot(page, 'sea-1-fiche');
-      await page.click('#sea-fiche');
-      assert.strictEqual(await page.locator('#fiche-vdm').count(), 0);
-      await page.selectOption('#sea-theme', 'panne');
-      await page.click('#sea-fiche');
-      assert.match(await txt(page, '#fiche-panne .box.warn'), /^Fiche à compléter et à valider par un moniteur du club\.$/);
-      await page.selectOption('#sea-theme', 'vdm');
+      await shot(page, 'sea-1-mft');
+      await page.click('#sea-mft');
+      assert.strictEqual(await page.locator('#mft-theme').count(), 0);
     });
     await step('Sécurité : le cadre réglementaire suit le lieu, le fond de la fosse et le moniteur', async () => {
       // En grand bain, rien à signaler : ce sont les règles du bassin de 6 m au plus, repliées.
@@ -1243,7 +1241,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.selectOption('#sea-lieu', 'grand');
       assert.strictEqual(await page.locator('#sea-fond').count(), 0);
     });
-    await step('« Proposer une séance » : la demande part sans prénoms, avec la fiche et ce que l\'appli sait des élèves', async () => {
+    await step('« Proposer une séance » : la demande part sans prénoms, avec le MFT et ce que l\'appli sait des élèves', async () => {
       await page.selectOption('#sea-lieu', 'fosse');
       await page.selectOption('#sea-prof', '5');
       await page.selectOption('#sea-duree', '30');
@@ -1256,16 +1254,17 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(envoi, /^Tu aides un moniteur de plongée, initiateur FFESSM/);
       const demande = /<demande>\n([\s\S]*?)\n<\/demande>/.exec(envoi)[1].split('\n');
       assert.strictEqual(demande[0], 'Thème : Vidage de masque (compétence « Se ventiler » du Niveau 1)');
-      assert.strictEqual(demande[1], 'Lieu : Fosse (fond à plus de 6 m), profondeur maximale 5 m');
-      assert.strictEqual(demande[2], 'Temps dans l\'eau : 30 minutes');
-      assert.strictEqual(demande[3], 'Niveau du moniteur : E1');
+      assert.strictEqual(demande[1], 'But de la séance : Vider son masque sous l\'eau calmement, sans remonter, dans la zone de 0 à 6 m.');
+      assert.strictEqual(demande[2], 'Lieu : Fosse (fond à plus de 6 m), profondeur maximale 5 m');
+      assert.strictEqual(demande[3], 'Temps dans l\'eau : 30 minutes');
+      assert.strictEqual(demande[4], 'Niveau du moniteur : E1');
       // Le fond est plus bas que la profondeur de la séance : l'IA doit dire comment la limite est tenue.
-      assert.strictEqual(demande[4], 'Contrainte : la profondeur maximale est de 5 m alors que le fond est plus bas. Dans « Sécurité », dis comment cette limite est matérialisée et surveillée.');
-      assert.strictEqual(demande[5], 'Élèves : 3');
-      assert.match(demande[6], /^- \[E1\] : 8 compétences acquises sur 10, « Se ventiler » acquise\. Sur ce geste, jamais travaillé\. Dernière note d'un moniteur : /);
-      assert.match(demande[7], /^- \[E2\] : 7 compétences acquises sur 10, « Se ventiler » acquise/);
-      assert.match(demande[8], /^- \[E3\] : 4 compétences acquises sur 10, « Se ventiler » partiellement acquise/);
-      assert.strictEqual(demande[9], 'Étape de la progression : perfectionnement, déjà travaillé');
+      assert.strictEqual(demande[5], 'Contrainte : la profondeur maximale est de 5 m alors que le fond est plus bas. Dans « Sécurité », dis comment cette limite est matérialisée et surveillée.');
+      assert.strictEqual(demande[6], 'Élèves : 3');
+      assert.match(demande[7], /^- \[E1\] : 8 compétences acquises sur 10, « Se ventiler » acquise\. Sur ce geste, jamais travaillé\. Dernière note d'un moniteur : /);
+      assert.match(demande[8], /^- \[E2\] : 7 compétences acquises sur 10, « Se ventiler » acquise/);
+      assert.match(demande[9], /^- \[E3\] : 4 compétences acquises sur 10, « Se ventiler » partiellement acquise/);
+      assert.strictEqual(demande[10], 'Étape de la progression : perfectionnement, déjà travaillé');
       assert.strictEqual(demande[demande.length - 1], 'À savoir sur le groupe : [E2] appréhende d\'enlever son masque.');
       // Les prérequis qui manquent partent aussi, prénoms masqués, avec la consigne de commencer par un rappel.
       const iP = demande.indexOf('Prérequis non acquis :');
@@ -1274,14 +1273,15 @@ const LONGWAIT = { timeout: 12000 };
         '- pour « Vidage de masque », « Remontée en expirant » : [E1] jamais travaillé, [E2] jamais travaillé, [E3] jamais travaillé',
         'Contrainte : commence la séance par un court rappel de ces prérequis, ou dis s\'il vaut mieux les travailler à une autre séance.']);
       assert.ok(!/Camille|Hugo|Inès|Noa/.test(envoi), 'aucun prénom dans ce qui part');
-      // Entre <fiche> et </fiche>, le cadre réglementaire d'abord, puis la fiche du club entière.
+      // Entre <fiche> et </fiche>, le cadre réglementaire d'abord, puis le MFT Niveau 1 : son cadre et la compétence travaillée.
       const jointe = envoi.slice(envoi.lastIndexOf('<fiche>\n') + 8, envoi.lastIndexOf('\n</fiche>'));
       assert.match(jointe, /^Cadre réglementaire de cette séance \(Code du sport et manuel fédéral\)\. Respecte-le à la lettre, reprends dans « Sécurité » les points qui concernent la séance et n'ajoute aucune autre règle chiffrée\.\n- Vous êtes E1\. Ici vous ne pouvez pas diriger la plongée, un directeur de plongée E3 \(MF1\) doit être sur place\. Votre palanquée reste entre 0 et 6 m\. \(art\. A322-98 et annexe III-15 a\)\n- Une fosse de plus de 6 m suit les règles du milieu naturel\. \(art\. A322-98\)\n/);
       assert.ok(jointe.includes('\n- Des débutants évoluent entre 0 et 6 m, avec un encadrant E1 au moins et 4 élèves au plus par palanquée. Un plongeur guide de palanquée ou Niveau 4 peut s\'y ajouter. (art. A322-83 et annexe III-16 a)\n'));
       assert.ok(!/Sont sur place|désinfectés|fiche de sécurité/.test(jointe), 'le matériel de secours, l\'hygiène et la fiche de sécurité restent à l\'écran');
-      assert.match(jointe, /\n\nThème : Vidage de masque\nObjectif : Vider son masque sous l'eau/);
-      assert.match(jointe, /Fautes fréquentes et corrections :\n- Souffler par la bouche\. /);
-      assert.match(jointe, /\nPour la suite : [^\n]+$/, 'la fiche du club est entière');
+      assert.match(jointe, /\n\nMFT Niveau 1 de la FFESSM, version de décembre 2025\. C'est la référence fédérale, ne la contredis jamais\.\nCadre du Niveau 1 :\n- Le plongeur Niveau 1 plonge jusqu'à 20 m/);
+      assert.match(jointe, /\n\nCompétence « Se ventiler » :\n- Technique : Ventilation en immersion, ventilation sur tuba et vidage du tuba, vidage du masque, /);
+      assert.match(jointe, /\n- Évaluation : [^\n]+Vidage de masque dans la zone de 0 à 6 m\.[^\n]*$/, 'la compétence est entière');
+      assert.strictEqual((jointe.match(/\n\nCompétence « /g) || []).length, 1);
       assert.ok(jointe.length < 6000);
     });
     await step('la séance proposée s\'affiche en huit parties, avec les prénoms et les rappels fixes', async () => {
@@ -1293,7 +1293,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(cadre.length, 9);
       assert.ok(cadre.some(x => /^Sont sur place avant la mise à l'eau le plan de secours, un moyen d'appeler les secours, de l'eau douce potable, l'oxygène avec son ballon insufflateur, ses masques et un masque à haute concentration, une couverture isothermique, les fiches d'évacuation, un bloc d'air de secours avec son détendeur et une tablette de notation\.\s*Art\. A322-78$/.test(x)));
       assert.match(await txt(page, '#plan-cadre .hint'), /relues en novembre 2026\. Les règles propres aux plongeurs de moins de 14 ans n'y figurent pas\. En cas de doute, le texte officiel et votre directeur de plongée font foi\.$/);
-      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA à partir de la fiche du club\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
+      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA à partir du MFT Niveau 1 de la FFESSM\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
       const lignes = await textes('#sea-plan li');
       assert.ok(lignes.includes('Vérifier le lâcher et la reprise d\'embout de Camille.'));
       assert.ok(lignes.includes('Hugo reprend à l\'étape la plus simple (5 min)'));
@@ -1319,17 +1319,16 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForSelector('#sea-go', LONGWAIT);
       assert.strictEqual(await page.locator('#sea-plan').count(), 0);
     });
-    await step('un thème de la liste sans fiche du club : son but part à la place de la fiche, et l\'écran le dit', async () => {
+    await step('un autre thème de la liste : son but part, avec le MFT de sa compétence', async () => {
       await page.selectOption('#sea-theme', 'lre');
       assert.strictEqual(await txt(page, '#sea-but'), 'Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration.');
-      assert.match(await txt(page, '#sea-sans-fiche'), /^Ce thème n'a pas encore de fiche du club\. La proposition suit la méthode générale, relisez-la d'autant plus\.$/);
-      assert.strictEqual(await page.locator('#sea-fiche').count(), 0);
+      assert.strictEqual(await page.locator('#sea-mft').count(), 1);
       await page.click('#sea-go');
       await page.waitForSelector('#sea-plan');
       const envoi = await dernierEnvoi();
       assert.match(envoi, /<demande>\nThème : Lâcher et reprise d'embout \(compétence « Se ventiler » du Niveau 1\)\nBut de la séance : Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration\.\nLieu : /);
-      assert.ok(envoi.includes('<fiche>\nCadre réglementaire de cette séance') && !/\nThème : [^\n]+\nObjectif : /.test(envoi.slice(envoi.lastIndexOf('<fiche>\n'))), 'le cadre réglementaire part, sans fiche du club');
-      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA, sans fiche du club\./);
+      assert.ok(envoi.includes('<fiche>\nCadre réglementaire de cette séance') && envoi.includes('\n\nCompétence « Se ventiler » :\n'), 'le cadre réglementaire et le MFT de la compétence partent');
+      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA à partir du MFT Niveau 1 de la FFESSM\./);
       assert.match(await txt(page, '#sea-plan .by'), /^Lâcher et reprise d'embout, /);
       // Une séance entière, sans compétence attitrée.
       await page.selectOption('#sea-theme', 'evaluation');
@@ -1340,7 +1339,7 @@ const LONGWAIT = { timeout: 12000 };
     await step('un thème libre : il faut l\'écrire, et la proposition le dit', async () => {
       await page.selectOption('#sea-theme', 'autre');
       await page.waitForSelector('#sea-libre');
-      assert.strictEqual(await page.locator('#sea-fiche').count(), 0);
+      assert.strictEqual(await page.locator('#sea-mft').count(), 0);
       await page.click('#sea-go');
       await toastDit(/^Écrivez le thème de la séance\.$/);
       await page.fill('#sea-libre', 'Lâcher et reprise d\'embout avec Inès');
@@ -1348,8 +1347,10 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForFunction(() => /^Lâcher et reprise d'embout avec Inès, /.test(document.querySelector('#sea-plan .by').textContent));
       const envoi = await dernierEnvoi();
       assert.match(envoi, /<demande>\nThème : Lâcher et reprise d'embout avec \[E3\]\nLieu : /);
-      assert.ok(envoi.includes('<fiche>\nCadre réglementaire de cette séance') && !/\nThème : [^\n]+\nObjectif : /.test(envoi.slice(envoi.lastIndexOf('<fiche>\n'))), 'le cadre réglementaire part, sans fiche du club');
-      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA, sans fiche du club\./);
+      // Un thème libre n'a pas de compétence : le cadre du Niveau 1 part, sans passage de compétence.
+      const jointe = envoi.slice(envoi.lastIndexOf('<fiche>\n'));
+      assert.ok(jointe.startsWith('<fiche>\nCadre réglementaire de cette séance') && jointe.includes('Cadre du Niveau 1 :') && !jointe.includes('Compétence « '));
+      assert.match(await txt(page, '#sea-plan .box.warn'), /^Proposition de l'IA à partir du MFT Niveau 1 de la FFESSM\./);
     });
     await step('thème hors sujet, IA débordée, annulation : on le dit et la proposition d\'avant reste', async () => {
       await page.evaluate(() => { window.__MOCK.sampleSeance = 'Ce thème ne correspond pas à une séance de plongée.'; });
@@ -1378,13 +1379,13 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#prep-sea-c6');
       await page.waitForSelector('#sea-go');
       assert.strictEqual(await hash(page), '#seance');
-      assert.strictEqual(await page.inputValue('#sea-theme'), 'gilet', 'le thème qui a une fiche du club');
+      assert.strictEqual(await page.inputValue('#sea-theme'), 'ballast', 'le premier thème de la compétence');
       assert.deepStrictEqual(await textes('.pal-qui .tags li'), ['Inès M.']);
-      // Une compétence sans fiche : son premier thème est proposé, on en change en un geste.
+      // Une autre compétence : son premier thème est proposé, on en change en un geste.
       await page.click('#tab-tableau');
       await page.click('#prept-c9');
       await page.click('#prep-sea-c9');
-      await page.waitForSelector('#sea-sans-fiche');
+      await page.waitForSelector('#sea-mft');
       assert.strictEqual(await page.inputValue('#sea-theme'), 'rec');
       assert.strictEqual(await txt(page, '#sea-but'), 'Remonter en soufflant en continu, pour ne jamais bloquer sa respiration.');
       assert.deepStrictEqual(errors, []);
@@ -1459,15 +1460,16 @@ const LONGWAIT = { timeout: 12000 };
     });
     await e2.ctx.close();
     const sans = await open(browser, { viewport: { width: 390, height: 780 }, opt: { sample: 'absent' } });
-    await step('sans IA disponible : pas de bouton, mais les fiches du club restent lisibles', async () => {
+    await step('sans IA disponible : pas de bouton, mais le MFT reste consultable', async () => {
       await sans.page.waitForSelector('#qui-mseb', LONGWAIT);
       await sans.page.click('#qui-mseb');
       await aller(sans.page, '#seance', '#sea-theme');
       assert.strictEqual(await sans.page.locator('#sea-go').count(), 0);
-      assert.match(await txt(sans.page, '.box'), /^L'assistant n'est pas disponible ici\. Les fiches du club restent lisibles\.$/);
+      assert.match(await txt(sans.page, '.box'), /^L'assistant n'est pas disponible ici\. Le MFT reste consultable\.$/);
       await sans.page.selectOption('#sea-theme', 'gilet');
-      await sans.page.click('#sea-fiche');
-      await sans.page.waitForSelector('#fiche-gilet');
+      await sans.page.click('#sea-mft');
+      await sans.page.waitForSelector('#mft-theme');
+      assert.strictEqual(await txt(sans.page, '#mft-theme h3'), "S'équilibrer");
     });
     await sans.ctx.close();
   }
@@ -1527,8 +1529,8 @@ const LONGWAIT = { timeout: 12000 };
         'ko | Lâcher et reprise d\'embout | pas-ok:Camille, acquis / pas-ko:Inès, jamais travaillé',
         'ko | Remontée en expirant | pas-ko:Camille, jamais travaillé / pas-ko:Inès, jamais travaillé',
         'info | Savoir se poser capelé sur petit fond | À vérifier par le moniteur']);
-      assert.strictEqual(await txt(page, '#prq-vdm .prq-src'), 'Fiche du LPC. CODEP 01, stage initiateur');
-      assert.strictEqual((await page.textContent('#prq-panne .prq-src')).trim(), 'Fiche du LPC');
+      assert.strictEqual(await txt(page, '#prq-vdm .prq-src'), 'Supports de formation initiateur E1. CODEP 01, stage initiateur');
+      assert.strictEqual((await page.textContent('#prq-panne .prq-src')).trim(), 'Supports de formation initiateur E1');
       // Un geste sans prérequis le dit simplement, et son étiquette n'est pas signalée.
       await page.click('#ge-tuba');
       assert.strictEqual(await txt(page, '#prq-tuba .prq-vide'), 'Aucun prérequis.');
@@ -1562,14 +1564,14 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual(await textes('#sea-duree option'), ['15 minutes', '20 minutes', '30 minutes', '45 minutes', '60 minutes', '75 minutes']);
       assert.strictEqual((await txt(page, 'a.back')).trim(), 'Séance');
       assert.strictEqual(await page.getAttribute('#tab-soir', 'aria-current'), 'page');
-      await page.click('#sea-fiche-vdm');
-      await page.waitForSelector('#fiche-vdm');
+      await page.click('#sea-mft-vdm');
+      await page.waitForSelector('#mft-vdm');
       await page.click('#sea-go');
       await page.waitForSelector('#sea-plan');
       const envoi = await page.evaluate(() => window.__MOCK.sampleCalls.slice(-1)[0].input);
-      assert.match(envoi, /<demande>\nThèmes de la séance, à enchaîner dans la même séance :\n1\. Réagir à une panne d'air \(compétence « Appliquer les conduites de sécurité » du Niveau 1\), étape perfectionnement\n2\. Vidage de masque \(compétence « Se ventiler » du Niveau 1\), étape initiation\nLieu : Grand bain, profondeur maximale 2 m\nTemps dans l'eau : 60 minutes\n/);
+      assert.match(envoi, /<demande>\nThèmes de la séance, à enchaîner dans la même séance :\n1\. Réagir à une panne d'air \(compétence « Appliquer les conduites de sécurité » du Niveau 1\), étape perfectionnement\. But : Signaler la panne d'air et respirer sur l'octopus du guide de palanquée, sans précipitation\.\n2\. Vidage de masque \(compétence « Se ventiler » du Niveau 1\), étape initiation\. But : Vider son masque sous l'eau calmement, sans remonter, dans la zone de 0 à 6 m\.\nLieu : Grand bain, profondeur maximale 2 m\nTemps dans l'eau : 60 minutes\n/);
       assert.match(envoi, /- \[E1\] : 8 compétences acquises sur 10\. Réagir à une panne d'air, jamais travaillé\. Vidage de masque, jamais travaillé\./);
-      assert.ok(envoi.includes('<fiche>\nCadre réglementaire de cette séance') && envoi.includes("\n\nThème : Réagir à une panne d'air\nObjectif : ") && envoi.includes('\n\nThème : Vidage de masque\nObjectif : '), 'le cadre réglementaire et les deux fiches du club sont joints');
+      assert.ok(envoi.includes('<fiche>\nCadre réglementaire de cette séance') && envoi.includes("\n\nCompétence « Appliquer les conduites de sécurité » :\n") && envoi.includes('\n\nCompétence « Se ventiler » :\n'), 'le cadre réglementaire et les deux fiches du club sont joints');
       assert.ok(!/Étape de la progression/.test(envoi.split('<demande>')[2] || envoi.split('<demande>')[1]), 'les étapes sont données thème par thème');
       assert.match(await txt(page, '#sea-plan .by'), /^Réagir à une panne d'air et Vidage de masque, grand bain, 2 m au plus, 60 minutes dans l'eau$/);
       // Sous la proposition, un gros bouton mène au débrief, pour noter après la plongée.
@@ -1722,7 +1724,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 11);
+      assert.strictEqual(await page.locator('#faq details').count(), 12);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });

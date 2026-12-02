@@ -246,7 +246,7 @@ Méthode à suivre, celle de la formation des initiateurs :
 - Quand la demande compte plusieurs thèmes, construis une seule séance qui les enchaîne dans l'ordre le plus logique. Répartis le temps demandé entre eux, annonce cette répartition dans « Dans l'eau », et traite chaque thème dans « Objectif », « Sécurité » et « Fautes fréquentes ». La limite passe alors à 520 mots.
 
 Règles de sécurité :
-- Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
+- Entre <fiche> et </fiche> se trouvent le cadre réglementaire et le MFT Niveau 1 de la FFESSM, la référence fédérale. Appuie-toi d'abord sur eux et n'en contredis aucun point.
 - N'invente aucun chiffre de sécurité (profondeur, durée, nombre d'élèves, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande.
 - Pour l'encadrement, l'effectif et l'organisation du bassin, renvoie aux consignes du directeur de plongée.
 - Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main de l'élève qui réalise l'exercice.
@@ -266,7 +266,7 @@ Réponds en français, sans introduction ni conclusion, avec exactement ces huit
 ## Débriefing
 Dans chaque partie, des lignes courtes qui commencent par « - ». Dans « Dans l'eau », une ligne par exercice, dans l'ordre, avec une durée indicative entre parenthèses, le tout tenant dans le temps demandé. Pas de gras, pas de tableau, 380 mots au plus.`;/*FIN-CONSIGNE-SEANCE*/
 const PARTIES_SEANCE=["Objectif","Pourquoi","Avant de commencer","Sécurité","Briefing","Dans l'eau","Fautes fréquentes","Débriefing"];
-/* Ce que l'IA reçoit pour une séance : la demande du moniteur, puis la fiche du club si le thème en a une. */
+/* Ce que l'IA reçoit pour une séance : la demande du moniteur, puis le cadre réglementaire et le MFT. */
 const contenuSeance=c=>"<demande>\n"+c.demande+"\n</demande>"+(c.fiche?"\n<fiche>\n"+c.fiche+"\n</fiche>":"");
 /* Branchée par la plateforme : iaFn(tâche, contenu, signal). La tâche « corriger » reçoit {texte}, la tâche « seance » {demande, fiche}. */
 let iaFn=null,iaSeq=0;
@@ -335,10 +335,10 @@ function planSections(txt){
 }
 function messageSeance(e){
   const c=e&&e.code;
-  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
+  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur le MFT.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
-  if(c==="reseau")return "Ce téléphone n'est pas connecté à internet. Activez le wifi ou les données mobiles, puis touchez à nouveau « Proposer une séance ». En attendant, la fiche du club reste lisible.";
-  if(c==="injoignable")return "L'assistant ne répond pas depuis ce réseau. Passez en 4G ou sur un autre wifi, puis réessayez. En attendant, la fiche du club reste lisible.";
+  if(c==="reseau")return "Ce téléphone n'est pas connecté à internet. Activez le wifi ou les données mobiles, puis touchez à nouveau « Proposer une séance ».";
+  if(c==="injoignable")return "L'assistant ne répond pas depuis ce réseau. Passez en 4G ou sur un autre wifi, puis réessayez.";
   if(c==="coupe")return "La connexion s'est coupée pendant que l'assistant préparait la séance. Vérifiez votre réseau et réessayez.";
   if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
   if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";

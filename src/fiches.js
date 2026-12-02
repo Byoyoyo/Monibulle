@@ -1,134 +1,70 @@
-/* ===== Les fiches du club =====
-   Une fiche par thème de séance. Elles viennent des cours de la formation initiateur du club, réécrites avec nos mots.
-   L'assistant s'appuie dessus pour proposer une séance : ce qui touche à la sécurité vient d'ici, pas de l'IA.
-   Chaque fiche doit être relue et validée par un moniteur du club avant d'être ajoutée ou modifiée. */
-const FICHES=[
-  {id:"vdm",titre:"Vidage de masque",comp:"c5",
-    objectif:"Vider son masque sous l'eau, sans remonter et sans stress, en gardant les yeux ouverts.",
-    pourquoi:[
-      "Sécurité. De l'eau dans le masque ne doit provoquer ni panique ni remontée précipitée.",
-      "Confort. L'élève retrouve une vision nette sans quitter sa palanquée.",
-      "C'est attendu pour le Niveau 1, sur un fond de 3 à 5 mètres."],
-    prerequis:[
-      "Utiliser palmes, masque et tuba.",
-      "Lâcher et reprendre son embout.",
-      "Remonter en expirant, sans bloquer sa respiration.",
-      "Respirer par la bouche avec le nez dans l'eau, avec puis sans masque."],
-    technique:[
-      "Laisser entrer un peu d'eau dans le masque.",
-      "Appuyer la paume sur le haut du masque, au-dessus du nez. Autre prise possible, tenir le masque sur les côtés entre le pouce et l'index. Dans les deux cas, le haut du masque reste plaqué sur le front.",
-      "Inspirer par la bouche.",
-      "Souffler par le nez, en continu et avec énergie, en levant la tête d'environ 45 degrés.",
-      "Relâcher le masque avant la fin de l'expiration."],
-    progression:[
-      "Masque à moitié rempli, puis rempli entièrement.",
-      "Masque gardé sur le visage, puis retiré et remis.",
-      "En surface, puis à 1 mètre, puis à 3 mètres.",
-      "À l'arrêt, puis en déplacement.",
-      "L'élève remplit lui-même son masque. En fin de progression, c'est le moniteur qui le remplit."],
-    criteres:[
-      "Le masque est vidé en moins de trois expirations.",
-      "L'élève respire normalement avant de vider, sans précipitation.",
-      "Les yeux restent ouverts.",
-      "L'élève ne change pas de profondeur pendant l'exercice."],
-    securite:[
-      "À la descente, équilibrer les oreilles et le masque.",
-      "À la remontée, ne jamais bloquer sa respiration, remonter moins vite que ses petites bulles, faire un tour d'horizon avant la surface.",
-      "Au début, le moniteur tient l'élève par une sangle, prêt à l'aider.",
-      "Rappeler les signes avant la mise à l'eau, dont « ça ne va pas », « on monte » et « fin d'exercice »."],
-    fautes:[
-      ["Souffler par la bouche","Le masque ne se vide pas. Reprendre la respiration par la bouche avec le nez dans l'eau."],
-      ["Souffler trop faiblement ou par à-coups","Le masque ne se vide qu'en partie. Demander une expiration longue et continue."],
-      ["Lever la tête trop tôt, avant de souffler","L'eau entre dans le nez et bloque l'expiration. Commencer à souffler, puis lever la tête."],
-      ["Garder le masque décollé en fin d'expiration","L'eau revient dans le masque. Relâcher avant la fin du souffle."],
-      ["Fermer les yeux","L'élève risque de perdre sa palanquée. Lui demander de regarder le moniteur pendant tout l'exercice."]],
-    suite:"Plusieurs séances sont souvent nécessaires. Montrer les deux prises du masque et laisser l'élève choisir. Une fois le geste acquis en scaphandre, il peut être repris en apnée lors d'une autre séance."},
-
-  {id:"gilet",titre:"Découverte du gilet",comp:"c6",
-    objectif:"Connaître le fonctionnement de son gilet et se stabiliser à quelques dizaines de centimètres du fond, en l'associant au poumon-ballast.",
-    pourquoi:[
-      "En surface, le gilet sert de bouée. Il économise les forces et sécurise un plongeur fatigué.",
-      "En plongée, il permet de régler sa flottabilité et de moins se fatiguer.",
-      "Sécurité. Bien le maîtriser est indispensable pour respecter la vitesse de remontée."],
-    prerequis:[
-      "Poumon-ballast.",
-      "S'équiper, se mettre à l'eau, s'immerger, se déséquiper.",
-      "Vidage de masque, lâcher et reprise d'embout, signes."],
-    technique:[
-      "Présenter le gilet au bord du bassin, avec ses sangles, sa ceinture et ses bretelles.",
-      "Le gonflage se fait au direct system, par petites pressions successives. Un gonflage trop franc fait remonter trop vite.",
-      "Les purges, lente et rapides, haute et basse. Montrer laquelle utiliser selon la position.",
-      "Faire sentir le temps de réaction du gilet, qui n'agit pas tout de suite après un gonflage ou une purge."],
-    progression:[
-      "Au bord, choisir un gilet à sa taille, le fixer sur le bloc et vérifier la fixation en soulevant la bouteille par le gilet.",
-      "Toujours au sec, manipuler le gonflage et les purges.",
-      "Mise à l'eau, immersion, regroupement au fond face au moniteur.",
-      "Démonstration du moniteur, allongé, assis ou vertical. Monter et descendre de quelques centimètres, puis d'un mètre, puis se stabiliser.",
-      "L'élève reproduit, d'abord à l'arrêt.",
-      "Se déplacer stabilisé à 50 centimètres du fond, en suivant la profondeur du moniteur sans toucher le fond.",
-      "Retour en surface en contrôlant sa vitesse de remontée."],
-    criteres:[
-      "L'élève ne confond pas le gonflage et la purge.",
-      "Il dose ses pressions et attend l'effet avant de corriger.",
-      "Il reste stable près du fond sans le toucher et sans remonter."],
-    securite:[
-      "À la descente, équilibrer les oreilles et le masque.",
-      "À la remontée, ne jamais bloquer sa respiration.",
-      "Délimiter la zone de travail, par exemple avec une ligne d'eau.",
-      "Faire dégonfler complètement le gilet entre deux exercices.",
-      "Le moniteur reste tout près de l'élève qui réalise l'exercice, à sa hauteur, prêt à purger son gilet en cas de remontée rapide."],
-    fautes:[
-      ["Confondre la purge et le gonflage","L'effet est l'inverse de celui attendu. Refaire manipuler à sec, en nommant chaque bouton."],
-      ["Gonfler par longues pressions","L'élève décolle et remonte. Revenir à de toutes petites pressions, une à la fois."],
-      ["Mal doser les purges","L'élève retombe au fond. Purger peu et attendre l'effet."],
-      ["Gilet trop petit ou trop serré","L'élève est gêné pour respirer et le gilet manque de volume. Changer de taille avant la mise à l'eau."]],
-    suite:"La séance suivante perfectionne l'usage du gilet. Si le temps manque, garder la mise à l'eau pour la séance d'après et rester sur la découverte au sec."},
-
-  {id:"panne",titre:"Réagir à une panne d'air",comp:"c10",
-    objectif:"Signaler une panne d'air à son moniteur et recevoir son détendeur de secours, sans remonter seul.",
-    pourquoi:[
-      "Sécurité. Une panne d'air ne doit jamais finir en remontée panique.",
-      "Prévention. L'élève apprend d'abord à surveiller son air et à prévenir son moniteur avant d'en manquer."],
-    prerequis:[
-      "Signes de communication.",
-      "Remontée en expirant, sans bloquer sa respiration.",
-      "Lâcher et reprise d'embout, poumons pleins puis poumons vides.",
-      "Vidage de masque, palmage, mises à l'eau et immersion."],
-    technique:[
-      "Faire le signe « je n'ai plus d'air » au moniteur, sans attendre.",
-      "Se rapprocher de lui sans remonter.",
-      "Prendre le détendeur de secours qu'il présente, le mettre en bouche et souffler pour chasser l'eau.",
-      "Retrouver une respiration calme, puis répondre OK.",
-      "Remonter ensemble, à la vitesse du moniteur, sans bloquer sa respiration."],
-    progression:[
-      "Au bord du bassin, apprendre à lire son manomètre, à suivre sa consommation et à prévenir son moniteur.",
-      "Revoir le lâcher et la reprise d'embout.",
-      "Simulation de panne d'air de l'élève vers le moniteur, à l'arrêt et à faible profondeur.",
-      "La même simulation en déplacement.",
-      "Simulation entre élèves, puis de nouveau vers le moniteur."],
-    criteres:[
-      "Le signe est clair et fait sans attendre.",
-      "L'élève ne remonte pas seul.",
-      "Il reprend une respiration calme sur le détendeur de secours avant de remonter."],
-    securite:[
-      "À la descente, équilibrer les oreilles et le masque.",
-      "À la remontée, ne jamais bloquer sa respiration et remonter lentement.",
-      "La panne est toujours simulée, le robinet de l'élève reste ouvert.",
-      "Commencer à faible profondeur. Le moniteur est à portée de main, son détendeur de secours prêt."],
-    fautes:[
-      ["Signe hésitant ou tardif","Le moniteur ne comprend pas. Refaire le signe à sec, puis en immersion à l'arrêt."],
-      ["Retenir sa respiration en attendant l'embout","Garder un filet de bulles, comme pour le lâcher d'embout."],
-      ["Partir vers la surface","Reprendre à l'arrêt, plus près du moniteur, avant de refaire en déplacement."]],
-    suite:"Le cursus du club étale ce thème sur plusieurs séances, de l'initiation à la maîtrise.",
-    aRevoir:true}
+/* ===== Le MFT Niveau 1 de la FFESSM =====
+   La référence de tous les clubs pour ce qu'on enseigne au Niveau 1 et pour la sécurité. L'assistant le reçoit avec chaque demande
+   de séance et n'a pas le droit de le contredire. Le moniteur peut le lire dans « Préparer ».
+   Reformulé fidèlement, compétence par compétence, d'après la version de décembre 2025 publiée par la commission technique nationale.
+   Les intitulés des gestes et les chiffres sont ceux du document. À relire à chaque nouvelle version publiée par la FFESSM. */
+const MFT_VERSION="décembre 2025";
+const MFT_CADRE=[
+  "Le plongeur Niveau 1 plonge jusqu'à 20 m dans une palanquée conduite par un guide de palanquée, sous la direction d'un directeur de plongée.",
+  "L'enseignement et la validation des compétences se font dans la zone de 0 à 6 m, encadrés par un enseignant E1 au moins.",
+  "En formation technique, un élève peut évoluer jusqu'à 20 m encadré par un E2 au moins (Code du sport, art. A322-83). L'accoutumance à la profondeur est progressive.",
+  "Toutes les compétences doivent être acquises dans les 15 mois qui suivent la première validée.",
+  "La théorie s'évalue à l'oral, en situation, sans examen écrit. L'accent est mis sur la prévention."
 ];
-/* Ces fiches sont celles du LPC. Un autre club ne les voit pas : l'assistant travaille alors sans fiche maison. */
-const ficheDe=id=>CLUB==="lpc"?(FICHES.find(f=>f.id===id)||null):null;
+/* t : technique (les gestes, avec leurs intitulés du MFT), c : comportement, th : théorie, e : modalités d'évaluation. */
+const MFT_COMPS={
+  c1:{t:"Gréage et dégréage, capelage et décapelage, choix de son matériel personnel. Monter et démonter bloc, gilet et détendeur sans erreur, contrôler la pression du bloc et le bon fonctionnement du matériel, se lester correctement selon l'eau.",
+    c:"Autonome, respecte les règles de sécurité, comprend les notions de binôme et d'équipe.",
+    th:"Risques liés à la chute d'un bloc et au matériel sous pression, entretien et hygiène du matériel, flottabilité et lestage.",
+    e:"Gère son matériel sans aide, à terre comme dans l'eau."},
+  c2:{t:"Saut droit, bascule arrière, départ plage en scaphandre et en palmes-masque-tuba, retrait du gilet en surface, sortie de l'eau sur un support.",
+    c:"Veille à sa sécurité et à celle des autres, s'adapte au type d'embarcation, suit les consignes du directeur de plongée.",
+    th:"Chutes et heurts avec l'embarcation ou un autre plongeur, selon la hauteur et le courant.",
+    e:"Suit les consignes du directeur de plongée et maîtrise les techniques courantes. L'entraînement se rapproche le plus possible des conditions réelles."},
+  c3:{t:"Canard et phoque, en scaphandre et en apnée. Lestage correct, équilibre vers 3 m.",
+    c:"Suit les consignes du guide de palanquée pour la descente.",
+    th:"Barotraumatismes des oreilles et des sinus, placage de masque, flottabilité liée à la ventilation, le poumon ballast.",
+    e:"Les deux techniques sont maîtrisées et le plongeur sait descendre rapidement à la demande."},
+  c4:{t:"Palmage ventral en surface, palmage dorsal, palmage de sustentation, palmage en immersion, nage en capelé.",
+    c:"Gère son effort, reste groupé, se tient près du guide de palanquée à la bonne profondeur.",
+    th:"Principes d'appui et de levier de la palme, types de palmes, prévention de l'essoufflement, gestion de la consommation d'air.",
+    e:"Environ 100 m en palmes-masque-tuba en surface, et environ 50 m de nage capelée, par exemple pour simuler un retour au bateau. On regarde la forme et l'efficacité, sans chronomètre."},
+  c5:{t:"Ventilation en immersion, ventilation sur tuba et vidage du tuba, vidage du masque, lâcher et reprise d'embout (par expiration ou par le bouton de surpression), apnée modérée.",
+    c:"Reste dans sa zone de confort, s'aide d'apnées de contrôle, vide son masque calmement dans des situations variées, contrôle sa ventilation à la remontée.",
+    th:"Prévention des barotraumatismes (Valsalva, BTV, Frenzel), des sinus et du placage de masque, prévention de la noyade, consommation d'air et flottabilité.",
+    e:"Gère sa ventilation pendant un effort modéré, léger courant ou retour au bateau. Vidage de masque dans la zone de 0 à 6 m. Apnées inspiratoires et expiratoires de quelques mètres."},
+  c6:{t:"Gestion du gilet de stabilisation (inflateur et purges), poumon ballast, et les deux combinés.",
+    c:"S'équilibre à la demande, réagit aux variations de profondeur, tient une profondeur stable au poumon ballast.",
+    th:"Flottabilité positive, négative et nulle, recherche du bon lestage.",
+    e:"S'équilibre à la demande du guide de palanquée, plusieurs fois, en statique et en déplacement, à plus ou moins 1 mètre."},
+  c7:{t:"Aisance aquatique, déplacement équilibré sans appui, palmage maîtrisé et stabilisation.",
+    c:"Limite son impact sur le milieu, développe son sens de l'observation.",
+    th:"Faune et flore courantes, dangers, respect du vivant, charte internationale du plongeur responsable.",
+    e:"Le comportement responsable s'évalue au cours des plongées en milieu naturel."},
+  c8:{t:"Exécution des signes conventionnels, dont OK, monter, descendre, ça ne va pas, mi-pression, réserve, panne d'air, essoufflement, froid, fin de plongée ou d'exercice.",
+    c:"Attentif, communique de lui-même, fait des signes précis.",
+    th:"Sens des signes et réponses attendues.",
+    e:"Comprend et exécute les signes, en statique et en déplacement, seul ou en groupe, avec précision et rapidité."},
+  c9:{t:"Maîtrise de la vitesse de remontée (palmes et gilet, avec et sans repère visuel), tenue d'un palier y compris en pleine eau, tour d'horizon, gonflage du gilet en surface, remontée en expiration contrôlée depuis une profondeur n'excédant pas 6 m.",
+    c:"Reste avec la palanquée, suit les consignes du guide, signale s'il est séparé du groupe, sait remonter seul.",
+    th:"Barotraumatismes et prévention, surpression pulmonaire, accident de décompression et plongée sans palier, ordinateur et table fédérale (lecture de base), procédures de remontée anormale dont la remontée seul.",
+    e:"Gère sa remontée seul ou en groupe. Pas de critère de temps, on attend une remontée calme à vitesse sûre."},
+  c10:{t:"Application des procédures mises en œuvre par le guide de palanquée (réserve, froid), réaction aux incidents (panne d'air, essoufflement, crampe, malaise), intervention en relais (passage de l'octopus, échange d'embout simulé). La panne d'air se simule par une apnée expiratoire sur 10 m à l'horizontale, avec l'octopus du guide de palanquée.",
+    c:"Applique les procédures sans délai et sans erreur, accepte calmement les décisions du guide, donne de l'air ou aide quand on le lui signale.",
+    th:"Codes de communication, procédures normales et anormales, conduite à tenir en cas de perte de palanquée.",
+    e:"Toutes les situations qui demandent l'intervention du guide de palanquée sont évaluées, de façon répétée et variée."}
+};
+const MFT_PARTIES=[["t","Technique"],["c","Comportement"],["th","Théorie"],["e","Évaluation"]];
+/* Le passage du MFT envoyé à l'IA : le cadre du Niveau 1, puis chaque compétence travaillée, une seule fois chacune. */
+function mftTexte(cids){
+  const L=Array.from(new Set(cids.filter(c=>MFT_COMPS[c])));
+  return "MFT Niveau 1 de la FFESSM, version de "+MFT_VERSION+". C'est la référence fédérale, ne la contredis jamais.\nCadre du Niveau 1 :\n"+MFT_CADRE.map(x=>"- "+x).join("\n")
+    +L.map(id=>{const c=COMPS.find(x=>x.id===id);return "\n\nCompétence « "+(c?c.t:id)+" » :\n"+MFT_PARTIES.map(p=>"- "+p[1]+" : "+MFT_COMPS[id][p[0]]).join("\n");}).join("");
+}
 
 /* ===== Tous les thèmes de séance du Niveau 1 =====
    Rangés par compétence de la fiche de suivi : [compétence, identifiant, titre, but de la séance en une phrase].
-   Un thème qui porte l'identifiant d'une fiche ci-dessus s'appuie sur elle. Les autres suivent la méthode générale,
-   en attendant leur fiche. Les trois derniers sont des séances entières, sans compétence attitrée. */
+   L'assistant reçoit, pour chacun, le passage du MFT de sa compétence. Les trois derniers sont des séances entières, sans compétence attitrée. */
 const THEMES=[
   ["c1","greer","Gréer et dégréer son scaphandre","Monter son bloc, son gilet et son détendeur, vérifier que tout fonctionne, puis tout démonter et ranger."],
   ["c1","pmt","Palmes, masque et tuba","Choisir, régler et utiliser son petit matériel."],
@@ -146,7 +82,7 @@ const THEMES=[
   ["c4","ventral","Palmage ventral","Se déplacer sur le ventre avec un palmage ample et souple, sans s'essouffler."],
   ["c4","dorsal","Palmage dorsal","Se déplacer sur le dos en surface, pour se reposer ou revenir au bord."],
   ["c5","dbn","Dissociation bucco-nasale","Respirer par la bouche sans masque, le nez dans l'eau."],
-  ["c5","vdm","Vidage de masque",""],
+  ["c5","vdm","Vidage de masque","Vider son masque sous l'eau calmement, sans remonter, dans la zone de 0 à 6 m."],
   ["c5","eau-masque","Respirer avec de l'eau dans le masque","Continuer à respirer calmement avec un masque en partie rempli."],
   ["c5","lre","Lâcher et reprise d'embout","Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration."],
   ["c5","embout-tuba","Passage embout et tuba","Passer du détendeur au tuba, puis du tuba au détendeur, en surface."],
@@ -154,12 +90,12 @@ const THEMES=[
   ["c5","apnee","Initiation à l'apnée","Réaliser une courte apnée, calmement, sous la surveillance directe du moniteur."],
   ["c5","apnee2","Perfectionnement à l'apnée","Allonger un peu son apnée et son déplacement, toujours sous la surveillance directe du moniteur."],
   ["c6","ballast","Poumon-ballast","Monter et descendre de quelques dizaines de centimètres avec sa seule respiration."],
-  ["c6","gilet","Découverte du gilet",""],
+  ["c6","gilet","Découverte du gilet","Découvrir l'inflateur et les purges du gilet pour régler sa flottabilité."],
   ["c6","gilet-surface","Le gilet, bouée en surface","Gonfler son gilet pour se reposer en surface sans palmer."],
   ["c6","stab","Stabilisation au gilet","Rester stable en pleine eau en combinant le gilet et le poumon-ballast."],
   ["c8","signes","Signes de plongée","Connaître les signes, y répondre et les utiliser à bon escient."],
   ["c10","air","Surveiller son air","Lire son manomètre et prévenir son moniteur à la mi-pression, puis à la réserve."],
-  ["c10","panne","Réagir à une panne d'air",""],
+  ["c10","panne","Réagir à une panne d'air","Signaler la panne d'air et respirer sur l'octopus du guide de palanquée, sans précipitation."],
   ["c10","palanquee","Évoluer en palanquée","Rester groupé, à portée de vue et à la profondeur de son moniteur."],
   ["c10","essoufflement","Réagir à un essoufflement","Reconnaître un essoufflement, arrêter tout effort et prévenir son moniteur."],
   ["c7","respect","Palmage respectueux du milieu","Palmer sans toucher le fond ni soulever de sédiment."],
@@ -170,25 +106,25 @@ const THEMES=[
   ["","apres-bapteme","Première séance après un baptême","Faire découvrir le matériel et les premières sensations, sans précipiter les exercices."],
   ["","evaluation","Évaluation de fin de Niveau 1","Faire le point sur les dix compétences avant la validation."],
   ["","milieu-naturel","Avant la première plongée en milieu naturel","Préparer l'élève à ce qui change en milieu naturel, la visibilité, le froid et la mise à l'eau."]
-].map(x=>{const f=ficheDe(x[1]);return {comp:x[0],id:x[1],t:f?f.titre:x[2],but:f?f.objectif:x[3],fiche:!!f};});
+].map(x=>({comp:x[0],id:x[1],t:x[2],but:x[3]}));
 const themeDe=id=>THEMES.find(t=>t.id===id)||null;
 
 /* ===== Les prérequis de chaque geste =====
    Ce que l'élève doit déjà savoir faire avant d'aborder le geste. Chaque lien porte sa source :
-   les fiches du LPC, les supports de stage initiateur de comités départementaux de la FFESSM, ou un choix pédagogique
+   les supports de la formation initiateur (E1) suivie au club, ceux de comités départementaux de la FFESSM, ou un choix pédagogique
    qui reste à valider par l'équipe. Le MFT ne donne pas de liste officielle de prérequis.
    « p » liste les gestes de l'appli, que l'on peut vérifier dans le cursus de l'élève. « a » liste ce qui ne se vérifie pas ici. */
 const PRQ_SOURCES={
-  club:"Fiche du LPC",
+  e1:"Supports de formation initiateur E1",
   codep01:"CODEP 01, stage initiateur",
   codep54:"CODEP 54, stage initiateur",
   codep67:"CODEP 67, stage initiateur",
   choix:"Choix pédagogique, à valider"
 };
 const PREREQ={
-  vdm:{src:"club",p:["pmt","dbn","lre","rec"],a:[["Savoir se poser capelé sur petit fond","codep01"]]},
-  gilet:{src:"club",p:["ballast","greer","vdm","lre","signes"],a:[["Se mettre à l'eau et s'immerger","club"]]},
-  panne:{src:"club",p:["signes","rec","lre","vdm"],a:[["Lâcher et reprise d'embout poumons pleins puis poumons vides","club"]]},
+  vdm:{src:"e1",p:["pmt","dbn","lre","rec"],a:[["Savoir se poser capelé sur petit fond","codep01"]]},
+  gilet:{src:"e1",p:["ballast","greer","vdm","lre","signes"],a:[["Se mettre à l'eau et s'immerger","e1"]]},
+  panne:{src:"e1",p:["signes","rec","lre","vdm"],a:[["Lâcher et reprise d'embout poumons pleins puis poumons vides","e1"]]},
   "saut-droit":{src:"codep01",p:["apnee","tuba","sustentation","dbn","gilet-surface"],a:[["Savoir nager","codep01"]]},
   phoque:{src:"codep67",p:["sustentation","oreilles","lestage"],a:[["Apnée expiratoire","codep67"]]},
   lre:{src:"codep54",p:["rec"],a:[["À 3 m seulement, après la remontée en expirant. En petit fond, une courte apnée suffit","codep54"]]},
@@ -217,17 +153,8 @@ const PREREQ={
   especes:{src:"choix",p:["respect"]}
 };
 const prereqDe=id=>PREREQ[id]||{src:"choix",p:[]};
-/* Le thème proposé d'office pour une compétence : celui qui a une fiche du club, sinon le premier. */
-const themeDeComp=cid=>THEMES.find(t=>t.comp===cid&&t.fiche)||THEMES.find(t=>t.comp===cid)||null;
-/* Les parties d'une fiche, dans l'ordre où on les lit. */
-const FICHE_PARTIES=[["pourquoi","Pourquoi"],["prerequis","Prérequis"],["technique","Le geste"],["progression","Progression"],["criteres","Critères de réussite"],["securite","Sécurité"]];
-/* La fiche en texte simple, telle qu'elle est donnée à l'IA. */
-function ficheTexte(f){
-  let t="Thème : "+f.titre+"\nObjectif : "+f.objectif+"\n";
-  FICHE_PARTIES.forEach(p=>{t+=p[1]+" :\n"+f[p[0]].map(x=>"- "+x).join("\n")+"\n";});
-  t+="Fautes fréquentes et corrections :\n"+f.fautes.map(x=>"- "+x[0]+". "+x[1]).join("\n")+"\n";
-  return t+"Pour la suite : "+f.suite;
-}
+/* Le thème proposé d'office pour une compétence : le premier de la liste. */
+const themeDeComp=cid=>THEMES.find(t=>t.comp===cid)||null;
 /* Ce qui vaut pour toutes les séances. Ces rappels sont toujours affichés, ils ne viennent pas de l'IA. */
 /* ===== Le cadre réglementaire d'une séance =====
    Règles relues en novembre 2026 dans le Code du sport (articles A322-71 à A322-101, annexes III-15 a et III-16 a, dans les textes
@@ -275,16 +202,6 @@ function cadreSeance(o){
 function cadreTexte(c){
   return "Cadre réglementaire de cette séance (Code du sport et manuel fédéral). Respecte-le à la lettre, reprends dans « Sécurité » les points qui concernent la séance et n'ajoute aucune autre règle chiffrée.\n"
     +c.alertes.concat(c.regles.filter(x=>!x.ecran)).map(x=>"- "+x.t+" ("+x.ref+")").join("\n");
-}
-/* Une fiche du club réduite à ce qui tient dans la place donnée, sans jamais couper une partie en deux.
-   L'objectif et la sécurité passent d'abord, puis le geste, la progression et les critères. Ce qui saute en dernier recours, ce sont les fautes fréquentes et la suite. */
-function ficheCourte(f,place){
-  const part=k=>{const p=FICHE_PARTIES.find(x=>x[0]===k);return p[1]+" :\n"+f[k].map(x=>"- "+x).join("\n")+"\n";};
-  const blocs=[part("securite"),part("technique"),part("progression"),part("criteres"),part("prerequis"),part("pourquoi"),
-    "Fautes fréquentes et corrections :\n"+f.fautes.map(x=>"- "+x[0]+". "+x[1]).join("\n")+"\n","Pour la suite : "+f.suite+"\n"];
-  let t="Thème : "+f.titre+"\nObjectif : "+f.objectif+"\n";
-  for(const b of blocs){if(t.length+b.length<=place)t+=b;}
-  return t.trim();
 }
 const RAPPELS_SEANCE=[
   "Suivez les consignes du directeur de plongée pour l'encadrement, l'effectif et la zone du bassin.",

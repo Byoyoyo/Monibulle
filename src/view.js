@@ -610,18 +610,20 @@ function carteSeance(){
   return '<a class="card lien ia" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
     +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant propose un déroulé adapté à ces élèves.")+'</span></a>';
 }
-function ficheClubHTML(f){
-  return '<section class="fiche-club" id="fiche-'+f.id+'"><h3>'+esc(f.titre)+'</h3><p>'+esc(f.objectif)+'</p>'
-    +(f.aRevoir?'<p class="box warn">Fiche à compléter et à valider par un moniteur du club.</p>':"")
-    +FICHE_PARTIES.map(p=>'<h4>'+p[1]+'</h4><ul>'+f[p[0]].map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>').join("")
-    +'<h4>Fautes fréquentes</h4><ul>'+f.fautes.map(x=>'<li><b>'+esc(x[0])+'.</b> '+esc(x[1])+'</li>').join("")+'</ul>'
-    +'<h4>Pour la suite</h4><p>'+esc(f.suite)+'</p></section>';
+/* Le passage du MFT d'une compétence, tel que l'assistant le reçoit, avec le lien vers le document officiel. */
+function mftHTML(cid,cle){
+  const m=MFT_COMPS[cid],c=COMPS.find(x=>x.id===cid);if(!m)return "";
+  return '<section class="mft" id="mft-'+esc(cle)+'"><h3>'+esc(c?c.t:"")+'</h3>'
+    +MFT_PARTIES.map(p=>'<h4>'+p[1]+'</h4><p>'+esc(m[p[0]])+'</p>').join("")
+    +'<h4>Cadre du Niveau 1</h4><ul>'+MFT_CADRE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
+    +'<p class="hint">Reformulé d\'après le MFT Niveau 1 de la FFESSM, version de '+MFT_VERSION+'. <a class="link" href="'+MFT_URL+'" target="_blank" rel="noopener">Ouvrir le document officiel</a></p></section>';
 }
+const boutonMFT=(cle,cid,ouv)=>'<button type="button" class="link" id="sea-mft'+(cle?"-"+cle:"")+'" data-action="sea-mft" data-t="'+esc(cle||"")+'" aria-expanded="'+ouv+'">'+(ouv?"Refermer le MFT":"Lire le MFT de la compétence")+'</button>'+(ouv?mftHTML(cid,cle||"theme"):"");
 function planHTML(P){
   const secs=planSections(P.txt);
   let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
     +'<p class="by">'+esc(P.titre)+', '+(P.themes&&P.themes.length>1?"":esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', ')+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
-    +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
+    +'<p class="box warn">Proposition de l\'IA à partir du MFT Niveau 1 de la FFESSM. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
   // Le cadre réglementaire tel qu'il était au moment de la proposition, pour le relire au bord du bassin.
   if(P.cadre&&P.cadre.regles)h+='<div class="cadre" id="plan-cadre"><h3>Le cadre réglementaire</h3>'+cadreHTML(P.cadre,true,"plan")+'</div>';
@@ -635,14 +637,14 @@ function planHTML(P){
 }
 function viewSeance(){
   if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
-  const A=sea(),ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  const A=sea(),ids=palIds(),th=themeDe(A.theme),att=A.etat==="attente",profs=profsPermises();
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const C=cadreSea();
-  const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
+  const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
   let h=(NAV2?'<a class="back" href="#soir" data-go="soir">Séance</a>':'<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a>')+'<h1>Préparer une séance</h1>'
-    +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
+    +'<p class="sub">L\'assistant propose un déroulé à partir du MFT Niveau 1 de la FFESSM et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
     ;
@@ -650,9 +652,8 @@ function viewSeance(){
   const G=NAV2?soir().gestes.map(themeDe).filter(Boolean):[],elsG=ids.map(id=>[id,S.eleves.get(id)]);
   if(G.length){
     h+='<h2>'+(G.length>1?"Thèmes de la séance":"Thème de la séance")+'</h2><ul class="sea-themes">'+G.map(t=>{
-        const fi=ficheDe(t.id),ouv=A.fiche===t.id;
-        return '<li id="st-'+t.id+'"><b>'+esc(t.t)+'</b><span class="by">'+stadeNom(stadeSoir(t.id,elsG)).split(",")[0]+(fi?"":", sans fiche du club")+'</span>'
-          +(fi?'<button type="button" class="link" id="sea-fiche-'+t.id+'" data-action="sea-fiche" data-t="'+t.id+'" aria-expanded="'+ouv+'">'+(ouv?"Refermer la fiche du club":"Lire la fiche du club")+'</button>'+(ouv?ficheClubHTML(fi):""):"")+'</li>';
+        return '<li id="st-'+t.id+'"><b>'+esc(t.t)+'</b><span class="by">'+stadeNom(stadeSoir(t.id,elsG)).split(",")[0]+'</span>'
+          +(t.comp?boutonMFT(t.id,t.comp,A.fiche===t.id):"")+'</li>';
       }).join("")+'</ul><p><button type="button" class="link" id="sea-gestes" data-action="sea-gestes">Changer les gestes ou les étapes</button></p>';
   }else{
     h+='<h2>Thème</h2><div class="field"><label class="sr" for="sea-theme">Thème de la séance</label><select id="sea-theme"><option value="">Choisir un thème</option>'
@@ -660,13 +661,10 @@ function viewSeance(){
     +'<optgroup label="Séances particulières">'+THEMES.filter(t=>!t.comp).map(optTheme).join("")+'</optgroup>'
     +'<option value="autre"'+(A.theme==="autre"?" selected":"")+'>Autre thème, à écrire</option></select></div>';
   if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, nage capelée" value="'+esc(A.libre)+'">'
-    +'<p class="hint">Sans fiche du club, la proposition suit la méthode générale. Relisez-la d\'autant plus.</p></div>';
+    +'<p class="hint">Un thème hors liste n\'a pas de compétence du MFT attitrée. La proposition suit le cadre général du Niveau 1, relisez-la d\'autant plus.</p></div>';
   else if(th){
     h+='<p class="sub" id="sea-but">'+esc(th.but)+'</p>';
-    if(f){
-      h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+(A.fiche===A.theme)+'">'+(A.fiche===A.theme?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
-      if(A.fiche===A.theme)h+=ficheClubHTML(f);
-    }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
+    if(th.comp)h+='<div class="mt8">'+boutonMFT("",th.comp,A.fiche===A.theme)+'</div>';
   }
   h+='<div class="field"><label for="sea-stade">Où en sont-ils sur ce thème ?</label><select id="sea-stade">'+STADES.map(x=>opt(x[0],x[1],A.stade)).join("")+'</select>'
     +'<p class="hint">Un geste se maîtrise rarement en une séance.</p></div>';
@@ -686,7 +684,7 @@ function viewSeance(){
     +'<p><button type="button" class="link" id="cadre-voir" data-action="cadre-voir" aria-expanded="'+(!!A.regles)+'">'+(A.regles?"Refermer les règles":"Lire les "+C.regles.length+" règles qui s'appliquent")+'</button></p></div>';
   if(S.ia)h+='<button type="button" class="btn primary wide go" id="sea-go" data-action="sea-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":A.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
     +(att?'<p class="center"><button type="button" class="link" id="sea-annuler" data-action="sea-annuler">Annuler</button></p>':'<p class="hint center">Comptez une vingtaine de secondes.</p>');
-  else h+='<p class="box">L\'assistant n\'est pas disponible ici. Les fiches du club restent lisibles.</p>';
+  else h+='<p class="box">L\'assistant n\'est pas disponible ici. Le MFT reste consultable.</p>';
   if(A.plan)h+=planHTML(A.plan);
   return h;
 }
@@ -703,15 +701,12 @@ function themesSea(){
   const t=themeDe(S.ui.sea.theme);
   return {liste:t?[t]:[],soiree:false};
 }
-/* Ce que l'IA reçoit entre <fiche> et </fiche> : le cadre réglementaire d'abord, puis les fiches du club.
-   Le relais n'accepte pas plus de 6000 caractères. Quand tout ne tient pas, chaque fiche garde sa part et y loge ses parties les plus utiles. */
-function ficheEnvoi(C,fiches){
+/* Ce que l'IA reçoit entre <fiche> et </fiche> : le cadre réglementaire d'abord, puis le MFT Niveau 1, son cadre et les compétences travaillées.
+   Le relais n'accepte pas plus de 6000 caractères. S'il le faut, on garde les compétences du début de la liste. */
+function ficheEnvoi(C,comps){
   const tete=cadreTexte(C);
-  if(!fiches.length)return tete.slice(0,6000);
-  const entieres=tete+"\n\n"+fiches.map(ficheTexte).join("\n\n");
-  if(entieres.length<=6000)return entieres;
-  const place=Math.floor((6000-tete.length)/fiches.length)-4;
-  return (tete+"\n\n"+fiches.map(f=>ficheCourte(f,place)).join("\n\n")).slice(0,6000);
+  for(let n=comps.length;n>=0;n--){const t=tete+"\n\n"+mftTexte(comps.slice(0,n));if(t.length<=6000)return t;}
+  return tete.slice(0,6000);
 }
 /* Ce qui part vers l'IA : le ou les thèmes, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
 function demandeSeance(){
@@ -722,9 +717,9 @@ function demandeSeance(){
   let d;
   if(G.length>1)d="Thèmes de la séance, à enchaîner dans la même séance :\n"+G.map((t,i)=>{
       const c=compDe(t);
-      return (i+1)+". "+t.t+(c?" (compétence « "+c.t+" » du Niveau 1)":"")+", étape "+stadeNom(etapeDe(t)).split(",")[0].toLowerCase()+(ficheDe(t.id)?"":". But : "+t.but);
+      return (i+1)+". "+t.t+(c?" (compétence « "+c.t+" » du Niveau 1)":"")+", étape "+stadeNom(etapeDe(t)).split(",")[0].toLowerCase()+". But : "+t.but;
     }).join("\n");
-  else d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(un&&!ficheDe(un.id)?"\nBut de la séance : "+un.but:"");
+  else d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(un?"\nBut de la séance : "+un.but:"");
   const C=cadreSea();
   d+="\nLieu : "+lieuNom(A.lieu)+(A.lieu==="fosse"?" ("+(C.profonde?"fond à plus de 6 m":"fond à 6 m au plus")+")":"")+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
     +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
@@ -750,9 +745,9 @@ function demandeSeance(){
   d=monter(240);
   for(const max of [120,60,0]){if(d.length<=2900)break;d=monter(max);}
   d=d.slice(0,2990);
-  const fiches=G.map(t=>ficheDe(t.id)).filter(Boolean);
+  const comps=G.map(t=>t.comp).filter(Boolean);
   return {titre:titre,themes:G.map(t=>t.id),stade:un?etapeDe(un):"",cadre:{alertes:C.alertes,regles:C.regles},
-    corps:{demande:d,fiche:ficheEnvoi(C,fiches)},M:M,fiche:fiches.length>0};
+    corps:{demande:d,fiche:ficheEnvoi(C,comps)},M:M,fiche:true};
 }
 async function lancerSeance(){
   const A=sea();

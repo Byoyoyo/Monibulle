@@ -123,7 +123,7 @@ const A={
     go("seance");
   },
   /* Assistant de séance */
-  "sea-fiche"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
+  "sea-mft"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
   "sea-go"(){lancerSeance();},
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},

@@ -584,11 +584,11 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(recus[0].auth, 'Bearer jeton-faux-uid-club');
     assert.deepStrictEqual(Object.keys(recus[0].corps).sort(), ['demande', 'fiche', 'tache']);
     assert.strictEqual(recus[0].corps.tache, 'seance');
-    assert.match(recus[0].corps.demande, /^Thème : Vidage de masque \(compétence « Se ventiler » du Niveau 1\)\nLieu : Grand bain, profondeur maximale 2 m\nTemps dans l'eau : 60 minutes\nNiveau du moniteur : E1\nÉlèves : 1\n- \[E1\] : /);
+    assert.match(recus[0].corps.demande, /^Thème : Vidage de masque \(compétence « Se ventiler » du Niveau 1\)\nBut de la séance : [^\n]+\nLieu : Grand bain, profondeur maximale 2 m\nTemps dans l'eau : 60 minutes\nNiveau du moniteur : E1\nÉlèves : 1\n- \[E1\] : /);
     assert.ok(!/Camille/.test(JSON.stringify(recus[0].corps)));
     // Le cadre réglementaire part en tête de la fiche, que le relais déjà en place transmet telle quelle : pas besoin de le recoller.
     assert.match(recus[0].corps.fiche, /^Cadre réglementaire de cette séance \(Code du sport et manuel fédéral\)\.[^\n]+\n- En piscine ou en fosse de 6 m au plus, le directeur de plongée est au moins E1\./);
-    assert.match(recus[0].corps.fiche, /\n\nThème : Vidage de masque\nObjectif : /);
+    assert.match(recus[0].corps.fiche, /\n\nMFT Niveau 1 de la FFESSM, version de décembre 2025\.[\s\S]*\n\nCompétence « Se ventiler » :\n- Technique : /);
     assert.ok(recus[0].corps.fiche.length <= 6000 && recus[0].corps.demande.length <= 3000, 'dans les limites du relais');
     assert.deepStrictEqual(await pi.evaluate(() => [...document.querySelectorAll('#sea-plan li')].slice(0, 2).map(x => x.textContent)), ['Camille vide son masque.', 'Masque à moitié rempli (5 min)']);
     // Le relais déployé avant l'assistant ne connaît pas cette tâche : il répond 400.
@@ -597,7 +597,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await toastDit(pi, /L'assistant de séance n'est pas encore branché sur ce site\./);
     reponse = { bloque: true };
     await pi.click('#sea-go');
-    await toastDit(pi, /^L'assistant ne répond pas depuis ce réseau\. Passez en 4G ou sur un autre wifi, puis réessayez\. En attendant, la fiche du club reste lisible\.$/);
+    await toastDit(pi, /^L'assistant ne répond pas depuis ce réseau\. Passez en 4G ou sur un autre wifi, puis réessayez\.$/);
     assert.strictEqual(await pi.locator('#sea-plan').count(), 1, 'la proposition d\'avant reste');
     // La nouvelle adresse ne répond pas (le domaine n'est pas encore branché, ou un réseau la refuse) : l'appli passe par l'ancienne.
     const avant = recus.length;

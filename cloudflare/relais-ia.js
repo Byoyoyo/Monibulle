@@ -1,6 +1,6 @@
 // Relais IA de Monibulle, le site https://monibulle.fr
 // Il fait deux choses avec Workers AI, sur le plan gratuit de Cloudflare : corriger le mot d'une séance,
-// et proposer un déroulé de séance à partir d'une fiche du club.
+// et proposer un déroulé de séance à partir du MFT Niveau 1 de la FFESSM.
 // Pour le seul compte de la plateforme, il crée aussi les deux comptes d'un club qu'on ouvre, et change leurs codes.
 // Il le fait avec une clé de compte de service Google, rangée comme secret du Worker sous le nom COMPTE_GOOGLE.
 // Sans ce secret, tout le reste marche, et la création des comptes répond qu'elle n'est pas branchée.
@@ -34,7 +34,7 @@ const MODELES = [
 const CLES_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const MAX = 1000;          // longueur d'une note à corriger
 const MAX_DEMANDE = 3000;  // la demande de séance : thème, conditions, élèves
-const MAX_FICHE = 6000;    // la fiche du club jointe à la demande
+const MAX_FICHE = 6000;    // le cadre réglementaire et le MFT joints à la demande
 
 /*CONSIGNE-IA*/const CONSIGNE_IA=`Tu mets au propre la note qu'un moniteur de plongée a écrite ou dictée après une séance de formation Niveau 1 (FFESSM). La note est entre les balises <note> et </note>.
 - Corrige l'orthographe, la grammaire et la ponctuation.
@@ -58,7 +58,7 @@ Méthode à suivre, celle de la formation des initiateurs :
 - Quand la demande compte plusieurs thèmes, construis une seule séance qui les enchaîne dans l'ordre le plus logique. Répartis le temps demandé entre eux, annonce cette répartition dans « Dans l'eau », et traite chaque thème dans « Objectif », « Sécurité » et « Fautes fréquentes ». La limite passe alors à 520 mots.
 
 Règles de sécurité :
-- Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
+- Entre <fiche> et </fiche> se trouvent le cadre réglementaire et le MFT Niveau 1 de la FFESSM, la référence fédérale. Appuie-toi d'abord sur eux et n'en contredis aucun point.
 - N'invente aucun chiffre de sécurité (profondeur, durée, nombre d'élèves, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande.
 - Pour l'encadrement, l'effectif et l'organisation du bassin, renvoie aux consignes du directeur de plongée.
 - Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main de l'élève qui réalise l'exercice.
@@ -114,7 +114,7 @@ export default {
       const chaine = v => (typeof v === "string" ? v.trim() : "");
       let consigne, contenu, jetons, limite;
       if (b && b.tache === "seance") {
-        // Proposer une séance : la demande du moniteur, et la fiche du club si le thème en a une.
+        // Proposer une séance : la demande du moniteur, puis le cadre réglementaire et le MFT.
         const demande = chaine(b.demande), fiche = chaine(b.fiche);
         if (!demande || demande.length > MAX_DEMANDE || fiche.length > MAX_FICHE) return json({ erreur: "texte" }, 400);
         consigne = CONSIGNE_SEANCE;

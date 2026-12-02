@@ -369,14 +369,14 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await noOverflow(page);
   });
 
-  await step('l\'assistant d\'un autre club n\'a pas les fiches du LPC', async () => {
+  await step('l\'assistant d\'un autre club s\'appuie lui aussi sur le MFT, la référence de tous les clubs', async () => {
     await page.goto(srv.url + '/?nav=1#seance');
     await page.waitForSelector('#sea-theme');
     const options = await page.evaluate(() => [...document.querySelectorAll('#sea-theme option')].map(o => o.textContent));
     assert.ok(options.length > 30 && options.includes('Vidage de masque'));
-    assert.ok(!options.some(o => /fiche du club/.test(o)), 'aucune fiche du club');
+    assert.ok(!options.some(o => /fiche/.test(o)), 'aucune fiche maison');
     await page.selectOption('#sea-theme', 'vdm');
-    assert.strictEqual(await page.locator('#sea-fiche').count(), 0);
+    assert.strictEqual(await page.locator('#sea-mft').count(), 1);
     await page.goto(srv.url + '/');
     await page.waitForSelector('#tab-club');
   });
@@ -503,10 +503,11 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.waitForSelector('#row-e1');
     assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.card.el .nm')].map(x => x.textContent)), ['Camille R.']);
     assert.deepStrictEqual([await txt(page, '#club-nom'), await txt(page, '.brand .app')], ['LPC', 'Monibulle']);
-    // Le LPC garde ses fiches.
+    // Le LPC a le même assistant, appuyé sur le MFT.
     await page.goto(srv.url + '/?nav=1#seance');
     await page.waitForSelector('#sea-theme');
-    assert.ok((await page.evaluate(() => [...document.querySelectorAll('#sea-theme option')].map(o => o.textContent))).some(o => /Vidage de masque \(fiche du club\)/.test(o)));
+    await page.selectOption('#sea-theme', 'vdm');
+    assert.strictEqual(await page.locator('#sea-mft').count(), 1);
   });
   await step('aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
   await ctx.close();

@@ -216,14 +216,15 @@ main.wrap{padding-top:20px;padding-bottom:120px}
 .ia-fait p{font-size:.98rem}
 .ia-choix{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .ia-choix .btn{min-height:48px}
-/* L'assistant de séance : le choix du thème, la fiche du club, la séance proposée. */
+/* L'assistant de séance : le choix du thème, le passage du MFT, la séance proposée. */
 #sea-theme{font-weight:700;font-size:1.08rem}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.fiche-club{margin-top:10px;padding:2px 16px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
-.fiche-club h3,.plan h3{font-size:1.14rem;font-weight:740;margin-top:18px}
-.fiche-club h4{font-size:.98rem;font-weight:700;margin-top:14px;color:var(--muted)}
-.fiche-club p{margin-top:6px}
-.fiche-club ul,.plan ul{margin:6px 0 0;padding-left:20px;display:grid;gap:5px}
+.mft{margin-top:10px;padding:2px 16px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.mft h3,.plan h3{font-size:1.14rem;font-weight:740;margin-top:18px}
+.mft h4{font-size:.98rem;font-weight:700;margin-top:14px;color:var(--muted)}
+.mft .hint{margin-top:12px}
+.mft p{margin-top:6px}
+.mft ul,.plan ul{margin:6px 0 0;padding-left:20px;display:grid;gap:5px}
 .plan{margin-top:8px}
 .plan .by{color:var(--muted);margin-top:4px}
 .plan ul.rappels{color:var(--muted)}
@@ -787,7 +788,7 @@ Méthode à suivre, celle de la formation des initiateurs :
 - Quand la demande compte plusieurs thèmes, construis une seule séance qui les enchaîne dans l'ordre le plus logique. Répartis le temps demandé entre eux, annonce cette répartition dans « Dans l'eau », et traite chaque thème dans « Objectif », « Sécurité » et « Fautes fréquentes ». La limite passe alors à 520 mots.
 
 Règles de sécurité :
-- Quand une fiche du club est fournie entre <fiche> et </fiche>, appuie-toi d'abord sur elle et n'en contredis aucun point.
+- Entre <fiche> et </fiche> se trouvent le cadre réglementaire et le MFT Niveau 1 de la FFESSM, la référence fédérale. Appuie-toi d'abord sur eux et n'en contredis aucun point.
 - N'invente aucun chiffre de sécurité (profondeur, durée, nombre d'élèves, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande.
 - Pour l'encadrement, l'effectif et l'organisation du bassin, renvoie aux consignes du directeur de plongée.
 - Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main de l'élève qui réalise l'exercice.
@@ -807,7 +808,7 @@ Réponds en français, sans introduction ni conclusion, avec exactement ces huit
 ## Débriefing
 Dans chaque partie, des lignes courtes qui commencent par « - ». Dans « Dans l'eau », une ligne par exercice, dans l'ordre, avec une durée indicative entre parenthèses, le tout tenant dans le temps demandé. Pas de gras, pas de tableau, 380 mots au plus.`;/*FIN-CONSIGNE-SEANCE*/
 const PARTIES_SEANCE=["Objectif","Pourquoi","Avant de commencer","Sécurité","Briefing","Dans l'eau","Fautes fréquentes","Débriefing"];
-/* Ce que l'IA reçoit pour une séance : la demande du moniteur, puis la fiche du club si le thème en a une. */
+/* Ce que l'IA reçoit pour une séance : la demande du moniteur, puis le cadre réglementaire et le MFT. */
 const contenuSeance=c=>"<demande>\n"+c.demande+"\n</demande>"+(c.fiche?"\n<fiche>\n"+c.fiche+"\n</fiche>":"");
 /* Branchée par la plateforme : iaFn(tâche, contenu, signal). La tâche « corriger » reçoit {texte}, la tâche « seance » {demande, fiche}. */
 let iaFn=null,iaSeq=0;
@@ -876,10 +877,10 @@ function planSections(txt){
 }
 function messageSeance(e){
   const c=e&&e.code;
-  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur la fiche du club.";
+  if(c==="quota")return "L'IA a assez travaillé pour aujourd'hui. Réessayez demain, ou appuyez-vous sur le MFT.";
   if(c==="occupe"||c==="rate_limited")return "Trop de demandes d'un coup. Réessayez dans une minute.";
-  if(c==="reseau")return "Ce téléphone n'est pas connecté à internet. Activez le wifi ou les données mobiles, puis touchez à nouveau « Proposer une séance ». En attendant, la fiche du club reste lisible.";
-  if(c==="injoignable")return "L'assistant ne répond pas depuis ce réseau. Passez en 4G ou sur un autre wifi, puis réessayez. En attendant, la fiche du club reste lisible.";
+  if(c==="reseau")return "Ce téléphone n'est pas connecté à internet. Activez le wifi ou les données mobiles, puis touchez à nouveau « Proposer une séance ».";
+  if(c==="injoignable")return "L'assistant ne répond pas depuis ce réseau. Passez en 4G ou sur un autre wifi, puis réessayez.";
   if(c==="coupe")return "La connexion s'est coupée pendant que l'assistant préparait la séance. Vérifiez votre réseau et réessayez.";
   if(c==="delai")return "L'assistant met trop de temps à répondre. Réessayez.";
   if(c==="refuse"||c==="not_granted")return "L'assistant n'est pas autorisé ici.";
@@ -1006,137 +1007,73 @@ function setDoc(coll,id,data){S[coll].set(id,clone(data));render();return write(
 function patchDoc(coll,id,patch){const cur=S[coll].get(id);if(!cur)return Promise.resolve(false);S[coll].set(id,merge(clone(cur),patch));render();return write(coll+"/"+id,"update",patch);}
 function delDoc(coll,id){S[coll].delete(id);render();return write(coll+"/"+id,"delete");}
 
-/* ===== Les fiches du club =====
-   Une fiche par thème de séance. Elles viennent des cours de la formation initiateur du club, réécrites avec nos mots.
-   L'assistant s'appuie dessus pour proposer une séance : ce qui touche à la sécurité vient d'ici, pas de l'IA.
-   Chaque fiche doit être relue et validée par un moniteur du club avant d'être ajoutée ou modifiée. */
-const FICHES=[
-  {id:"vdm",titre:"Vidage de masque",comp:"c5",
-    objectif:"Vider son masque sous l'eau, sans remonter et sans stress, en gardant les yeux ouverts.",
-    pourquoi:[
-      "Sécurité. De l'eau dans le masque ne doit provoquer ni panique ni remontée précipitée.",
-      "Confort. L'élève retrouve une vision nette sans quitter sa palanquée.",
-      "C'est attendu pour le Niveau 1, sur un fond de 3 à 5 mètres."],
-    prerequis:[
-      "Utiliser palmes, masque et tuba.",
-      "Lâcher et reprendre son embout.",
-      "Remonter en expirant, sans bloquer sa respiration.",
-      "Respirer par la bouche avec le nez dans l'eau, avec puis sans masque."],
-    technique:[
-      "Laisser entrer un peu d'eau dans le masque.",
-      "Appuyer la paume sur le haut du masque, au-dessus du nez. Autre prise possible, tenir le masque sur les côtés entre le pouce et l'index. Dans les deux cas, le haut du masque reste plaqué sur le front.",
-      "Inspirer par la bouche.",
-      "Souffler par le nez, en continu et avec énergie, en levant la tête d'environ 45 degrés.",
-      "Relâcher le masque avant la fin de l'expiration."],
-    progression:[
-      "Masque à moitié rempli, puis rempli entièrement.",
-      "Masque gardé sur le visage, puis retiré et remis.",
-      "En surface, puis à 1 mètre, puis à 3 mètres.",
-      "À l'arrêt, puis en déplacement.",
-      "L'élève remplit lui-même son masque. En fin de progression, c'est le moniteur qui le remplit."],
-    criteres:[
-      "Le masque est vidé en moins de trois expirations.",
-      "L'élève respire normalement avant de vider, sans précipitation.",
-      "Les yeux restent ouverts.",
-      "L'élève ne change pas de profondeur pendant l'exercice."],
-    securite:[
-      "À la descente, équilibrer les oreilles et le masque.",
-      "À la remontée, ne jamais bloquer sa respiration, remonter moins vite que ses petites bulles, faire un tour d'horizon avant la surface.",
-      "Au début, le moniteur tient l'élève par une sangle, prêt à l'aider.",
-      "Rappeler les signes avant la mise à l'eau, dont « ça ne va pas », « on monte » et « fin d'exercice »."],
-    fautes:[
-      ["Souffler par la bouche","Le masque ne se vide pas. Reprendre la respiration par la bouche avec le nez dans l'eau."],
-      ["Souffler trop faiblement ou par à-coups","Le masque ne se vide qu'en partie. Demander une expiration longue et continue."],
-      ["Lever la tête trop tôt, avant de souffler","L'eau entre dans le nez et bloque l'expiration. Commencer à souffler, puis lever la tête."],
-      ["Garder le masque décollé en fin d'expiration","L'eau revient dans le masque. Relâcher avant la fin du souffle."],
-      ["Fermer les yeux","L'élève risque de perdre sa palanquée. Lui demander de regarder le moniteur pendant tout l'exercice."]],
-    suite:"Plusieurs séances sont souvent nécessaires. Montrer les deux prises du masque et laisser l'élève choisir. Une fois le geste acquis en scaphandre, il peut être repris en apnée lors d'une autre séance."},
-
-  {id:"gilet",titre:"Découverte du gilet",comp:"c6",
-    objectif:"Connaître le fonctionnement de son gilet et se stabiliser à quelques dizaines de centimètres du fond, en l'associant au poumon-ballast.",
-    pourquoi:[
-      "En surface, le gilet sert de bouée. Il économise les forces et sécurise un plongeur fatigué.",
-      "En plongée, il permet de régler sa flottabilité et de moins se fatiguer.",
-      "Sécurité. Bien le maîtriser est indispensable pour respecter la vitesse de remontée."],
-    prerequis:[
-      "Poumon-ballast.",
-      "S'équiper, se mettre à l'eau, s'immerger, se déséquiper.",
-      "Vidage de masque, lâcher et reprise d'embout, signes."],
-    technique:[
-      "Présenter le gilet au bord du bassin, avec ses sangles, sa ceinture et ses bretelles.",
-      "Le gonflage se fait au direct system, par petites pressions successives. Un gonflage trop franc fait remonter trop vite.",
-      "Les purges, lente et rapides, haute et basse. Montrer laquelle utiliser selon la position.",
-      "Faire sentir le temps de réaction du gilet, qui n'agit pas tout de suite après un gonflage ou une purge."],
-    progression:[
-      "Au bord, choisir un gilet à sa taille, le fixer sur le bloc et vérifier la fixation en soulevant la bouteille par le gilet.",
-      "Toujours au sec, manipuler le gonflage et les purges.",
-      "Mise à l'eau, immersion, regroupement au fond face au moniteur.",
-      "Démonstration du moniteur, allongé, assis ou vertical. Monter et descendre de quelques centimètres, puis d'un mètre, puis se stabiliser.",
-      "L'élève reproduit, d'abord à l'arrêt.",
-      "Se déplacer stabilisé à 50 centimètres du fond, en suivant la profondeur du moniteur sans toucher le fond.",
-      "Retour en surface en contrôlant sa vitesse de remontée."],
-    criteres:[
-      "L'élève ne confond pas le gonflage et la purge.",
-      "Il dose ses pressions et attend l'effet avant de corriger.",
-      "Il reste stable près du fond sans le toucher et sans remonter."],
-    securite:[
-      "À la descente, équilibrer les oreilles et le masque.",
-      "À la remontée, ne jamais bloquer sa respiration.",
-      "Délimiter la zone de travail, par exemple avec une ligne d'eau.",
-      "Faire dégonfler complètement le gilet entre deux exercices.",
-      "Le moniteur reste tout près de l'élève qui réalise l'exercice, à sa hauteur, prêt à purger son gilet en cas de remontée rapide."],
-    fautes:[
-      ["Confondre la purge et le gonflage","L'effet est l'inverse de celui attendu. Refaire manipuler à sec, en nommant chaque bouton."],
-      ["Gonfler par longues pressions","L'élève décolle et remonte. Revenir à de toutes petites pressions, une à la fois."],
-      ["Mal doser les purges","L'élève retombe au fond. Purger peu et attendre l'effet."],
-      ["Gilet trop petit ou trop serré","L'élève est gêné pour respirer et le gilet manque de volume. Changer de taille avant la mise à l'eau."]],
-    suite:"La séance suivante perfectionne l'usage du gilet. Si le temps manque, garder la mise à l'eau pour la séance d'après et rester sur la découverte au sec."},
-
-  {id:"panne",titre:"Réagir à une panne d'air",comp:"c10",
-    objectif:"Signaler une panne d'air à son moniteur et recevoir son détendeur de secours, sans remonter seul.",
-    pourquoi:[
-      "Sécurité. Une panne d'air ne doit jamais finir en remontée panique.",
-      "Prévention. L'élève apprend d'abord à surveiller son air et à prévenir son moniteur avant d'en manquer."],
-    prerequis:[
-      "Signes de communication.",
-      "Remontée en expirant, sans bloquer sa respiration.",
-      "Lâcher et reprise d'embout, poumons pleins puis poumons vides.",
-      "Vidage de masque, palmage, mises à l'eau et immersion."],
-    technique:[
-      "Faire le signe « je n'ai plus d'air » au moniteur, sans attendre.",
-      "Se rapprocher de lui sans remonter.",
-      "Prendre le détendeur de secours qu'il présente, le mettre en bouche et souffler pour chasser l'eau.",
-      "Retrouver une respiration calme, puis répondre OK.",
-      "Remonter ensemble, à la vitesse du moniteur, sans bloquer sa respiration."],
-    progression:[
-      "Au bord du bassin, apprendre à lire son manomètre, à suivre sa consommation et à prévenir son moniteur.",
-      "Revoir le lâcher et la reprise d'embout.",
-      "Simulation de panne d'air de l'élève vers le moniteur, à l'arrêt et à faible profondeur.",
-      "La même simulation en déplacement.",
-      "Simulation entre élèves, puis de nouveau vers le moniteur."],
-    criteres:[
-      "Le signe est clair et fait sans attendre.",
-      "L'élève ne remonte pas seul.",
-      "Il reprend une respiration calme sur le détendeur de secours avant de remonter."],
-    securite:[
-      "À la descente, équilibrer les oreilles et le masque.",
-      "À la remontée, ne jamais bloquer sa respiration et remonter lentement.",
-      "La panne est toujours simulée, le robinet de l'élève reste ouvert.",
-      "Commencer à faible profondeur. Le moniteur est à portée de main, son détendeur de secours prêt."],
-    fautes:[
-      ["Signe hésitant ou tardif","Le moniteur ne comprend pas. Refaire le signe à sec, puis en immersion à l'arrêt."],
-      ["Retenir sa respiration en attendant l'embout","Garder un filet de bulles, comme pour le lâcher d'embout."],
-      ["Partir vers la surface","Reprendre à l'arrêt, plus près du moniteur, avant de refaire en déplacement."]],
-    suite:"Le cursus du club étale ce thème sur plusieurs séances, de l'initiation à la maîtrise.",
-    aRevoir:true}
+/* ===== Le MFT Niveau 1 de la FFESSM =====
+   La référence de tous les clubs pour ce qu'on enseigne au Niveau 1 et pour la sécurité. L'assistant le reçoit avec chaque demande
+   de séance et n'a pas le droit de le contredire. Le moniteur peut le lire dans « Préparer ».
+   Reformulé fidèlement, compétence par compétence, d'après la version de décembre 2025 publiée par la commission technique nationale.
+   Les intitulés des gestes et les chiffres sont ceux du document. À relire à chaque nouvelle version publiée par la FFESSM. */
+const MFT_VERSION="décembre 2025";
+const MFT_CADRE=[
+  "Le plongeur Niveau 1 plonge jusqu'à 20 m dans une palanquée conduite par un guide de palanquée, sous la direction d'un directeur de plongée.",
+  "L'enseignement et la validation des compétences se font dans la zone de 0 à 6 m, encadrés par un enseignant E1 au moins.",
+  "En formation technique, un élève peut évoluer jusqu'à 20 m encadré par un E2 au moins (Code du sport, art. A322-83). L'accoutumance à la profondeur est progressive.",
+  "Toutes les compétences doivent être acquises dans les 15 mois qui suivent la première validée.",
+  "La théorie s'évalue à l'oral, en situation, sans examen écrit. L'accent est mis sur la prévention."
 ];
-/* Ces fiches sont celles du LPC. Un autre club ne les voit pas : l'assistant travaille alors sans fiche maison. */
-const ficheDe=id=>CLUB==="lpc"?(FICHES.find(f=>f.id===id)||null):null;
+/* t : technique (les gestes, avec leurs intitulés du MFT), c : comportement, th : théorie, e : modalités d'évaluation. */
+const MFT_COMPS={
+  c1:{t:"Gréage et dégréage, capelage et décapelage, choix de son matériel personnel. Monter et démonter bloc, gilet et détendeur sans erreur, contrôler la pression du bloc et le bon fonctionnement du matériel, se lester correctement selon l'eau.",
+    c:"Autonome, respecte les règles de sécurité, comprend les notions de binôme et d'équipe.",
+    th:"Risques liés à la chute d'un bloc et au matériel sous pression, entretien et hygiène du matériel, flottabilité et lestage.",
+    e:"Gère son matériel sans aide, à terre comme dans l'eau."},
+  c2:{t:"Saut droit, bascule arrière, départ plage en scaphandre et en palmes-masque-tuba, retrait du gilet en surface, sortie de l'eau sur un support.",
+    c:"Veille à sa sécurité et à celle des autres, s'adapte au type d'embarcation, suit les consignes du directeur de plongée.",
+    th:"Chutes et heurts avec l'embarcation ou un autre plongeur, selon la hauteur et le courant.",
+    e:"Suit les consignes du directeur de plongée et maîtrise les techniques courantes. L'entraînement se rapproche le plus possible des conditions réelles."},
+  c3:{t:"Canard et phoque, en scaphandre et en apnée. Lestage correct, équilibre vers 3 m.",
+    c:"Suit les consignes du guide de palanquée pour la descente.",
+    th:"Barotraumatismes des oreilles et des sinus, placage de masque, flottabilité liée à la ventilation, le poumon ballast.",
+    e:"Les deux techniques sont maîtrisées et le plongeur sait descendre rapidement à la demande."},
+  c4:{t:"Palmage ventral en surface, palmage dorsal, palmage de sustentation, palmage en immersion, nage en capelé.",
+    c:"Gère son effort, reste groupé, se tient près du guide de palanquée à la bonne profondeur.",
+    th:"Principes d'appui et de levier de la palme, types de palmes, prévention de l'essoufflement, gestion de la consommation d'air.",
+    e:"Environ 100 m en palmes-masque-tuba en surface, et environ 50 m de nage capelée, par exemple pour simuler un retour au bateau. On regarde la forme et l'efficacité, sans chronomètre."},
+  c5:{t:"Ventilation en immersion, ventilation sur tuba et vidage du tuba, vidage du masque, lâcher et reprise d'embout (par expiration ou par le bouton de surpression), apnée modérée.",
+    c:"Reste dans sa zone de confort, s'aide d'apnées de contrôle, vide son masque calmement dans des situations variées, contrôle sa ventilation à la remontée.",
+    th:"Prévention des barotraumatismes (Valsalva, BTV, Frenzel), des sinus et du placage de masque, prévention de la noyade, consommation d'air et flottabilité.",
+    e:"Gère sa ventilation pendant un effort modéré, léger courant ou retour au bateau. Vidage de masque dans la zone de 0 à 6 m. Apnées inspiratoires et expiratoires de quelques mètres."},
+  c6:{t:"Gestion du gilet de stabilisation (inflateur et purges), poumon ballast, et les deux combinés.",
+    c:"S'équilibre à la demande, réagit aux variations de profondeur, tient une profondeur stable au poumon ballast.",
+    th:"Flottabilité positive, négative et nulle, recherche du bon lestage.",
+    e:"S'équilibre à la demande du guide de palanquée, plusieurs fois, en statique et en déplacement, à plus ou moins 1 mètre."},
+  c7:{t:"Aisance aquatique, déplacement équilibré sans appui, palmage maîtrisé et stabilisation.",
+    c:"Limite son impact sur le milieu, développe son sens de l'observation.",
+    th:"Faune et flore courantes, dangers, respect du vivant, charte internationale du plongeur responsable.",
+    e:"Le comportement responsable s'évalue au cours des plongées en milieu naturel."},
+  c8:{t:"Exécution des signes conventionnels, dont OK, monter, descendre, ça ne va pas, mi-pression, réserve, panne d'air, essoufflement, froid, fin de plongée ou d'exercice.",
+    c:"Attentif, communique de lui-même, fait des signes précis.",
+    th:"Sens des signes et réponses attendues.",
+    e:"Comprend et exécute les signes, en statique et en déplacement, seul ou en groupe, avec précision et rapidité."},
+  c9:{t:"Maîtrise de la vitesse de remontée (palmes et gilet, avec et sans repère visuel), tenue d'un palier y compris en pleine eau, tour d'horizon, gonflage du gilet en surface, remontée en expiration contrôlée depuis une profondeur n'excédant pas 6 m.",
+    c:"Reste avec la palanquée, suit les consignes du guide, signale s'il est séparé du groupe, sait remonter seul.",
+    th:"Barotraumatismes et prévention, surpression pulmonaire, accident de décompression et plongée sans palier, ordinateur et table fédérale (lecture de base), procédures de remontée anormale dont la remontée seul.",
+    e:"Gère sa remontée seul ou en groupe. Pas de critère de temps, on attend une remontée calme à vitesse sûre."},
+  c10:{t:"Application des procédures mises en œuvre par le guide de palanquée (réserve, froid), réaction aux incidents (panne d'air, essoufflement, crampe, malaise), intervention en relais (passage de l'octopus, échange d'embout simulé). La panne d'air se simule par une apnée expiratoire sur 10 m à l'horizontale, avec l'octopus du guide de palanquée.",
+    c:"Applique les procédures sans délai et sans erreur, accepte calmement les décisions du guide, donne de l'air ou aide quand on le lui signale.",
+    th:"Codes de communication, procédures normales et anormales, conduite à tenir en cas de perte de palanquée.",
+    e:"Toutes les situations qui demandent l'intervention du guide de palanquée sont évaluées, de façon répétée et variée."}
+};
+const MFT_PARTIES=[["t","Technique"],["c","Comportement"],["th","Théorie"],["e","Évaluation"]];
+/* Le passage du MFT envoyé à l'IA : le cadre du Niveau 1, puis chaque compétence travaillée, une seule fois chacune. */
+function mftTexte(cids){
+  const L=Array.from(new Set(cids.filter(c=>MFT_COMPS[c])));
+  return "MFT Niveau 1 de la FFESSM, version de "+MFT_VERSION+". C'est la référence fédérale, ne la contredis jamais.\nCadre du Niveau 1 :\n"+MFT_CADRE.map(x=>"- "+x).join("\n")
+    +L.map(id=>{const c=COMPS.find(x=>x.id===id);return "\n\nCompétence « "+(c?c.t:id)+" » :\n"+MFT_PARTIES.map(p=>"- "+p[1]+" : "+MFT_COMPS[id][p[0]]).join("\n");}).join("");
+}
 
 /* ===== Tous les thèmes de séance du Niveau 1 =====
    Rangés par compétence de la fiche de suivi : [compétence, identifiant, titre, but de la séance en une phrase].
-   Un thème qui porte l'identifiant d'une fiche ci-dessus s'appuie sur elle. Les autres suivent la méthode générale,
-   en attendant leur fiche. Les trois derniers sont des séances entières, sans compétence attitrée. */
+   L'assistant reçoit, pour chacun, le passage du MFT de sa compétence. Les trois derniers sont des séances entières, sans compétence attitrée. */
 const THEMES=[
   ["c1","greer","Gréer et dégréer son scaphandre","Monter son bloc, son gilet et son détendeur, vérifier que tout fonctionne, puis tout démonter et ranger."],
   ["c1","pmt","Palmes, masque et tuba","Choisir, régler et utiliser son petit matériel."],
@@ -1154,7 +1091,7 @@ const THEMES=[
   ["c4","ventral","Palmage ventral","Se déplacer sur le ventre avec un palmage ample et souple, sans s'essouffler."],
   ["c4","dorsal","Palmage dorsal","Se déplacer sur le dos en surface, pour se reposer ou revenir au bord."],
   ["c5","dbn","Dissociation bucco-nasale","Respirer par la bouche sans masque, le nez dans l'eau."],
-  ["c5","vdm","Vidage de masque",""],
+  ["c5","vdm","Vidage de masque","Vider son masque sous l'eau calmement, sans remonter, dans la zone de 0 à 6 m."],
   ["c5","eau-masque","Respirer avec de l'eau dans le masque","Continuer à respirer calmement avec un masque en partie rempli."],
   ["c5","lre","Lâcher et reprise d'embout","Retirer son détendeur, le retrouver et le remettre en bouche, sans jamais bloquer sa respiration."],
   ["c5","embout-tuba","Passage embout et tuba","Passer du détendeur au tuba, puis du tuba au détendeur, en surface."],
@@ -1162,12 +1099,12 @@ const THEMES=[
   ["c5","apnee","Initiation à l'apnée","Réaliser une courte apnée, calmement, sous la surveillance directe du moniteur."],
   ["c5","apnee2","Perfectionnement à l'apnée","Allonger un peu son apnée et son déplacement, toujours sous la surveillance directe du moniteur."],
   ["c6","ballast","Poumon-ballast","Monter et descendre de quelques dizaines de centimètres avec sa seule respiration."],
-  ["c6","gilet","Découverte du gilet",""],
+  ["c6","gilet","Découverte du gilet","Découvrir l'inflateur et les purges du gilet pour régler sa flottabilité."],
   ["c6","gilet-surface","Le gilet, bouée en surface","Gonfler son gilet pour se reposer en surface sans palmer."],
   ["c6","stab","Stabilisation au gilet","Rester stable en pleine eau en combinant le gilet et le poumon-ballast."],
   ["c8","signes","Signes de plongée","Connaître les signes, y répondre et les utiliser à bon escient."],
   ["c10","air","Surveiller son air","Lire son manomètre et prévenir son moniteur à la mi-pression, puis à la réserve."],
-  ["c10","panne","Réagir à une panne d'air",""],
+  ["c10","panne","Réagir à une panne d'air","Signaler la panne d'air et respirer sur l'octopus du guide de palanquée, sans précipitation."],
   ["c10","palanquee","Évoluer en palanquée","Rester groupé, à portée de vue et à la profondeur de son moniteur."],
   ["c10","essoufflement","Réagir à un essoufflement","Reconnaître un essoufflement, arrêter tout effort et prévenir son moniteur."],
   ["c7","respect","Palmage respectueux du milieu","Palmer sans toucher le fond ni soulever de sédiment."],
@@ -1178,25 +1115,25 @@ const THEMES=[
   ["","apres-bapteme","Première séance après un baptême","Faire découvrir le matériel et les premières sensations, sans précipiter les exercices."],
   ["","evaluation","Évaluation de fin de Niveau 1","Faire le point sur les dix compétences avant la validation."],
   ["","milieu-naturel","Avant la première plongée en milieu naturel","Préparer l'élève à ce qui change en milieu naturel, la visibilité, le froid et la mise à l'eau."]
-].map(x=>{const f=ficheDe(x[1]);return {comp:x[0],id:x[1],t:f?f.titre:x[2],but:f?f.objectif:x[3],fiche:!!f};});
+].map(x=>({comp:x[0],id:x[1],t:x[2],but:x[3]}));
 const themeDe=id=>THEMES.find(t=>t.id===id)||null;
 
 /* ===== Les prérequis de chaque geste =====
    Ce que l'élève doit déjà savoir faire avant d'aborder le geste. Chaque lien porte sa source :
-   les fiches du LPC, les supports de stage initiateur de comités départementaux de la FFESSM, ou un choix pédagogique
+   les supports de la formation initiateur (E1) suivie au club, ceux de comités départementaux de la FFESSM, ou un choix pédagogique
    qui reste à valider par l'équipe. Le MFT ne donne pas de liste officielle de prérequis.
    « p » liste les gestes de l'appli, que l'on peut vérifier dans le cursus de l'élève. « a » liste ce qui ne se vérifie pas ici. */
 const PRQ_SOURCES={
-  club:"Fiche du LPC",
+  e1:"Supports de formation initiateur E1",
   codep01:"CODEP 01, stage initiateur",
   codep54:"CODEP 54, stage initiateur",
   codep67:"CODEP 67, stage initiateur",
   choix:"Choix pédagogique, à valider"
 };
 const PREREQ={
-  vdm:{src:"club",p:["pmt","dbn","lre","rec"],a:[["Savoir se poser capelé sur petit fond","codep01"]]},
-  gilet:{src:"club",p:["ballast","greer","vdm","lre","signes"],a:[["Se mettre à l'eau et s'immerger","club"]]},
-  panne:{src:"club",p:["signes","rec","lre","vdm"],a:[["Lâcher et reprise d'embout poumons pleins puis poumons vides","club"]]},
+  vdm:{src:"e1",p:["pmt","dbn","lre","rec"],a:[["Savoir se poser capelé sur petit fond","codep01"]]},
+  gilet:{src:"e1",p:["ballast","greer","vdm","lre","signes"],a:[["Se mettre à l'eau et s'immerger","e1"]]},
+  panne:{src:"e1",p:["signes","rec","lre","vdm"],a:[["Lâcher et reprise d'embout poumons pleins puis poumons vides","e1"]]},
   "saut-droit":{src:"codep01",p:["apnee","tuba","sustentation","dbn","gilet-surface"],a:[["Savoir nager","codep01"]]},
   phoque:{src:"codep67",p:["sustentation","oreilles","lestage"],a:[["Apnée expiratoire","codep67"]]},
   lre:{src:"codep54",p:["rec"],a:[["À 3 m seulement, après la remontée en expirant. En petit fond, une courte apnée suffit","codep54"]]},
@@ -1225,17 +1162,8 @@ const PREREQ={
   especes:{src:"choix",p:["respect"]}
 };
 const prereqDe=id=>PREREQ[id]||{src:"choix",p:[]};
-/* Le thème proposé d'office pour une compétence : celui qui a une fiche du club, sinon le premier. */
-const themeDeComp=cid=>THEMES.find(t=>t.comp===cid&&t.fiche)||THEMES.find(t=>t.comp===cid)||null;
-/* Les parties d'une fiche, dans l'ordre où on les lit. */
-const FICHE_PARTIES=[["pourquoi","Pourquoi"],["prerequis","Prérequis"],["technique","Le geste"],["progression","Progression"],["criteres","Critères de réussite"],["securite","Sécurité"]];
-/* La fiche en texte simple, telle qu'elle est donnée à l'IA. */
-function ficheTexte(f){
-  let t="Thème : "+f.titre+"\nObjectif : "+f.objectif+"\n";
-  FICHE_PARTIES.forEach(p=>{t+=p[1]+" :\n"+f[p[0]].map(x=>"- "+x).join("\n")+"\n";});
-  t+="Fautes fréquentes et corrections :\n"+f.fautes.map(x=>"- "+x[0]+". "+x[1]).join("\n")+"\n";
-  return t+"Pour la suite : "+f.suite;
-}
+/* Le thème proposé d'office pour une compétence : le premier de la liste. */
+const themeDeComp=cid=>THEMES.find(t=>t.comp===cid)||null;
 /* Ce qui vaut pour toutes les séances. Ces rappels sont toujours affichés, ils ne viennent pas de l'IA. */
 /* ===== Le cadre réglementaire d'une séance =====
    Règles relues en novembre 2026 dans le Code du sport (articles A322-71 à A322-101, annexes III-15 a et III-16 a, dans les textes
@@ -1283,16 +1211,6 @@ function cadreSeance(o){
 function cadreTexte(c){
   return "Cadre réglementaire de cette séance (Code du sport et manuel fédéral). Respecte-le à la lettre, reprends dans « Sécurité » les points qui concernent la séance et n'ajoute aucune autre règle chiffrée.\n"
     +c.alertes.concat(c.regles.filter(x=>!x.ecran)).map(x=>"- "+x.t+" ("+x.ref+")").join("\n");
-}
-/* Une fiche du club réduite à ce qui tient dans la place donnée, sans jamais couper une partie en deux.
-   L'objectif et la sécurité passent d'abord, puis le geste, la progression et les critères. Ce qui saute en dernier recours, ce sont les fautes fréquentes et la suite. */
-function ficheCourte(f,place){
-  const part=k=>{const p=FICHE_PARTIES.find(x=>x[0]===k);return p[1]+" :\n"+f[k].map(x=>"- "+x).join("\n")+"\n";};
-  const blocs=[part("securite"),part("technique"),part("progression"),part("criteres"),part("prerequis"),part("pourquoi"),
-    "Fautes fréquentes et corrections :\n"+f.fautes.map(x=>"- "+x[0]+". "+x[1]).join("\n")+"\n","Pour la suite : "+f.suite+"\n"];
-  let t="Thème : "+f.titre+"\nObjectif : "+f.objectif+"\n";
-  for(const b of blocs){if(t.length+b.length<=place)t+=b;}
-  return t.trim();
 }
 const RAPPELS_SEANCE=[
   "Suivez les consignes du directeur de plongée pour l'encadrement, l'effectif et la zone du bassin.",
@@ -1896,18 +1814,20 @@ function carteSeance(){
   return '<a class="card lien ia" id="go-seance" href="#seance" data-go="seance"><span class="nm">'+(P?"Séance préparée":"Préparer la séance")+'</span>'
     +'<span class="info">'+(P?esc(P.titre)+". Touchez pour la relire.":"L'assistant propose un déroulé adapté à ces élèves.")+'</span></a>';
 }
-function ficheClubHTML(f){
-  return '<section class="fiche-club" id="fiche-'+f.id+'"><h3>'+esc(f.titre)+'</h3><p>'+esc(f.objectif)+'</p>'
-    +(f.aRevoir?'<p class="box warn">Fiche à compléter et à valider par un moniteur du club.</p>':"")
-    +FICHE_PARTIES.map(p=>'<h4>'+p[1]+'</h4><ul>'+f[p[0]].map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>').join("")
-    +'<h4>Fautes fréquentes</h4><ul>'+f.fautes.map(x=>'<li><b>'+esc(x[0])+'.</b> '+esc(x[1])+'</li>').join("")+'</ul>'
-    +'<h4>Pour la suite</h4><p>'+esc(f.suite)+'</p></section>';
+/* Le passage du MFT d'une compétence, tel que l'assistant le reçoit, avec le lien vers le document officiel. */
+function mftHTML(cid,cle){
+  const m=MFT_COMPS[cid],c=COMPS.find(x=>x.id===cid);if(!m)return "";
+  return '<section class="mft" id="mft-'+esc(cle)+'"><h3>'+esc(c?c.t:"")+'</h3>'
+    +MFT_PARTIES.map(p=>'<h4>'+p[1]+'</h4><p>'+esc(m[p[0]])+'</p>').join("")
+    +'<h4>Cadre du Niveau 1</h4><ul>'+MFT_CADRE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'
+    +'<p class="hint">Reformulé d\'après le MFT Niveau 1 de la FFESSM, version de '+MFT_VERSION+'. <a class="link" href="'+MFT_URL+'" target="_blank" rel="noopener">Ouvrir le document officiel</a></p></section>';
 }
+const boutonMFT=(cle,cid,ouv)=>'<button type="button" class="link" id="sea-mft'+(cle?"-"+cle:"")+'" data-action="sea-mft" data-t="'+esc(cle||"")+'" aria-expanded="'+ouv+'">'+(ouv?"Refermer le MFT":"Lire le MFT de la compétence")+'</button>'+(ouv?mftHTML(cid,cle||"theme"):"");
 function planHTML(P){
   const secs=planSections(P.txt);
   let h='<section class="plan" id="sea-plan"><h2>Séance proposée</h2>'
     +'<p class="by">'+esc(P.titre)+', '+(P.themes&&P.themes.length>1?"":esc(stadeNom(P.stade||"1").split(",")[0].toLowerCase())+', ')+esc(lieuNom(P.lieu).toLowerCase())+', '+esc(P.prof)+' m au plus, '+esc(P.duree)+' minutes dans l\'eau</p>'
-    +'<p class="box warn">Proposition de l\'IA'+(P.fiche?" à partir de la fiche du club":", sans fiche du club")+'. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
+    +'<p class="box warn">Proposition de l\'IA à partir du MFT Niveau 1 de la FFESSM. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   secs.forEach(s=>{h+=(s.titre?'<h3>'+esc(s.titre)+'</h3>':"")+'<ul>'+s.lignes.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';});
   // Le cadre réglementaire tel qu'il était au moment de la proposition, pour le relire au bord du bassin.
   if(P.cadre&&P.cadre.regles)h+='<div class="cadre" id="plan-cadre"><h3>Le cadre réglementaire</h3>'+cadreHTML(P.cadre,true,"plan")+'</div>';
@@ -1921,14 +1841,14 @@ function planHTML(P){
 }
 function viewSeance(){
   if(readOnly())return '<h1>Préparer une séance</h1><p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
-  const A=sea(),ids=palIds(),th=themeDe(A.theme),f=ficheDe(A.theme),att=A.etat==="attente",profs=profsPermises();
+  const A=sea(),ids=palIds(),th=themeDe(A.theme),att=A.etat==="attente",profs=profsPermises();
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const C=cadreSea();
-  const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+(t.fiche?" (fiche du club)":"")+'</option>';
+  const optTheme=t=>'<option value="'+t.id+'"'+(A.theme===t.id?" selected":"")+'>'+esc(t.t)+'</option>';
   if(profs.indexOf(A.prof)<0)A.prof=profs[profs.length-1];
   const opt=(v,lib,cur)=>'<option value="'+v+'"'+(cur===v?" selected":"")+'>'+lib+'</option>';
   let h=(NAV2?'<a class="back" href="#soir" data-go="soir">Séance</a>':'<a class="back" href="#palanquee" data-go="palanquee">Ma palanquée</a>')+'<h1>Préparer une séance</h1>'
-    +'<p class="sub">L\'assistant propose un déroulé à partir des fiches du club et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
+    +'<p class="sub">L\'assistant propose un déroulé à partir du MFT Niveau 1 de la FFESSM et de ce que l\'appli sait de vos élèves. Vous le relisez et vous l\'adaptez.</p>'
     +'<div class="pal-qui">'+(ids.length?'<ul class="tags">'+ids.map(id=>'<li>'+esc(S.eleves.get(id).nom)+'</li>').join("")+'</ul>':'<p class="sub">Aucun élève choisi, la séance sera générale.</p>')
     +'<button type="button" class="link" id="sea-eleves" data-action="sea-eleves">'+(ids.length?"Changer les élèves":"Choisir les élèves")+'</button></div>'
     ;
@@ -1936,9 +1856,8 @@ function viewSeance(){
   const G=NAV2?soir().gestes.map(themeDe).filter(Boolean):[],elsG=ids.map(id=>[id,S.eleves.get(id)]);
   if(G.length){
     h+='<h2>'+(G.length>1?"Thèmes de la séance":"Thème de la séance")+'</h2><ul class="sea-themes">'+G.map(t=>{
-        const fi=ficheDe(t.id),ouv=A.fiche===t.id;
-        return '<li id="st-'+t.id+'"><b>'+esc(t.t)+'</b><span class="by">'+stadeNom(stadeSoir(t.id,elsG)).split(",")[0]+(fi?"":", sans fiche du club")+'</span>'
-          +(fi?'<button type="button" class="link" id="sea-fiche-'+t.id+'" data-action="sea-fiche" data-t="'+t.id+'" aria-expanded="'+ouv+'">'+(ouv?"Refermer la fiche du club":"Lire la fiche du club")+'</button>'+(ouv?ficheClubHTML(fi):""):"")+'</li>';
+        return '<li id="st-'+t.id+'"><b>'+esc(t.t)+'</b><span class="by">'+stadeNom(stadeSoir(t.id,elsG)).split(",")[0]+'</span>'
+          +(t.comp?boutonMFT(t.id,t.comp,A.fiche===t.id):"")+'</li>';
       }).join("")+'</ul><p><button type="button" class="link" id="sea-gestes" data-action="sea-gestes">Changer les gestes ou les étapes</button></p>';
   }else{
     h+='<h2>Thème</h2><div class="field"><label class="sr" for="sea-theme">Thème de la séance</label><select id="sea-theme"><option value="">Choisir un thème</option>'
@@ -1946,13 +1865,10 @@ function viewSeance(){
     +'<optgroup label="Séances particulières">'+THEMES.filter(t=>!t.comp).map(optTheme).join("")+'</optgroup>'
     +'<option value="autre"'+(A.theme==="autre"?" selected":"")+'>Autre thème, à écrire</option></select></div>';
   if(A.theme==="autre")h+='<div class="field"><label for="sea-libre">Quel thème ?</label><input id="sea-libre" maxlength="80" autocomplete="off" placeholder="Par exemple, nage capelée" value="'+esc(A.libre)+'">'
-    +'<p class="hint">Sans fiche du club, la proposition suit la méthode générale. Relisez-la d\'autant plus.</p></div>';
+    +'<p class="hint">Un thème hors liste n\'a pas de compétence du MFT attitrée. La proposition suit le cadre général du Niveau 1, relisez-la d\'autant plus.</p></div>';
   else if(th){
     h+='<p class="sub" id="sea-but">'+esc(th.but)+'</p>';
-    if(f){
-      h+='<p><button type="button" class="link" id="sea-fiche" data-action="sea-fiche" aria-expanded="'+(A.fiche===A.theme)+'">'+(A.fiche===A.theme?"Refermer la fiche du club":"Lire la fiche du club")+'</button></p>';
-      if(A.fiche===A.theme)h+=ficheClubHTML(f);
-    }else h+='<p class="hint" id="sea-sans-fiche">Ce thème n\'a pas encore de fiche du club. La proposition suit la méthode générale, relisez-la d\'autant plus.</p>';
+    if(th.comp)h+='<div class="mt8">'+boutonMFT("",th.comp,A.fiche===A.theme)+'</div>';
   }
   h+='<div class="field"><label for="sea-stade">Où en sont-ils sur ce thème ?</label><select id="sea-stade">'+STADES.map(x=>opt(x[0],x[1],A.stade)).join("")+'</select>'
     +'<p class="hint">Un geste se maîtrise rarement en une séance.</p></div>';
@@ -1972,7 +1888,7 @@ function viewSeance(){
     +'<p><button type="button" class="link" id="cadre-voir" data-action="cadre-voir" aria-expanded="'+(!!A.regles)+'">'+(A.regles?"Refermer les règles":"Lire les "+C.regles.length+" règles qui s'appliquent")+'</button></p></div>';
   if(S.ia)h+='<button type="button" class="btn primary wide go" id="sea-go" data-action="sea-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":A.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
     +(att?'<p class="center"><button type="button" class="link" id="sea-annuler" data-action="sea-annuler">Annuler</button></p>':'<p class="hint center">Comptez une vingtaine de secondes.</p>');
-  else h+='<p class="box">L\'assistant n\'est pas disponible ici. Les fiches du club restent lisibles.</p>';
+  else h+='<p class="box">L\'assistant n\'est pas disponible ici. Le MFT reste consultable.</p>';
   if(A.plan)h+=planHTML(A.plan);
   return h;
 }
@@ -1989,15 +1905,12 @@ function themesSea(){
   const t=themeDe(S.ui.sea.theme);
   return {liste:t?[t]:[],soiree:false};
 }
-/* Ce que l'IA reçoit entre <fiche> et </fiche> : le cadre réglementaire d'abord, puis les fiches du club.
-   Le relais n'accepte pas plus de 6000 caractères. Quand tout ne tient pas, chaque fiche garde sa part et y loge ses parties les plus utiles. */
-function ficheEnvoi(C,fiches){
+/* Ce que l'IA reçoit entre <fiche> et </fiche> : le cadre réglementaire d'abord, puis le MFT Niveau 1, son cadre et les compétences travaillées.
+   Le relais n'accepte pas plus de 6000 caractères. S'il le faut, on garde les compétences du début de la liste. */
+function ficheEnvoi(C,comps){
   const tete=cadreTexte(C);
-  if(!fiches.length)return tete.slice(0,6000);
-  const entieres=tete+"\n\n"+fiches.map(ficheTexte).join("\n\n");
-  if(entieres.length<=6000)return entieres;
-  const place=Math.floor((6000-tete.length)/fiches.length)-4;
-  return (tete+"\n\n"+fiches.map(f=>ficheCourte(f,place)).join("\n\n")).slice(0,6000);
+  for(let n=comps.length;n>=0;n--){const t=tete+"\n\n"+mftTexte(comps.slice(0,n));if(t.length<=6000)return t;}
+  return tete.slice(0,6000);
 }
 /* Ce qui part vers l'IA : le ou les thèmes, les conditions, et pour chaque élève où il en est. Les prénoms sont remplacés par des repères. */
 function demandeSeance(){
@@ -2008,9 +1921,9 @@ function demandeSeance(){
   let d;
   if(G.length>1)d="Thèmes de la séance, à enchaîner dans la même séance :\n"+G.map((t,i)=>{
       const c=compDe(t);
-      return (i+1)+". "+t.t+(c?" (compétence « "+c.t+" » du Niveau 1)":"")+", étape "+stadeNom(etapeDe(t)).split(",")[0].toLowerCase()+(ficheDe(t.id)?"":". But : "+t.but);
+      return (i+1)+". "+t.t+(c?" (compétence « "+c.t+" » du Niveau 1)":"")+", étape "+stadeNom(etapeDe(t)).split(",")[0].toLowerCase()+". But : "+t.but;
     }).join("\n");
-  else d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(un&&!ficheDe(un.id)?"\nBut de la séance : "+un.but:"");
+  else d="Thème : "+M.cacher(titre)+(comp?" (compétence « "+comp.t+" » du Niveau 1)":"")+(un?"\nBut de la séance : "+un.but:"");
   const C=cadreSea();
   d+="\nLieu : "+lieuNom(A.lieu)+(A.lieu==="fosse"?" ("+(C.profonde?"fond à plus de 6 m":"fond à 6 m au plus")+")":"")+", profondeur maximale "+A.prof+" m\nTemps dans l'eau : "+A.duree+" minutes\n"
     +(m&&m.niveau?"Niveau du moniteur : "+m.niveau+"\n":"");
@@ -2036,9 +1949,9 @@ function demandeSeance(){
   d=monter(240);
   for(const max of [120,60,0]){if(d.length<=2900)break;d=monter(max);}
   d=d.slice(0,2990);
-  const fiches=G.map(t=>ficheDe(t.id)).filter(Boolean);
+  const comps=G.map(t=>t.comp).filter(Boolean);
   return {titre:titre,themes:G.map(t=>t.id),stade:un?etapeDe(un):"",cadre:{alertes:C.alertes,regles:C.regles},
-    corps:{demande:d,fiche:ficheEnvoi(C,fiches)},M:M,fiche:fiches.length>0};
+    corps:{demande:d,fiche:ficheEnvoi(C,comps)},M:M,fiche:true};
 }
 async function lancerSeance(){
   const A=sea();
@@ -2350,7 +2263,8 @@ const FAQ=[
   ["Comment valider un geste déjà acquis ?","Ouvrez la fiche de l'élève dans Promo, dépliez « Les gestes » sous la compétence, puis touchez le geste et choisissez « Acquis ». C'est noté à votre nom et à la date de séance."],
   ["Comment valider une compétence ?","Sur la fiche de l'élève, touchez « Acquise » sous la compétence. La date et votre nom sont enregistrés. Seul un moniteur E1 ou plus peut le faire."],
   ["Qu'est-ce qu'un prérequis ?",INFOS.prq[1]+" "+INFOS.prq[2]],
-  ["D'où viennent les prérequis ?","Des fiches du club et de supports de formation de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
+  ["D'où viennent les prérequis ?","Le MFT ne fixe pas de liste de prérequis. Ils viennent des supports de la formation initiateur E1 et de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
+  ["Sur quoi s'appuie l'assistant de séance ?","Sur le MFT Niveau 1 de la FFESSM, la référence de tous les clubs, et sur le cadre réglementaire du Code du sport. Vous pouvez lire le passage du MFT de chaque compétence dans « Préparer ». L'assistant ne doit jamais le contredire, mais vous restez responsable de la séance."],
   ["Que veulent dire les couleurs ?",INFOS.couleurs[1]+" "+INFOS.couleurs[2]],
   ["Comment indiquer qu'un élève a validé son Niveau 1 ?","Quand les 10 compétences sont acquises, la fiche de l'élève propose « Valider le Niveau 1 ». Sinon, touchez « Modifier » puis « Clore la formation », validée ou non. L'élève passe dans les archives avec tout son historique. Réservé à l'administrateur."],
   ["Comment passer à la saison suivante ?","Dans l'onglet Club, touchez « Passer à la saison suivante ». Les élèves qui ont tout acquis ou dont le délai est dépassé sont proposés à l'archivage. Les autres restent en formation et gardent l'étiquette de leur saison d'inscription. Réservé à l'administrateur."],
@@ -3206,7 +3120,7 @@ const A={
     go("seance");
   },
   /* Assistant de séance */
-  "sea-fiche"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
+  "sea-mft"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
   "sea-go"(){lancerSeance();},
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
