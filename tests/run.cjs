@@ -313,7 +313,8 @@ const LONGWAIT = { timeout: 12000 };
       assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#comp-c5 .seg button')].map(b => b.textContent)), ['Non acquise', 'Partiellement', 'Acquise']);
       assert.match(await txt(page, '#comp-c1 .trace'), /Acquise le 16\/10 avec Paul T\./);
       assert.match(await txt(page, '#comp-c5 .trace'), /Vue le 27\/11 avec Claire D\./);
-      assert.strictEqual(await page.locator('#comp-c8 .trace').count(), 0);
+      assert.strictEqual(await txt(page, '#comp-c8 .trace'), 'Pas encore travaillée');
+      assert.strictEqual(await page.locator('#comp-c8 .seg [aria-pressed="true"]').count(), 0, 'aucun bouton allumé');
       await noOverflow(page);
     });
     await step('Acquise : l\'état, la date, le moniteur et l\'historique', async () => {
@@ -344,13 +345,18 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#lv-ex3-c6-1'); await settle(page);
       assert.strictEqual(await writes(page, 'eleves/ex3'), 3, 'retoucher le même bouton n\'écrit rien de plus');
     });
-    await step('Non acquise efface l\'état, l\'historique en garde la trace', async () => {
+    await step('Non acquise se note avec sa date, un second appui revient à « pas encore travaillée »', async () => {
       await page.click('#lv-ex3-c6-0'); await settle(page);
       let e = await docOf(page, 'eleves/ex3');
-      assert.deepStrictEqual(e.comp.c6, { n: 0, d: '', m: '' });
+      assert.deepStrictEqual(e.comp.c6, { n: 0, d: SEANCE, m: 'mseb' });
       assert.strictEqual(e.j[S8 + '_c6_mseb'].n, 0);
       assert.strictEqual(await page.getAttribute('#lv-ex3-c6-0', 'aria-pressed'), 'true');
-      assert.strictEqual(await page.locator('#comp-c6 .trace').count(), 0);
+      assert.match(await txt(page, '#comp-c6 .trace'), /^Non acquise le 27\/11 avec Seb$/);
+      await page.click('#lv-ex3-c6-0'); await settle(page);
+      e = await docOf(page, 'eleves/ex3');
+      assert.deepStrictEqual(e.comp.c6, { n: 0, d: '', m: '' });
+      assert.strictEqual(await page.getAttribute('#lv-ex3-c6-0', 'aria-pressed'), 'false');
+      assert.strictEqual(await txt(page, '#comp-c6 .trace'), 'Pas encore travaillée');
       await page.click('#lv-ex3-c6-1'); await settle(page);
       e = await docOf(page, 'eleves/ex3');
       assert.deepStrictEqual(e.comp.c6, { n: 1, d: SEANCE, m: 'mseb' });
@@ -1705,22 +1711,23 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
       // La compétence suit ses gestes : un geste « Non acquis » ne la fait pas bouger, un geste « Partiellement » la fait passer
       // en « Partiellement », et si ce geste redescend, elle revient à « Non acquise ».
-      const c0 = await page.evaluate(() => [...document.querySelectorAll('.gestes-pli')].map(d => d.id.slice(4)).find(id => document.querySelector('#lv-ex4-' + id + '-0').getAttribute('aria-pressed') === 'true'));
-      assert.ok(c0, 'une compétence encore non acquise');
+      const c0 = await page.evaluate(() => [...document.querySelectorAll('.gestes-pli')].map(d => d.id.slice(4)).find(id => !document.querySelector('#comp-' + id + ' .seg [aria-pressed="true"]')));
+      assert.ok(c0, 'une compétence pas encore travaillée');
+      assert.strictEqual(await txt(page, '#comp-' + c0 + ' .trace'), 'Pas encore travaillée');
       // « Partiellement » suppose un geste partiellement acquis : sans lui, l'appli refuse et dit quoi faire.
       await page.click('#lv-ex4-' + c0 + '-1'); await settle(page);
       await toastDit(/^Aucun geste de cette compétence n'est encore partiellement acquis\. Notez un geste « Partiellement » ou « Acquis », la compétence suivra d'elle-même\.$/);
-      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-0', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-1', 'aria-pressed'), 'false');
       await page.click('#gpl-' + c0 + ' summary');
       const g0 = await page.getAttribute('#gpl-' + c0 + ' button.g-l', 'data-t');
       const noter = async n => { if (!(await page.locator('#gpl-' + c0 + '[open]').count())) await page.click('#gpl-' + c0 + ' summary'); await page.click('#gb-' + g0); await page.waitForSelector('#gf-' + n); await page.click('#gf-' + n); await settle(page); };
       await noter(0);
-      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-0', 'aria-pressed'), 'true', 'un geste non acquis ne suffit pas');
+      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-0', 'aria-pressed'), 'true', 'un geste non acquis : la compétence est travaillée, non acquise');
       await noter(1);
       assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp[c0], { n: 1, d: SEANCE, m: 'mseb' });
       assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-1', 'aria-pressed'), 'true');
       await noter(0);
-      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp[c0], { n: 0, d: '', m: '' });
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp[c0], { n: 0, d: SEANCE, m: 'mseb' });
       await noter(1);
       await noOverflow(page);
       await shot(page, 'nav2-4-eleve');
@@ -1753,6 +1760,16 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual((await docOf(page, 'eleves/ex4')).comp[cid].n, 2);
       assert.strictEqual(await page.locator('#gt-' + cid).count(), 0);
       assert.strictEqual(await page.getAttribute('#lv-ex4-' + cid + '-2', 'aria-pressed'), 'true');
+      // L'inverse : un geste noté non acquis sur une compétence acquise. Elle reste acquise, mais la fiche le signale et propose de la repasser en Partiellement.
+      if (!(await page.locator('#gpl-c1[open]').count())) await page.click('#gpl-c1 summary');
+      await page.locator('#gpl-c1 button.g-l').first().click(); await page.waitForSelector('#gf-0');
+      await page.click('#gf-0'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex4')).comp.c1.n, 2, 'la compétence ne redescend pas toute seule');
+      assert.match(await txt(page, '#gr-c1'), /^Un geste n'est plus noté acquis\. La compétence reste acquise tant que vous ne la changez pas\.\s*Repasser en Partiellement$/);
+      await page.locator('#comp-c1').screenshot({ path: path.join(SHOTS, 'nav2-4f-recul.png') });
+      await page.click('#grv-c1'); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex4')).comp.c1.n, 1);
+      assert.strictEqual(await page.locator('#gr-c1').count(), 0);
       // La bulle d'aide, puis toutes les questions.
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');

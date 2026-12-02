@@ -203,7 +203,11 @@ function gestesEleve(e,c,s){
   // La décision reste au moniteur, la compétence ne bascule jamais toute seule.
   const tous=!ro&&s.n!==2&&ok===ts.length?'<div class="g-tous" id="gt-'+c.id+'"><p>Tous les gestes de cette compétence sont acquis.</p>'
     +'<button type="button" class="btn primary" id="gtv-'+c.id+'" data-action="niveau" data-e="'+esc(eid)+'" data-c="'+c.id+'" data-n="2">Valider la compétence</button></div>':"";
-  return tous+'<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' acquis</span></summary>'
+  // L'inverse : la compétence est acquise, mais un geste a été noté depuis comme non ou partiellement acquis. On le signale,
+  // et on propose de la repasser en « Partiellement ». Elle ne redescend jamais toute seule.
+  const recul=!ro&&s.n===2&&gs.some(x=>x[1].e==="revoir"||x[1].e==="progres")?'<div class="g-recul" id="gr-'+c.id+'"><p>Un geste n\'est plus noté acquis. La compétence reste acquise tant que vous ne la changez pas.</p>'
+    +'<button type="button" class="btn" id="grv-'+c.id+'" data-action="niveau" data-e="'+esc(eid)+'" data-c="'+c.id+'" data-n="1">Repasser en Partiellement</button></div>':"";
+  return tous+recul+'<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' acquis</span></summary>'
     +(ro?"":'<p class="g-aide">Touchez un geste pour noter où en est l\'élève, même hors séance.</p>')+ul+'</details>';
 }
 /* Noter un geste depuis la fiche de l'élève, par exemple un geste déjà validé ailleurs. Même ligne de journal qu'en débrief. */
@@ -267,17 +271,19 @@ function stadeDe(e,tid){const c=cursusAvant(e,tid);return !c.length?1:c[c.length
 function stadeSoir(tid,els){const Z=S.ui.soir;return Z.stades[tid]||String(els.length?Math.min.apply(null,els.map(p=>stadeDe(p[1],tid))):1);}
 /* Où en est l'élève sur le geste, noté par le moniteur à la fin de la séance. */
 /* La compétence suit ses gestes. Un geste noté « Partiellement » ou « Acquis » fait passer une compétence « Non acquise » en « Partiellement ».
+   Un geste « Non acquis » sur une compétence pas encore travaillée la marque « Non acquise ».
    Si plus aucun de ses gestes n'est partiellement acquis, une compétence « Partiellement » revient à « Non acquise ».
    Elle ne passe jamais « Acquise » toute seule et ne quitte jamais « Acquise ». Seul un moniteur E1 ou plus fait bouger une compétence. */
 function leverComp(e,t,patch,n){
   const m=actifM();
   if(!t.comp||!m||!m.niveau)return;
-  const cur=compOf(e,t.comp).n,avance=n>=1||gesteTravaille(e,t.comp,t.id);
-  const vers=cur===0&&n>=1?1:cur===1&&!avance?0:-1;
+  const k0=compOf(e,t.comp),cur=k0.n,avance=n>=1||gesteTravaille(e,t.comp,t.id);
+  // Un geste noté « Non acquis » sur une compétence jamais travaillée la marque « Non acquise » : elle a été travaillée.
+  const vers=cur===0&&n>=1?1:cur===1&&!avance?0:cur===0&&!k0.d?0:-1;
   if(vers<0)return;
   const k=jkey(S.seance,t.comp,S.actif),prev=e.j&&e.j[k];
   patch.j[k]={k:"comp",ref:t.comp,n:vers,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||"",auto:true};
-  patch.comp={};patch.comp[t.comp]=vers?{n:1,d:S.seance,m:S.actif}:{n:0,d:"",m:""};
+  patch.comp={};patch.comp[t.comp]={n:vers,d:S.seance,m:S.actif};
 }
 function poserGeste(eid,tid,n){
   withActor(()=>{
