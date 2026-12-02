@@ -8,8 +8,10 @@ function withActor(fn,opts){
   fn(m);
 }
 /* Un appui sur une des trois réponses d'une compétence. Tout part tout de suite, il n'y a rien à valider ensuite. */
-/* « Partiellement » veut dire qu'au moins un geste de la compétence a été travaillé : sans geste noté, on ne peut pas le choisir. */
-const gesteTravaille=(e,cid)=>THEMES.some(t=>t.comp===cid&&cursus(e,t.id).length>0);
+/* « Partiellement » veut dire qu'au moins un geste de la compétence est partiellement acquis ou acquis.
+   Un geste noté « Non acquis » ne suffit pas. */
+const GESTE_AVANCE=["progres","maitrise","acquis"];
+const gesteTravaille=(e,cid,sauf)=>THEMES.some(t=>t.comp===cid&&t.id!==sauf&&GESTE_AVANCE.indexOf(etatGeste(e,t.id).e)>=0);
 function poserNiveau(eid,cid,n){
   const e=S.eleves.get(eid);if(!e)return {r:"rien"};
   const cur=compOf(e,cid);
@@ -33,7 +35,7 @@ function poserNiveau(eid,cid,n){
 function setNiveau(eid,cid,n){
   withActor(()=>{
     const x=poserNiveau(eid,cid,n);
-    if(x.r==="sansgeste")toast("Aucun geste de cette compétence n'a encore été travaillé. Notez d'abord un geste, la compétence passera d'elle-même en « Partiellement ».","err");
+    if(x.r==="sansgeste")toast("Aucun geste de cette compétence n'est encore partiellement acquis. Notez un geste « Partiellement » ou « Acquis », la compétence suivra d'elle-même.","err");
     else if(x.r==="deja")toast(x.d?"Déjà acquise depuis le "+fmtC(x.d)+".":"Déjà acquise.");
     else if(x.r==="ancien")toast("Une note plus récente existe, du "+fmtC(x.d)+". L'historique est complété, l'état actuel ne change pas.");
     else if(x.r==="ok")saved(x.p);
@@ -50,10 +52,10 @@ function niveauPourTous(cid,n){
       if(x.r==="sansgeste")sans++;
       if(x.p){fait++;ps.push(x.p);}
     });
-    if(!fait){toast(sans?"Aucun geste de cette compétence n'a encore été travaillé. Notez d'abord un geste.":deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.",sans?"err":undefined);return;}
+    if(!fait){toast(sans?"Aucun geste de cette compétence n'est encore partiellement acquis. Notez d'abord un geste.":deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.",sans?"err":undefined);return;}
     const quoi=nomCourt(cid)+(n===2?", acquise pour ":", partiellement acquise pour ")+plur(fait,"élève","élèves")+"."
       +(deja?" "+(deja>1?deja+" élèves l'avaient":"Un élève l'avait")+" déjà acquise.":"")
-      +(sans?" "+(sans>1?sans+" élèves n'ont":"Un élève n'a")+" encore aucun geste noté, rien ne change pour "+(sans>1?"eux":"lui")+".":"");
+      +(sans?" "+(sans>1?sans+" élèves n'ont":"Un élève n'a")+" encore aucun geste partiellement acquis, rien ne change pour "+(sans>1?"eux":"lui")+".":"");
     Promise.all(ps).then(rs=>{
       if(!rs.every(Boolean))return;
       toast(S.mode==="live"&&rs.indexOf("tard")>=0?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":quoi);

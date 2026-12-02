@@ -1703,19 +1703,25 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.locator('.comps .comp').count(), 10);
       assert.ok(await page.locator('.journal > li').count() >= 1);
       assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
-      // « Partiellement » suppose un geste travaillé : sans geste noté, l'appli refuse et dit quoi faire.
-      const c8 = (await docOf(page, 'eleves/ex4')).comp.c8;
-      await page.click('#lv-ex4-c8-1'); await settle(page);
-      await toastDit(/^Aucun geste de cette compétence n'a encore été travaillé\. Notez d'abord un geste, la compétence passera d'elle-même en « Partiellement »\.$/);
-      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp.c8, c8);
-      // À l'inverse, un geste noté fait passer sa compétence « Non acquise » en « Partiellement », jamais plus loin.
+      // La compétence suit ses gestes : un geste « Non acquis » ne la fait pas bouger, un geste « Partiellement » la fait passer
+      // en « Partiellement », et si ce geste redescend, elle revient à « Non acquise ».
       const c0 = await page.evaluate(() => [...document.querySelectorAll('.gestes-pli')].map(d => d.id.slice(4)).find(id => document.querySelector('#lv-ex4-' + id + '-0').getAttribute('aria-pressed') === 'true'));
       assert.ok(c0, 'une compétence encore non acquise');
+      // « Partiellement » suppose un geste partiellement acquis : sans lui, l'appli refuse et dit quoi faire.
+      await page.click('#lv-ex4-' + c0 + '-1'); await settle(page);
+      await toastDit(/^Aucun geste de cette compétence n'est encore partiellement acquis\. Notez un geste « Partiellement » ou « Acquis », la compétence suivra d'elle-même\.$/);
+      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-0', 'aria-pressed'), 'true');
       await page.click('#gpl-' + c0 + ' summary');
-      await page.locator('#gpl-' + c0 + ' button.g-l').first().click(); await page.waitForSelector('#gf-0');
-      await page.click('#gf-0'); await settle(page);
+      const g0 = await page.getAttribute('#gpl-' + c0 + ' button.g-l', 'data-t');
+      const noter = async n => { if (!(await page.locator('#gpl-' + c0 + '[open]').count())) await page.click('#gpl-' + c0 + ' summary'); await page.click('#gb-' + g0); await page.waitForSelector('#gf-' + n); await page.click('#gf-' + n); await settle(page); };
+      await noter(0);
+      assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-0', 'aria-pressed'), 'true', 'un geste non acquis ne suffit pas');
+      await noter(1);
       assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp[c0], { n: 1, d: SEANCE, m: 'mseb' });
       assert.strictEqual(await page.getAttribute('#lv-ex4-' + c0 + '-1', 'aria-pressed'), 'true');
+      await noter(0);
+      assert.deepStrictEqual((await docOf(page, 'eleves/ex4')).comp[c0], { n: 0, d: '', m: '' });
+      await noter(1);
       await noOverflow(page);
       await shot(page, 'nav2-4-eleve');
       // Les gestes de la compétence se déplient, et chacun se note d'un appui, même hors séance.

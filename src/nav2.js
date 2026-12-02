@@ -158,7 +158,7 @@ function etatPrereq(e,tid){
 /* ===== L'aide : une bulle « ? » à côté de ce qui peut surprendre, et une page de questions ===== */
 const INFOS={
   prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté partiellement acquis ou acquis, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
-  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. Dès qu'un geste est noté, sa compétence passe en « Partiellement ». Elle se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis. Quand tous ses gestes sont acquis, la fiche propose de la valider d'un appui."],
+  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. Dès qu'un geste est noté « Partiellement » ou « Acquis », sa compétence passe en « Partiellement ». Un geste « Non acquis » ne suffit pas. Elle se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis. Quand tous ses gestes sont acquis, la fiche propose de la valider d'un appui."],
   couleurs:["Les couleurs","Vert, c'est acquis. Un geste compte comme acquis quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est partiellement acquis ou non acquis. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
 };
 const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
@@ -224,7 +224,7 @@ function poserGesteFiche(eid,tid,n){
     if(!e||!t||e.archive||readOnly())return;
     const key=jkey(S.seance,"g-"+tid,S.actif),patch={j:{},maj:now()};
     patch.j[key]={k:"geste",ref:tid,n:n,e:stadeDe(e,tid),d:S.seance,m:S.actif,uid:S.uid,ts:now(),fiche:true};
-    leverComp(e,t,patch);
+    leverComp(e,t,patch,n);
     closeModal();saved(patchDoc("eleves",eid,patch));
   });
 }
@@ -266,14 +266,18 @@ function stadeDe(e,tid){const c=cursusAvant(e,tid);return !c.length?1:c[c.length
 /* L'étape du soir pour la palanquée : celle du moins avancé, sauf si le moniteur en a choisi une autre. */
 function stadeSoir(tid,els){const Z=S.ui.soir;return Z.stades[tid]||String(els.length?Math.min.apply(null,els.map(p=>stadeDe(p[1],tid))):1);}
 /* Où en est l'élève sur le geste, noté par le moniteur à la fin de la séance. */
-/* Un geste noté, quel qu'en soit le résultat : sa compétence a été travaillée. Encore « Non acquise », elle passe en « Partiellement ».
-   Elle ne descend jamais et ne passe jamais « Acquise » toute seule. Seul un moniteur E1 ou plus fait bouger une compétence. */
-function leverComp(e,t,patch){
+/* La compétence suit ses gestes. Un geste noté « Partiellement » ou « Acquis » fait passer une compétence « Non acquise » en « Partiellement ».
+   Si plus aucun de ses gestes n'est partiellement acquis, une compétence « Partiellement » revient à « Non acquise ».
+   Elle ne passe jamais « Acquise » toute seule et ne quitte jamais « Acquise ». Seul un moniteur E1 ou plus fait bouger une compétence. */
+function leverComp(e,t,patch,n){
   const m=actifM();
-  if(!t.comp||!m||!m.niveau||compOf(e,t.comp).n!==0)return;
+  if(!t.comp||!m||!m.niveau)return;
+  const cur=compOf(e,t.comp).n,avance=n>=1||gesteTravaille(e,t.comp,t.id);
+  const vers=cur===0&&n>=1?1:cur===1&&!avance?0:-1;
+  if(vers<0)return;
   const k=jkey(S.seance,t.comp,S.actif),prev=e.j&&e.j[k];
-  patch.j[k]={k:"comp",ref:t.comp,n:1,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||"",auto:true};
-  patch.comp={};patch.comp[t.comp]={n:1,d:S.seance,m:S.actif};
+  patch.j[k]={k:"comp",ref:t.comp,n:vers,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||"",auto:true};
+  patch.comp={};patch.comp[t.comp]=vers?{n:1,d:S.seance,m:S.actif}:{n:0,d:"",m:""};
 }
 function poserGeste(eid,tid,n){
   withActor(()=>{
@@ -283,7 +287,7 @@ function poserGeste(eid,tid,n){
     if(prev&&prev.n===n){toast("C'est déjà noté pour ce soir.");return;}
     const els=palIds().map(id=>[id,S.eleves.get(id)]),patch={j:{},maj:now()};
     patch.j[key]={k:"geste",ref:tid,n:n,e:+stadeSoir(tid,els),d:S.seance,m:S.actif,uid:S.uid,ts:now()};
-    leverComp(e,t,patch);
+    leverComp(e,t,patch,n);
     saved(patchDoc("eleves",eid,patch));
   });
 }

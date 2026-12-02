@@ -1234,8 +1234,10 @@ function withActor(fn,opts){
   fn(m);
 }
 /* Un appui sur une des trois réponses d'une compétence. Tout part tout de suite, il n'y a rien à valider ensuite. */
-/* « Partiellement » veut dire qu'au moins un geste de la compétence a été travaillé : sans geste noté, on ne peut pas le choisir. */
-const gesteTravaille=(e,cid)=>THEMES.some(t=>t.comp===cid&&cursus(e,t.id).length>0);
+/* « Partiellement » veut dire qu'au moins un geste de la compétence est partiellement acquis ou acquis.
+   Un geste noté « Non acquis » ne suffit pas. */
+const GESTE_AVANCE=["progres","maitrise","acquis"];
+const gesteTravaille=(e,cid,sauf)=>THEMES.some(t=>t.comp===cid&&t.id!==sauf&&GESTE_AVANCE.indexOf(etatGeste(e,t.id).e)>=0);
 function poserNiveau(eid,cid,n){
   const e=S.eleves.get(eid);if(!e)return {r:"rien"};
   const cur=compOf(e,cid);
@@ -1259,7 +1261,7 @@ function poserNiveau(eid,cid,n){
 function setNiveau(eid,cid,n){
   withActor(()=>{
     const x=poserNiveau(eid,cid,n);
-    if(x.r==="sansgeste")toast("Aucun geste de cette compétence n'a encore été travaillé. Notez d'abord un geste, la compétence passera d'elle-même en « Partiellement ».","err");
+    if(x.r==="sansgeste")toast("Aucun geste de cette compétence n'est encore partiellement acquis. Notez un geste « Partiellement » ou « Acquis », la compétence suivra d'elle-même.","err");
     else if(x.r==="deja")toast(x.d?"Déjà acquise depuis le "+fmtC(x.d)+".":"Déjà acquise.");
     else if(x.r==="ancien")toast("Une note plus récente existe, du "+fmtC(x.d)+". L'historique est complété, l'état actuel ne change pas.");
     else if(x.r==="ok")saved(x.p);
@@ -1276,10 +1278,10 @@ function niveauPourTous(cid,n){
       if(x.r==="sansgeste")sans++;
       if(x.p){fait++;ps.push(x.p);}
     });
-    if(!fait){toast(sans?"Aucun geste de cette compétence n'a encore été travaillé. Notez d'abord un geste.":deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.",sans?"err":undefined);return;}
+    if(!fait){toast(sans?"Aucun geste de cette compétence n'est encore partiellement acquis. Notez d'abord un geste.":deja?"Toute la palanquée l'a déjà acquise.":"C'est déjà noté pour ce soir.",sans?"err":undefined);return;}
     const quoi=nomCourt(cid)+(n===2?", acquise pour ":", partiellement acquise pour ")+plur(fait,"élève","élèves")+"."
       +(deja?" "+(deja>1?deja+" élèves l'avaient":"Un élève l'avait")+" déjà acquise.":"")
-      +(sans?" "+(sans>1?sans+" élèves n'ont":"Un élève n'a")+" encore aucun geste noté, rien ne change pour "+(sans>1?"eux":"lui")+".":"");
+      +(sans?" "+(sans>1?sans+" élèves n'ont":"Un élève n'a")+" encore aucun geste partiellement acquis, rien ne change pour "+(sans>1?"eux":"lui")+".":"");
     Promise.all(ps).then(rs=>{
       if(!rs.every(Boolean))return;
       toast(S.mode==="live"&&rs.indexOf("tard")>=0?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":quoi);
@@ -2261,7 +2263,7 @@ function etatPrereq(e,tid){
 /* ===== L'aide : une bulle « ? » à côté de ce qui peut surprendre, et une page de questions ===== */
 const INFOS={
   prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté partiellement acquis ou acquis, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
-  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. Dès qu'un geste est noté, sa compétence passe en « Partiellement ». Elle se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis. Quand tous ses gestes sont acquis, la fiche propose de la valider d'un appui."],
+  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. Dès qu'un geste est noté « Partiellement » ou « Acquis », sa compétence passe en « Partiellement ». Un geste « Non acquis » ne suffit pas. Elle se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis. Quand tous ses gestes sont acquis, la fiche propose de la valider d'un appui."],
   couleurs:["Les couleurs","Vert, c'est acquis. Un geste compte comme acquis quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est partiellement acquis ou non acquis. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
 };
 const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
@@ -2327,7 +2329,7 @@ function poserGesteFiche(eid,tid,n){
     if(!e||!t||e.archive||readOnly())return;
     const key=jkey(S.seance,"g-"+tid,S.actif),patch={j:{},maj:now()};
     patch.j[key]={k:"geste",ref:tid,n:n,e:stadeDe(e,tid),d:S.seance,m:S.actif,uid:S.uid,ts:now(),fiche:true};
-    leverComp(e,t,patch);
+    leverComp(e,t,patch,n);
     closeModal();saved(patchDoc("eleves",eid,patch));
   });
 }
@@ -2369,14 +2371,18 @@ function stadeDe(e,tid){const c=cursusAvant(e,tid);return !c.length?1:c[c.length
 /* L'étape du soir pour la palanquée : celle du moins avancé, sauf si le moniteur en a choisi une autre. */
 function stadeSoir(tid,els){const Z=S.ui.soir;return Z.stades[tid]||String(els.length?Math.min.apply(null,els.map(p=>stadeDe(p[1],tid))):1);}
 /* Où en est l'élève sur le geste, noté par le moniteur à la fin de la séance. */
-/* Un geste noté, quel qu'en soit le résultat : sa compétence a été travaillée. Encore « Non acquise », elle passe en « Partiellement ».
-   Elle ne descend jamais et ne passe jamais « Acquise » toute seule. Seul un moniteur E1 ou plus fait bouger une compétence. */
-function leverComp(e,t,patch){
+/* La compétence suit ses gestes. Un geste noté « Partiellement » ou « Acquis » fait passer une compétence « Non acquise » en « Partiellement ».
+   Si plus aucun de ses gestes n'est partiellement acquis, une compétence « Partiellement » revient à « Non acquise ».
+   Elle ne passe jamais « Acquise » toute seule et ne quitte jamais « Acquise ». Seul un moniteur E1 ou plus fait bouger une compétence. */
+function leverComp(e,t,patch,n){
   const m=actifM();
-  if(!t.comp||!m||!m.niveau||compOf(e,t.comp).n!==0)return;
+  if(!t.comp||!m||!m.niveau)return;
+  const cur=compOf(e,t.comp).n,avance=n>=1||gesteTravaille(e,t.comp,t.id);
+  const vers=cur===0&&n>=1?1:cur===1&&!avance?0:-1;
+  if(vers<0)return;
   const k=jkey(S.seance,t.comp,S.actif),prev=e.j&&e.j[k];
-  patch.j[k]={k:"comp",ref:t.comp,n:1,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||"",auto:true};
-  patch.comp={};patch.comp[t.comp]={n:1,d:S.seance,m:S.actif};
+  patch.j[k]={k:"comp",ref:t.comp,n:vers,d:S.seance,m:S.actif,uid:S.uid,ts:now(),txt:(prev&&prev.txt)||"",auto:true};
+  patch.comp={};patch.comp[t.comp]=vers?{n:1,d:S.seance,m:S.actif}:{n:0,d:"",m:""};
 }
 function poserGeste(eid,tid,n){
   withActor(()=>{
@@ -2386,7 +2392,7 @@ function poserGeste(eid,tid,n){
     if(prev&&prev.n===n){toast("C'est déjà noté pour ce soir.");return;}
     const els=palIds().map(id=>[id,S.eleves.get(id)]),patch={j:{},maj:now()};
     patch.j[key]={k:"geste",ref:tid,n:n,e:+stadeSoir(tid,els),d:S.seance,m:S.actif,uid:S.uid,ts:now()};
-    leverComp(e,t,patch);
+    leverComp(e,t,patch,n);
     saved(patchDoc("eleves",eid,patch));
   });
 }
