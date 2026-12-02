@@ -1720,6 +1720,22 @@ const LONGWAIT = { timeout: 12000 };
       assert.ok(jg && jg.n === 2 && jg.m === 'mseb' && jg.fiche === true, 'le geste est noté à mon nom');
       if (!(await page.locator('#gpl-c7[open]').count())) await page.click('#gpl-c7 summary');
       assert.match(await txt(page, '#gst-' + gb + ' .pas'), /^Acquis$/);
+      // Tous les gestes d'une compétence acquis : la fiche propose de valider la compétence, sans le faire toute seule.
+      const cid = await page.evaluate(() => [...document.querySelectorAll('.gestes-pli')].map(d => d.id.slice(4)).find(id => document.querySelector('#lv-ex4-' + id + '-2').getAttribute('aria-pressed') !== 'true'));
+      assert.ok(cid, 'une compétence pas encore acquise');
+      assert.strictEqual(await page.locator('#gt-' + cid).count(), 0);
+      for (const t of await page.$$eval('#gpl-' + cid + ' button.g-l', l => l.map(b => b.dataset.t))) {
+        if (!(await page.locator('#gpl-' + cid + '[open]').count())) await page.click('#gpl-' + cid + ' summary');
+        await page.click('#gb-' + t); await page.waitForSelector('#gf-2');
+        await page.click('#gf-2'); await settle(page);
+      }
+      assert.match(await txt(page, '#gt-' + cid), /^Tous les gestes de cette compétence sont acquis\.\s*Valider la compétence$/);
+      assert.notStrictEqual((await docOf(page, 'eleves/ex4')).comp[cid] && (await docOf(page, 'eleves/ex4')).comp[cid].n, 2, 'la compétence n\'a pas bougé toute seule');
+      await page.locator('#comp-' + cid).screenshot({ path: path.join(SHOTS, 'nav2-4e-tous-gestes.png') });
+      await page.click('#gtv-' + cid); await settle(page);
+      assert.strictEqual((await docOf(page, 'eleves/ex4')).comp[cid].n, 2);
+      assert.strictEqual(await page.locator('#gt-' + cid).count(), 0);
+      assert.strictEqual(await page.getAttribute('#lv-ex4-' + cid + '-2', 'aria-pressed'), 'true');
       // La bulle d'aide, puis toutes les questions.
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');

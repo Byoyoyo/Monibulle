@@ -286,6 +286,9 @@ body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifi
 button.g-l{cursor:pointer;background:var(--sunk);padding:8px 10px}
 button.g-l:active{background:var(--sunk)}
 .g-seg{margin-top:12px}
+.g-tous{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--acquis-fill);color:var(--on-acquis);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.g-tous p{margin:0;font-weight:650}
+.g-tous .btn{background:var(--surface);color:var(--ink);border-color:transparent}
 .clore{display:grid;gap:10px;margin-top:12px}
 .sz-t{margin-top:16px;font-size:1rem}
 .sz{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}
@@ -2248,7 +2251,7 @@ function etatPrereq(e,tid){
 /* ===== L'aide : une bulle « ? » à côté de ce qui peut surprendre, et une page de questions ===== */
 const INFOS={
   prq:["Les prérequis","Un prérequis est un geste à savoir faire avant d'en aborder un autre. Pour vider son masque, il faut d'abord la dissociation bucco-nasale.","Il est prêt quand l'élève l'a noté partiellement acquis ou acquis, ou quand la compétence qui le contient est acquise. Sinon, l'assistant commence la séance par un rappel."],
-  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. La compétence se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis."],
+  gestes:["Gestes et compétences","Les 10 compétences sont celles de la fiche de suivi FFESSM. Chacune regroupe plusieurs gestes travaillés dans l'eau.","Les gestes se notent à chaque séance, ou ici en touchant le geste. La compétence se valide à part, avec le bouton « Acquise », quand vous jugez l'ensemble acquis. Quand tous ses gestes sont acquis, la fiche propose de la valider d'un appui."],
   couleurs:["Les couleurs","Vert, c'est acquis. Un geste compte comme acquis quand il a été noté ainsi, ou quand sa compétence est acquise. Orange, c'est partiellement acquis ou non acquis. Gris, ce n'est pas encore travaillé.","Les mêmes couleurs servent partout, sur la fiche de l'élève comme dans les prérequis."]
 };
 const infoB=k=>'<button type="button" class="info-b" data-action="info" data-k="'+k+'" aria-label="Aide, '+esc(INFOS[k][0].toLowerCase())+'">?</button>';
@@ -2289,7 +2292,11 @@ function gestesEleve(e,c,s){
         :g.e==="acquis"?'<span class="g-d">Pas noté à part, la compétence est acquise</span>':"");
     return '<li id="gst-'+t.id+'">'+(ro?'<div class="g-l">'+corps+'</div>'
       :'<button type="button" class="g-l" id="gb-'+t.id+'" data-action="geste-fiche" data-e="'+esc(eid)+'" data-t="'+t.id+'">'+corps+'</button>')+'</li>';}).join("")+'</ul>';
-  return '<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' acquis</span></summary>'
+  // Tous les gestes sont acquis mais la compétence ne l'est pas encore : on propose de la valider d'un appui.
+  // La décision reste au moniteur, la compétence ne bascule jamais toute seule.
+  const tous=!ro&&s.n!==2&&ok===ts.length?'<div class="g-tous" id="gt-'+c.id+'"><p>Tous les gestes de cette compétence sont acquis.</p>'
+    +'<button type="button" class="btn primary" id="gtv-'+c.id+'" data-action="niveau" data-e="'+esc(eid)+'" data-c="'+c.id+'" data-n="2">Valider la compétence</button></div>':"";
+  return tous+'<details class="gestes-pli" id="gpl-'+c.id+'"><summary><span>Les gestes</span><span class="g-som">'+ok+' sur '+ts.length+' acquis</span></summary>'
     +(ro?"":'<p class="g-aide">Touchez un geste pour noter où en est l\'élève, même hors séance.</p>')+ul+'</details>';
 }
 /* Noter un geste depuis la fiche de l'élève, par exemple un geste déjà validé ailleurs. Même ligne de journal qu'en débrief. */
