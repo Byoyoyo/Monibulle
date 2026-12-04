@@ -434,10 +434,10 @@ const optF=(v,lib,cur)=>'<option value="'+esc(v)+'"'+(cur===v?" selected":"")+'>
 function viewProgrammes(){
   const F=fosse(),PF=F.plan&&F.plan.cle===S.seance?F.plan:null,PV=niveauS().plan;
   return '<h1>Programmes</h1><p class="sub" id="prog-sub">Des déroulés à préparer et à partager, à part du suivi du Niveau 1. Rien n\'est noté sur les élèves.</p>'
-    +'<a class="card lien" id="go-niveau" href="#niveau" data-go="niveau"><span class="nm">'+(PV?"Séance prête":"Séance tous niveaux")+'</span>'
-    +'<span class="info">'+(PV?esc(teteSeance(PV))+". Touchez pour la relire.":"Niveau 1, 2 ou 3, seuls ou ensemble, avec ou sans scaphandre. En piscine de 2 m comme en fosse.")+'</span></a>'
-    +'<a class="card lien" id="go-fosse" href="#fosse" data-go="fosse"><span class="nm">'+(PF?"Programme fosse prêt":"Programme fosse")+'</span>'
-    +'<span class="info">'+(PF?esc(cap(longDate(PF.cle)))+". Touchez pour le relire.":"Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur.")+'</span></a>'
+    +'<a class="card lien" id="go-niveau" href="#niveau" data-go="niveau"><span class="nm">Séance tous niveaux</span>'
+    +'<span class="info">'+(PV?"Dernière proposition. "+esc(teteSeance(PV))+". Touchez pour la relire.":"Niveau 1, 2 ou 3, seuls ou ensemble, avec ou sans scaphandre. En piscine de 2 m comme en fosse.")+'</span></a>'
+    +'<a class="card lien" id="go-fosse" href="#fosse" data-go="fosse"><span class="nm">Programme fosse</span>'
+    +'<span class="info">'+(PF?"Dernier programme. "+esc(cap(longDate(PF.cle)))+". Touchez pour le relire.":"Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur.")+'</span></a>'
     +'<p class="hint mt16">Le suivi des élèves du Niveau 1 reste dans les onglets Séance et Promo.</p>';
 }
 

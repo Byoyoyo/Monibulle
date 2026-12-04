@@ -2089,7 +2089,7 @@ const LONGWAIT = { timeout: 12000 };
     await step('le programme reste sur l\'appareil pour sa date, et s\'efface d\'un appui', async () => {
       await page.click('#tab-prog');
       await page.waitForSelector('#go-fosse');
-      assert.match(await txt(page, '#go-fosse'), /^Programme fosse prêt\s*Vendredi 27 novembre\. Touchez pour le relire\.$/);
+      assert.match(await txt(page, '#go-fosse'), /^Programme fosse\s*Dernier programme\. Vendredi 27 novembre\. Touchez pour le relire\.$/);
       await page.reload();
       await page.waitForSelector('#go-fosse', LONGWAIT);
       await page.click('#go-fosse');
@@ -2249,7 +2249,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.ok(t.endsWith('Proposition préparée avec Monibulle à partir du MFT Niveau 2 de la FFESSM. Le moniteur l\'adapte et reste responsable de sa séance.'));
       await page.click('#tab-prog');
       await page.waitForSelector('#go-niveau');
-      assert.match(await txt(page, '#go-niveau'), /^Séance prête\s*Niveau 2, Intervenir et porter assistance à un plongeur en difficulté\. Touchez pour la relire\.$/);
+      assert.match(await txt(page, '#go-niveau'), /^Séance tous niveaux\s*Dernière proposition\. Niveau 2, Intervenir et porter assistance à un plongeur en difficulté\. Touchez pour la relire\.$/);
     });
     await step('trois niveaux ensemble, avec scaphandre : une compétence par niveau, ou le choix laissé à l\'assistant', async () => {
       await page.click('#go-niveau');
@@ -2351,7 +2351,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.getAttribute('#nv-c-c5', 'aria-pressed'), 'true');
       await page.click('#tab-prog');
       await page.waitForSelector('#go-niveau');
-      assert.match(await txt(page, '#go-niveau'), /^Séance prête\s*Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée\. Touchez pour la relire\.$/);
+      assert.match(await txt(page, '#go-niveau'), /^Séance tous niveaux\s*Dernière proposition\. Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée\. Touchez pour la relire\.$/);
     });
     await step('rien n\'a été écrit sur les élèves, et aucune erreur', async () => {
       assert.strictEqual(await eleves(), avant);
