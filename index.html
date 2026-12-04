@@ -2701,14 +2701,21 @@ const REGLE_NIVEAU={
   N2:["Des plongeurs en formation Niveau 2 évoluent jusqu'à 20 m avec un encadrant E2 au moins, et jusqu'à 40 m avec un E3 au moins.","art. A322-85 et annexe III-16 a"],
   N3:["Des plongeurs en formation Niveau 3 évoluent jusqu'à 40 m avec un encadrant E3 au moins, et jusqu'à 60 m avec un E4.","art. A322-86 et annexe III-16 a"]
 };
-/* Ce que les textes disent de l'encadrant quand il n'est pas E3. Manuel de l'initiateur FFESSM, version de décembre 2025 :
-   l'E1 enseigne du débutant au Niveau 2 entre 0 et 6 m, l'E2 jusqu'à 20 m, jusqu'au Niveau 4, sous la direction d'un E3 au moins.
-   Le MFT Niveau 3, lui, confie l'enseignement et la validation à un E3 au moins. Un E1 avec des Niveau 2 en bassin est dans son rôle : pas d'alerte. */
+/* Qui doit encadrer. Le moniteur du club le dit simplement : un E1 enseigne jusqu'au Niveau 2 dans 6 m d'eau au plus ; au-delà de 6 m,
+   ou avec des Niveau 3, il faut un E2 ; au-delà de 20 m un E3 (MF1), au-delà de 40 m un E4 (MF2).
+   Textes : annexe III-16 a du Code du sport pour la profondeur, manuel de l'initiateur FFESSM (décembre 2025) pour les niveaux enseignés.
+   Le lieu fixe le directeur de plongée : E1 en piscine ou en fosse de 6 m au plus, E3 au-delà et en milieu naturel (art. A322-98, annexe III-15 a). */
 const REGLE_INITIATEUR=["Un E1 enseigne du débutant au Niveau 2 entre 0 et 6 m, en piscine comme en milieu naturel. Un E2 enseigne jusqu'à 20 m, jusqu'au Niveau 4, sous la direction d'un E3 au moins.","manuel de l'initiateur FFESSM"];
-function alerteEncadrant(niv,enc,vous){
-  if(niv==="N3"&&enc==="E1")return {t:(vous?"En tant qu'E1, vous enseignez":"Un E1 enseigne")+" du débutant au Niveau 2. Le Niveau 3 n'en fait pas partie.",ref:"manuel de l'initiateur FFESSM"};
-  if(niv==="N3"&&enc==="E2")return {t:(vous?"En tant qu'E2, vous enseignez":"Un E2 enseigne")+" jusqu'à 20 m sous la direction d'un E3 au moins. Le MFT Niveau 3 confie l'enseignement et la validation à un E3 au moins.",ref:"manuel de l'initiateur FFESSM et MFT Niveau 3"};
-  return null;
+const encLib=e=>e==="E3"?"E3 (MF1)":e==="E4"?"E4 (MF2)":e;
+function encadrantRequis(o){
+  const prof=o.prof||0,parProf=prof<=6?0:prof<=20?1:prof<=40?2:3,parNiv=(o.nivs||[]).indexOf("N3")>=0?1:0;
+  return {enc:"E"+(Math.max(parProf,parNiv)+1),dp:o.lieu==="bassin"?"E1":"E3",ref:parProf>=parNiv?"annexe III-16 a":"manuel de l'initiateur FFESSM"};
+}
+const requisTexte=Q=>"Cette séance demande un encadrant "+encLib(Q.enc)+" au moins.";
+const dpTexte=Q=>"Le directeur de plongée est au moins "+encLib(Q.dp)+(Q.dp==="E3"?", présent sur place.":".");
+/* Dans un programme fosse, chaque groupe a déjà son encadrant. Seul un E1 avec des Niveau 3 est à signaler. */
+function alerteEncadrant(niv,enc){
+  return niv==="N3"&&enc==="E1"?{t:"Le Niveau 3 demande un encadrant E2 au moins.",ref:"manuel de l'initiateur FFESSM"}:null;
 }
 /* Les règles communes à tout ce qui se passe au-delà de 6 m de fond, ou dans un bassin de 6 m au plus. */
 function reglesLieu(r,profonde,naturel,prof,niveaux,bassin){
@@ -2742,7 +2749,7 @@ function cadreFosse(o){
   const G=(o.groupes||[]).map(g=>{
     const N=niveauMFT(g.niv),al=[],encMax=ENC_MAX[g.enc]||0,max=g.enc?Math.min(fond,encMax,FORM_MAX[g.niv]):0;
     const raison=!g.enc?"":max===fond?"c'est le fond de la fosse":max===encMax?"c'est la limite d'un encadrant "+g.enc:"c'est la limite d'un plongeur en formation "+N.nom;
-    const x=alerteEncadrant(g.niv,g.enc,false);if(x)al.push(x);
+    const x=alerteEncadrant(g.niv,g.enc);if(x)al.push(x);
     if(profonde&&g.n>4)al.push({t:"Ce groupe compte "+g.n+" plongeurs. Dans une fosse de plus de 6 m, une palanquée en enseignement compte 4 élèves au plus. Répartissez-les en plusieurs palanquées, chacune avec son encadrant.",ref:"annexe III-16 a"});
     // Le MFT place l'enseignement de chaque niveau dans une zone. Au-delà, on s'accoutume à la profondeur.
     const zone=max>ZONE_MFT[g.niv]?"Le MFT "+N.nom+" place l'enseignement et la validation entre 0 et "+ZONE_MFT[g.niv]+" m. Au-delà, le plongeur s'accoutume à la profondeur, progressivement.":"";
@@ -2752,30 +2759,28 @@ function cadreFosse(o){
   return {profonde:profonde,alertes:A,regles:R,groupes:G};
 }
 /* Le cadre d'une séance avec scaphandre. o = {nivs, lieu, prof, enc, n}, lieu vaut « bassin » (6 m au plus), « fosse » ou « naturel ».
+   Le lieu, la profondeur et les niveaux disent qui doit encadrer : on l'écrit en clair, et on ne signale que le moniteur qui ne suffit pas.
    Plusieurs niveaux peuvent partager le même groupe : ce sont alors les conditions du niveau le plus limité qui s'appliquent (art. A322-73). */
 function cadreNiveau(o){
-  const enc=o.enc||"",n=o.n||0,nivs=o.nivs||[],naturel=o.lieu!=="bassin",profonde=o.lieu==="fosse";
-  const R=[],A=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});},a=(t,ref)=>{A.push({t:t,ref:ref});};
-  if(!enc)a("Votre niveau de moniteur n'est pas renseigné. La profondeur est limitée à 6 m.","onglet Club");
-  nivs.forEach(v=>{const x=alerteEncadrant(v,enc,true);if(x)A.push(x);});
-  if(naturel){
-    if(enc==="E2")a("Vous êtes E2. Ici la plongée est dirigée par un moniteur E3 (MF1) au moins.",profonde?"art. A322-98 et annexe III-15 a":"annexe III-15 a");
-    else if(rangE(enc)<2)a("Ici vous ne pouvez pas diriger la plongée, un directeur de plongée E3 (MF1) doit être sur place.",profonde?"art. A322-98 et annexe III-15 a":"annexe III-15 a");
-    if(n>4)a("Vous avez "+n+" plongeurs. Ici une palanquée en enseignement compte 4 élèves au plus. Répartissez-les en plusieurs palanquées, chacune avec son encadrant.","annexe III-16 a");
-  }
+  const enc=o.enc||"",n=o.n||0,nivs=o.nivs||[],naturel=o.lieu!=="bassin",profonde=o.lieu==="fosse",Q=encadrantRequis(o);
+  const R=[],A=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});};
+  if(enc&&rangE(enc)<rangE(Q.enc))A.push({t:"Vous êtes "+enc+". Cette séance demande un "+encLib(Q.enc)+" au moins.",ref:Q.ref});
+  if(naturel&&n>4)A.push({t:"Vous avez "+n+" plongeurs. Ici une palanquée en enseignement compte 4 élèves au plus. Répartissez-les en plusieurs palanquées, chacune avec son encadrant.",ref:"annexe III-16 a"});
+  r(requisTexte(Q),Q.ref);
   reglesLieu(r,profonde,naturel,o.prof||0,nivs,o.lieu!=="naturel");
   if(naturel&&nivs.length>1)r("Dans une palanquée de niveaux différents, ce sont les conditions du niveau le plus limité qui s'appliquent.","art. A322-73");
   if(nivs.indexOf("N1")>=0&&(o.prof||0)>6)r("Le MFT Niveau 1 place l'enseignement et la validation entre 0 et 6 m. Au-delà, l'élève s'accoutume à la profondeur, progressivement.","MFT Niveau 1");
-  return {naturel:naturel,profonde:profonde,alertes:A,regles:R};
+  return {naturel:naturel,profonde:profonde,requis:Q,alertes:A,regles:R};
 }
 const PROFS_NIV=["3","5","6","10","15","20","25","30","35","40","50","60"];
 /* En piscine, c'est le fond du bassin : la réalité de beaucoup de clubs est un bassin de 2 m. */
 const PROFS_BASSIN=["1.5","2","3","4","5","6"];
 const profLib=p=>String(p).replace(".",",")+" m";
-/* Les profondeurs proposées pour une séance : ce que permettent le lieu, le moniteur et le niveau le plus limité du groupe. */
-function profsNiveau(nivs,lieu,enc){
+/* Les profondeurs proposées pour une séance : ce que permettent le lieu et le niveau le plus limité du groupe.
+   Le moniteur qui tient l'appareil ne bride rien : la profondeur choisie dit quel encadrant il faut. */
+function profsNiveau(nivs,lieu){
   if(lieu==="bassin")return PROFS_BASSIN;
-  const max=Math.min.apply(null,[60,ENC_MAX[enc]||6].concat(nivs.map(n=>FORM_MAX[n]||20)));
+  const max=Math.min.apply(null,[60].concat(nivs.map(n=>FORM_MAX[n]||20)));
   return PROFS_NIV.filter(p=>+p<=max);
 }
 /* Le cadre en texte, pour l'IA, puis le MFT de chaque niveau : son cadre et les compétences retenues. */
@@ -3147,19 +3152,20 @@ const PMT_THEMES=[
 ];
 const pmtLong=t=>t.l||t.t;
 const NV_EFF=["1","2","3","4","5","6","7","8","10","12","16","20","24","30"],NV_LONGUEURS=["25","50"];
-/* Le cadre d'une séance sans scaphandre en piscine. On n'y écrit que ce que les textes disent, le reste revient au directeur de plongée. */
+/* Le cadre d'une séance sans scaphandre en piscine. L'encadrant est celui du bassin : un E1 jusqu'au Niveau 2, un E2 avec des Niveau 3. */
 function cadrePmt(o){
-  const R=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});};
-  r("Cette séance se déroule sous l'organisation de votre directeur de plongée et selon le règlement de la piscine, pour la surveillance du bassin comme pour le nombre de nageurs par ligne d'eau.","consignes du club");
+  const enc=o.enc||"",Q=encadrantRequis({nivs:o.nivs,prof:o.prof,lieu:"bassin"}),R=[],A=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});};
+  if(enc&&rangE(enc)<rangE(Q.enc))A.push({t:"Vous êtes "+enc+". Cette séance demande un "+encLib(Q.enc)+" au moins.",ref:Q.ref});
+  r(requisTexte(Q),Q.ref);
+  r("En piscine ou en fosse de 6 m au plus, le directeur de plongée est au moins E1. Il est présent sur le lieu de mise à l'eau.","art. A322-72 et A322-98");
+  r(REGLE_INITIATEUR[0],REGLE_INITIATEUR[1]);
   if(o.apnee){
     r("Le MFT Niveau 1 parle d'apnée modérée et de déplacements de quelques mètres, dans la zone de confort de l'élève. Les MFT Niveau 2 et Niveau 3 ne demandent pas d'apnée.","MFT Niveau 1, Niveau 2 et Niveau 3");
     r("Avant une apnée, on ne s'hyperventile pas, et chacun travaille avec un binôme qui le surveille.","manuel de formation apnée FFESSM, apnéiste piscine");
-    r("La commission apnée de la FFESSM préconise de composer des binômes.","préconisations FFESSM pour l'apnée, juillet 2020");
     r("L'apnée suit l'article A322-101 du Code du sport. Entre 0 et 6 m, un moyen d'appeler les secours et les fiches d'évacuation sont sur place.","art. A322-101");
-    r("L'entraînement à l'apnée, statique ou dynamique, a son propre manuel de formation à la FFESSM. Il n'est pas traité ici.","manuel de formation apnée FFESSM");
   }
   r("Les tubas prêtés sont désinfectés à chaque changement d'utilisateur.","art. A322-81");
-  return {naturel:false,profonde:false,alertes:[],regles:R};
+  return {naturel:false,profonde:false,requis:Q,alertes:A,regles:R};
 }
 /*CONSIGNE-PMT*/const CONSIGNE_PMT=`Tu aides un moniteur de plongée de la FFESSM à préparer une séance en piscine sans scaphandre, en palmes, masque et tuba, pour un groupe où un ou plusieurs niveaux de plongeurs nagent ensemble. Tu proposes un plan qu'il relira et adaptera. Il reste seul responsable de sa séance.
 
@@ -3211,7 +3217,8 @@ function niveauS(){
 function niveauGarder(){try{const Z=S.ui.nv;if(Z.plan)localStorage.setItem(LS_NIVEAU,JSON.stringify({cle:Z.cle,plan:Z.plan}));else localStorage.removeItem(LS_NIVEAU);}catch(e){}}
 function cadreNv(){
   const Z=S.ui.nv,m=actifM();
-  return Z.mode==="pmt"?cadrePmt({apnee:Z.themes.indexOf("apnee")>=0}):cadreNiveau({nivs:nivsDe(Z),lieu:Z.lieu,prof:+Z.prof,enc:(m&&m.niveau)||"",n:+Z.eff||0});
+  const enc=(m&&m.niveau)||"";
+  return Z.mode==="pmt"?cadrePmt({apnee:Z.themes.indexOf("apnee")>=0,nivs:nivsDe(Z),prof:+Z.prof,enc:enc}):cadreNiveau({nivs:nivsDe(Z),lieu:Z.lieu,prof:+Z.prof,enc:enc,n:+Z.eff||0});
 }
 function mftNiveauHTML(N,c){
   return '<section class="mft" id="mft-'+c.id+'"><h3>'+esc(compNom(c))+'</h3>'
@@ -3223,15 +3230,16 @@ function mftNiveauHTML(N,c){
 const sansScaph=P=>P.mode==="pmt";
 const mftDe=P=>sansScaph(P)||P.nivs.length>1?"des MFT":"du MFT "+P.nivNoms;
 const teteSeance=P=>sansScaph(P)?"Sans scaphandre, "+P.titre:P.nivs.length>1?P.titre:P.nivNoms+", "+P.titre;
+const encSeance=P=>P.requis?"Encadrant "+encLib(P.requis.enc)+" au moins, directeur de plongée "+encLib(P.requis.dp)+" au moins":"";
 function texteNiveau(P){
-  const secs=sansScaph(P)?planSections(P.txt):seanceVerifiee(P).secs,L=["Séance. "+teteSeance(P),P.sous+"."];
+  const secs=sansScaph(P)?planSections(P.txt):seanceVerifiee(P).secs,L=["Séance. "+teteSeance(P),P.sous+"."].concat(encSeance(P)?[encSeance(P)+"."]:[]);
   secs.forEach(s=>{L.push("",s.titre||"Séance");s.lignes.forEach(l=>L.push("- "+l));});
   L.push("","Proposition préparée avec Monibulle à partir "+mftDe(P)+" de la FFESSM. Le moniteur l'adapte et reste responsable de sa séance.");
   return L.join("\n");
 }
 function planNiveauHTML(P){
   const V=sansScaph(P)?{secs:planSections(P.txt),ecartees:[]}:seanceVerifiee(P);
-  let h='<section class="plan" id="nv-plan"><h2>Séance proposée</h2><p class="by">'+esc(teteSeance(P))+'</p><p class="by">'+insec(P.sous)+'</p>'
+  let h='<section class="plan" id="nv-plan"><h2>Séance proposée</h2><p class="by">'+esc(teteSeance(P))+'</p><p class="by">'+insec(P.sous)+'</p>'+(encSeance(P)?'<p class="by" id="nv-plan-enc">'+esc(encSeance(P))+'</p>':"")
     +'<p class="box warn">Proposition de l\'IA à partir '+esc(mftDe(P))+' de la FFESSM. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
   if(V.ecartees.length)h+='<div class="box warn fo-ecart" id="nv-ecart"><p>'+plur(V.ecartees.length,"ligne écartée","lignes écartées")+' par l\'appli. '+(V.ecartees.length>1?"Elles citaient":"Elle citait")+' une profondeur au-delà de '+esc(profLib(P.prof))+'.</p><ul>'
     +V.ecartees.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul></div>';
@@ -3246,9 +3254,9 @@ function planNiveauHTML(P){
 function viewNiveau(){
   const retour='<a class="back" href="#programmes" data-go="programmes">Programmes</a><h1>Séance tous niveaux</h1>';
   if(readOnly())return retour+'<p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
-  const Z=niveauS(),nivs=nivsDe(Z),pmt=Z.mode==="pmt",m=actifM(),enc=(m&&m.niveau)||"",att=Z.etat==="attente";
-  const profs=pmt?PROFS_BASSIN:profsNiveau(nivs,Z.lieu,enc),bassin=pmt||Z.lieu==="bassin";
-  // La profondeur ne survit pas à un changement de lieu : on repart de la plus courante, 2 m en piscine, 20 m au-delà si le moniteur le peut.
+  const Z=niveauS(),nivs=nivsDe(Z),pmt=Z.mode==="pmt",att=Z.etat==="attente";
+  const profs=pmt?PROFS_BASSIN:profsNiveau(nivs,Z.lieu),bassin=pmt||Z.lieu==="bassin";
+  // La profondeur ne survit pas à un changement de lieu : on repart de la plus courante, 2 m en piscine, 20 m au-delà.
   if(profs.indexOf(Z.prof)<0)Z.prof=bassin?"2":profs.indexOf("20")>=0?"20":profs[profs.length-1];
   const C=cadreNv();
   let h=retour+'<p class="sub">L\'assistant propose un déroulé à partir des MFT de la FFESSM. Cette séance ne touche pas au suivi des élèves.</p>'
@@ -3284,13 +3292,13 @@ function viewNiveau(){
     +(pmt?'<div class="field"><label for="nv-longueur">Longueur</label><select id="nv-longueur">'+NV_LONGUEURS.map(v=>optF(v,v+" m",Z.longueur)).join("")+'</select></div></div><div class="duo">':"")
     +'<div class="field"><label for="nv-eff">'+(pmt?"Nageurs":"Plongeurs")+'</label><select id="nv-eff">'+NV_EFF.map(v=>optF(v,v,Z.eff)).join("")+'</select></div>'
     +(pmt?'<div class="field"><label for="nv-duree">Temps dans l\'eau</label><select id="nv-duree">'+DUREES.map(d=>optF(d,d+" min",Z.duree)).join("")+'</select></div>':"")+'</div>'
-    +(pmt?"":'<p class="hint" id="nv-prof-aide">'+(bassin?"En petit bassin, l\'assistant prépare les gestes de base de la compétence et dit ce qui restera pour la fosse ou le milieu naturel."
-      :enc?"En tant que moniteur "+enc+", vous encadrez jusqu\'à "+ENC_MAX[enc]+" m."+(nivs.indexOf("N1")>=0&&nivs.length>1?" Avec des Niveau 1 dans le groupe, la limite est de 20 m.":""):"Renseignez votre niveau de moniteur dans l\'onglet Club pour aller au-delà de 6 m.")+'</p>'
+    +(pmt?"":(bassin?'<p class="hint" id="nv-prof-aide">En petit bassin, l\'assistant prépare les gestes de base de la compétence et dit ce qui restera pour la fosse ou le milieu naturel.</p>'
+      :nivs.indexOf("N1")>=0&&nivs.length>1?'<p class="hint" id="nv-prof-aide">Avec des Niveau 1 dans le groupe, la limite est de 20 m.</p>':"")
       +'<div class="field"><label for="nv-duree">Temps dans l\'eau</label><select id="nv-duree">'+DUREES.map(d=>optF(d,d+" minutes",Z.duree)).join("")+'</select></div>')
     +'<div class="field"><label for="nv-info">À savoir sur le groupe</label><textarea id="nv-info" rows="3" maxlength="300" placeholder="'+(pmt?"Par exemple, trois débutants arrivés ce mois-ci, deux lignes d\'eau.":"Par exemple, première fosse à 20 m pour deux plongeurs.")+'">'+esc(Z.info)+'</textarea><p class="hint">Facultatif. N\'écrivez pas de nom.</p></div>';
-  h+='<div class="cadre" id="nv-cadre"><h2>Sécurité</h2>'
-    +(C.alertes.length?"":'<p class="sub" id="nv-cadre-ok">'+(pmt?(Z.themes.indexOf("apnee")>=0?"Les apnées restent courtes, par deux, sans hyperventilation et sans recherche de performance.":"Sans scaphandre, la séance suit l\'organisation de votre directeur de plongée et le règlement de la piscine.")
-      :C.naturel?"Cette séance suit les règles du milieu naturel.":"Cette séance se déroule dans un bassin de 6 m au plus.")+'</p>')
+  // La sécurité commence par l'essentiel : qui doit encadrer, et qui dirige la plongée. Le reste se déplie.
+  h+='<div class="cadre" id="nv-cadre"><h2>Sécurité</h2><p class="fo-max" id="nv-requis">'+esc(requisTexte(C.requis))+'</p><p class="sub" id="nv-dp">'+esc(dpTexte(C.requis))+'</p>'
+    +(pmt&&Z.themes.indexOf("apnee")>=0?'<p class="sub" id="nv-apnee">Les apnées restent courtes, par deux, sans hyperventilation et sans recherche de performance.</p>':"")
     +cadreListe(C,Z.regles,"nv-cadre")
     +'<p><button type="button" class="link" id="nv-regles" data-action="nv-regles" aria-expanded="'+(!!Z.regles)+'">'+(Z.regles?"Refermer les règles":"Lire les "+C.regles.length+" règles qui s'appliquent")+'</button></p></div>';
   if(S.ia)h+='<button type="button" class="btn primary wide go" id="nv-go" data-action="nv-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":Z.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
@@ -3301,14 +3309,14 @@ function viewNiveau(){
 }
 function seancePrete(Z,conf,C){
   return res=>{
-    Z.plan=Object.assign({cadre:{alertes:C.alertes,regles:C.regles},txt:res.slice(0,6000),ts:now()},conf);
+    Z.plan=Object.assign({cadre:{alertes:C.alertes,regles:C.regles},requis:C.requis,txt:res.slice(0,6000),ts:now()},conf);
     niveauGarder();render();
     const p=$("#nv-plan");
     if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet Programmes.");
   };
 }
 function lancerNiveau(){
-  const Z=niveauS(),nivs=nivsDe(Z),m=actifM(),enc=(m&&m.niveau)||"",C=cadreNv();
+  const Z=niveauS(),nivs=nivsDe(Z),C=cadreNv();
   if(!nivs.length){toast("Touchez d'abord les niveaux présents.","err");return;}
   const noms=nivs.map(n=>niveauMFT(n).nom),ensemble=noms.length>1?noms.slice(0,-1).join(", ")+" et "+noms[noms.length-1]+" ensemble":noms[0];
   const info=Z.info.trim()?"À savoir sur le groupe : "+anonymiser(Z.info.trim().slice(0,300)).t+"\n":"";
@@ -3330,7 +3338,7 @@ function lancerNiveau(){
   const titre=un?tous.map(compNom).join(" et "):choix.filter(x=>x.cs.length).map(x=>x.N.nom+", "+x.cs.map(compNom).join(" et ")).join(". ");
   let d=un?"Niveau en formation : "+noms[0]+"\n"+(tous.length>1?"Compétences travaillées, à enchaîner dans la même séance :\n"+tous.map((c,i)=>(i+1)+". "+entre(c)).join("\n"):"Compétence travaillée : "+entre(tous[0]))
     :"Niveaux présents, ensemble dans le même groupe : "+noms.join(", ")+"\nCompétences travaillées :\n"+choix.map(x=>"- "+x.N.nom+" : "+(x.cs.length?x.cs.map(entre).join(" et "):"à choisir dans son MFT, en accord avec le travail des autres")).join("\n");
-  d+="\nÉtape de la progression : "+stade.toLowerCase()+"\nLieu : "+lieu+", "+(bassin?"fond du bassin à ":"profondeur maximale ")+profLib(Z.prof)+"\nPlongeurs : "+Z.eff+"\nTemps dans l'eau : "+Z.duree+" minutes\n"+(enc?"Niveau du moniteur : "+enc+"\n":"");
+  d+="\nÉtape de la progression : "+stade.toLowerCase()+"\nLieu : "+lieu+", "+(bassin?"fond du bassin à ":"profondeur maximale ")+profLib(Z.prof)+"\nPlongeurs : "+Z.eff+"\nTemps dans l'eau : "+Z.duree+" minutes\n";
   // Le bassin peu profond est la réalité de beaucoup de clubs : on y prépare les gestes, on ne simule pas la profondeur.
   if(bassin)d+="Contrainte : le bassin fait "+profLib(Z.prof)+" de fond. Ne propose que ce qui se réalise à cette profondeur, au fond, à l'horizontale ou en surface. Ce que le MFT place plus profond ou sur un trajet vertical se prépare ici par ses gestes de base (prise, communication, stabilisation fine, enchaînement des actions), sans le simuler et sans citer de profondeur plus grande ailleurs que dans « Débriefing ». Dis dans « Débriefing » ce qui restera à travailler en fosse ou en milieu naturel.\n";
   if(nivs.indexOf("N1")>=0&&+Z.prof>6)d+="Contrainte : pour le Niveau 1, les exercices se font entre 0 et 6 m. Au-delà, seulement une évolution pour s'accoutumer à la profondeur.\n";
