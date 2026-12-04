@@ -1779,7 +1779,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 14);
+      assert.strictEqual(await page.locator('#faq details').count(), 15);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
@@ -1918,8 +1918,9 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.getAttribute('#tab-prog', 'aria-current'), 'page');
       assert.strictEqual(await page.getAttribute('#tab-soir', 'aria-current'), null);
       assert.match(await txt(page, '#prog-sub'), /^Des déroulés à préparer et à partager, à part du suivi du Niveau 1\. Rien n'est noté sur les élèves\.$/);
-      assert.match(await txt(page, '#go-fosse'), /^Programme fosse\s*Une séance en fosse pour tous les niveaux présents, chacun avec son encadrant\.$/);
-      assert.match(await txt(page, '#go-niveau'), /^Séance Niveau 2 ou Niveau 3\s*Un déroulé pour une compétence du Niveau 2 ou du Niveau 3, à partir du MFT\.$/);
+      assert.match(await txt(page, '#go-niveau'), /^Séance tous niveaux\s*Niveau 1, 2 ou 3, seuls ou ensemble, avec ou sans scaphandre\. En piscine de 2 m comme en fosse\.$/);
+      assert.match(await txt(page, '#go-fosse'), /^Programme fosse\s*Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur\.$/);
+      assert.strictEqual(await page.locator('#main .card.lien').count(), 2);
       await noOverflow(page);
       await shot(page, 'prog-1-accueil', false);
     });
@@ -1948,16 +1949,18 @@ const LONGWAIT = { timeout: 12000 };
       await choisir('#fo-enc-N1', 'm:mclaire');
       assert.strictEqual(await txt(page, '#fo-max-N1'), 'Jusqu\'à 20 m, c\'est le fond de la fosse.');
       assert.strictEqual(await txt(page, '#fo-zone-N1'), 'Le MFT Niveau 1 place l\'enseignement et la validation entre 0 et 6 m. Au-delà, le plongeur s\'accoutume à la profondeur, progressivement.');
-      // Niveau 2 avec un E1 : 6 m, et le MFT le dit.
+      // Niveau 2 avec un E1 : 6 m. Le manuel de l'initiateur lui confie le Niveau 2 entre 0 et 6 m, il n'y a rien à signaler.
       await choisir('#fo-enc-N2', 'E1');
       assert.strictEqual(await txt(page, '#fo-max-N2'), 'Jusqu\'à 6 m, c\'est la limite d\'un encadrant E1.');
-      assert.match(await txt(page, '#fo-ga-N2-0'), /^Le MFT Niveau 2 confie l'enseignement entre 0 et 20 m à un E2 au moins\. Avec un E1, ce groupe reste entre 0 et 6 m\.\s*MFT Niveau 2 et manuel de l'initiateur FFESSM$/);
+      assert.strictEqual(await page.locator('#fo-ga-N2-0').count(), 0);
       await choisir('#fo-enc-N2', 'm:mpaul');
       assert.strictEqual(await txt(page, '#fo-max-N2'), 'Jusqu\'à 20 m, c\'est le fond de la fosse.');
       assert.strictEqual(await page.locator('#fo-ga-N2-0').count(), 0);
-      // Niveau 3 avec un E2 : le MFT demande un E3.
+      // Niveau 3 : un E1 n'enseigne que jusqu'au Niveau 2, un E2 enseigne sous la direction d'un E3.
+      await choisir('#fo-enc-N3', 'E1');
+      assert.match(await txt(page, '#fo-ga-N3-0'), /^Un E1 enseigne du débutant au Niveau 2\. Le Niveau 3 n'en fait pas partie\.\s*Manuel de l'initiateur FFESSM$/);
       await choisir('#fo-enc-N3', 'E2');
-      assert.match(await txt(page, '#fo-ga-N3-0'), /^Le MFT Niveau 3 demande un E3 au moins pour enseigner et valider\.\s*MFT Niveau 3$/);
+      assert.match(await txt(page, '#fo-ga-N3-0'), /^Un E2 enseigne jusqu'à 20 m sous la direction d'un E3 au moins\. Le MFT Niveau 3 confie l'enseignement et la validation à un E3 au moins\.\s*Manuel de l'initiateur FFESSM et MFT Niveau 3$/);
       // Une fosse de 40 m : chacun s'arrête à sa propre limite.
       await choisir('#fo-fond', '40');
       assert.strictEqual(await txt(page, '#fo-max-N1'), 'Jusqu\'à 20 m, c\'est la limite d\'un encadrant E2.');
@@ -1994,6 +1997,7 @@ const LONGWAIT = { timeout: 12000 };
       const regles = await textes('#fo-cadre-regles li');
       assert.ok(regles.some(r => /^Une fosse de plus de 6 m suit les règles du milieu naturel\.\s*Art\. A322-98$/.test(r)));
       assert.ok(regles.some(r => /^Des plongeurs en formation Niveau 2 évoluent jusqu'à 20 m avec un encadrant E2 au moins, et jusqu'à 40 m avec un E3 au moins\.\s*Art\. A322-85 et annexe III-16 a$/.test(r)));
+      assert.ok(regles.some(r => /^Un E1 enseigne du débutant au Niveau 2 entre 0 et 6 m, en piscine comme en milieu naturel\. Un E2 enseigne jusqu'à 20 m, jusqu'au Niveau 4, sous la direction d'un E3 au moins\.\s*Manuel de l'initiateur FFESSM$/.test(r)));
       assert.ok(regles.some(r => /^En piscine ou en fosse, on s'entraîne\. Le MFT demande que les compétences du Niveau 2 soient acquises en milieu naturel, piscines et fosses exclues\.\s*MFT Niveau 2$/.test(r)));
       assert.match(await txt(page, '#fo-cadre .hint'), /relues en décembre 2026/);
       await page.click('#fo-regles'); await settle(page);
@@ -2104,87 +2108,231 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.locator('#fo-plan').count(), 0);
       assert.strictEqual(await txt(page, '#fo-go'), 'Proposer le programme');
     });
-    await step('séance Niveau 2 ou Niveau 3 : la profondeur et les alertes suivent le niveau du moniteur', async () => {
+    const presses = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(b => b.textContent + ' ' + b.getAttribute('aria-pressed')), sel);
+    const copie = () => page.evaluate(() => { window.__copie = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copie = t; return Promise.resolve(); } }, configurable: true }); });
+    await step('séance tous niveaux : un, deux ou trois niveaux, la profondeur et les alertes suivent le groupe et le moniteur', async () => {
       await page.click('#tab-prog');
       await page.click('#go-niveau');
       await page.waitForSelector('#nv-niv-N2');
-      assert.strictEqual(await txt(page, 'h1'), 'Séance Niveau\u00a02 ou Niveau\u00a03');
-      assert.match(await txt(page, '.sub'), /Cette séance ne touche pas au suivi du Niveau 1\.$/);
-      assert.strictEqual(await page.getAttribute('#nv-niv-N2', 'aria-pressed'), 'true');
-      // Seb est E1 : 6 m au plus, et le MFT Niveau 2 demande un E2.
+      assert.strictEqual(await txt(page, 'h1'), 'Séance tous niveaux');
+      assert.match(await txt(page, '.sub'), /Cette séance ne touche pas au suivi des élèves\.$/);
+      assert.deepStrictEqual(await presses('#nv-nivs button'), ['Niveau 1 false', 'Niveau 2 true', 'Niveau 3 false']);
+      assert.deepStrictEqual(await presses('.nv-mode button'), ['Avec scaphandre true', 'Sans scaphandre false']);
+      // On ouvre sur la réalité des clubs : la piscine, 2 m de fond. Seb, E1, y enseigne le Niveau 2 sans rien à signaler.
+      assert.deepStrictEqual([await page.inputValue('#nv-lieu'), await page.inputValue('#nv-prof')], ['bassin', '2']);
+      assert.strictEqual(await txt(page, 'label[for="nv-prof"]'), 'Fond du bassin');
+      assert.deepStrictEqual(await textes('#nv-prof option'), ['1,5 m', '2 m', '3 m', '4 m', '5 m', '6 m']);
+      assert.match(await txt(page, '#nv-prof-aide'), /^En petit bassin, l'assistant prépare les gestes de base de la compétence et dit ce qui restera pour la fosse ou le milieu naturel\.$/);
+      assert.strictEqual(await page.locator('#nv-cadre-a0').count(), 0);
+      assert.match(await txt(page, '#nv-cadre-ok'), /^Cette séance se déroule dans un bassin de 6 m au plus\.$/);
+      // Avec des Niveau 3 dans le groupe : le manuel de l'initiateur ne les confie pas à un E1.
+      await page.click('#nv-niv-N3'); await settle(page);
+      assert.deepStrictEqual(await textes('.fo-g h3'), ['Niveau 2', 'Niveau 3']);
+      assert.match(await txt(page, '#nv-cadre-a0'), /^En tant qu'E1, vous enseignez du débutant au Niveau 2\. Le Niveau 3 n'en fait pas partie\.\s*Manuel de l'initiateur FFESSM$/);
+      await page.click('#nv-niv-N3'); await settle(page);
+      // En fosse de plus de 6 m, un E1 reste entre 0 et 6 m et ne dirige pas la plongée.
+      await choisir('#nv-lieu', 'fosse');
+      assert.strictEqual(await txt(page, 'label[for="nv-prof"]'), 'Profondeur maximale');
       assert.deepStrictEqual(await textes('#nv-prof option'), ['3 m', '5 m', '6 m']);
       assert.match(await txt(page, '#nv-prof-aide'), /^En tant que moniteur E1, vous encadrez jusqu'à 6 m\.$/);
-      assert.match(await txt(page, '#nv-cadre-a0'), /^Le MFT Niveau 2 confie l'enseignement entre 0 et 20 m à un E2 au moins\. En tant qu'E1, vous restez entre 0 et 6 m\./);
-      assert.match(await txt(page, '#nv-cadre-a1'), /^Ici vous ne pouvez pas diriger la plongée, un directeur de plongée E3 \(MF1\) doit être sur place\.\s*Art\. A322-98 et annexe III-15 a$/);
-      // Paul est E3 : jusqu'à 40 m pour le Niveau 2 comme pour le Niveau 3, et 6 m en piscine.
+      assert.match(await txt(page, '#nv-cadre-a0'), /^Ici vous ne pouvez pas diriger la plongée, un directeur de plongée E3 \(MF1\) doit être sur place\.\s*Art\. A322-98 et annexe III-15 a$/);
+      // Paul est E3 : jusqu'à 40 m pour le Niveau 2. Avec des Niveau 1 dans le groupe, c'est le niveau le plus limité qui fixe la profondeur.
       await page.click('#btn-moniteur');
       await page.click('#pk-mpaul');
       await page.waitForFunction(() => document.querySelectorAll('#nv-prof option').length > 3);
       assert.deepStrictEqual(await textes('#nv-prof option'), ['3 m', '5 m', '6 m', '10 m', '15 m', '20 m', '25 m', '30 m', '35 m', '40 m']);
       assert.strictEqual(await page.locator('#nv-cadre-a0').count(), 0);
       assert.match(await txt(page, '#nv-cadre-ok'), /^Cette séance suit les règles du milieu naturel\.$/);
-      await choisir('#nv-lieu', 'bassin');
-      assert.deepStrictEqual(await textes('#nv-prof option'), ['3 m', '5 m', '6 m']);
-      assert.match(await txt(page, '#nv-cadre-ok'), /^Cette séance se déroule dans un bassin de 6 m au plus\.$/);
-      await choisir('#nv-lieu', 'fosse');
+      await page.click('#nv-niv-N1'); await settle(page);
+      assert.deepStrictEqual(await textes('#nv-prof option'), ['3 m', '5 m', '6 m', '10 m', '15 m', '20 m']);
+      assert.match(await txt(page, '#nv-prof-aide'), /^En tant que moniteur E3, vous encadrez jusqu'à 40 m\. Avec des Niveau 1 dans le groupe, la limite est de 20 m\.$/);
       await choisir('#nv-prof', '20');
-      // Les compétences sont celles du MFT, rangées comme dans le MFT.
-      assert.deepStrictEqual(await textes('.gr-comp h3'), ['Compétences communes', 'Compétences spécifiques PA20', 'Compétences spécifiques PE40']);
-      assert.strictEqual(await page.locator('.gr-comp .etq').count(), 11);
-      assert.match(await txt(page, '#nv-c-n2c3'), /^Respecter le milieu et l'environnement\s*En milieu naturel$/);
+      await page.click('#nv-regles'); await settle(page);
+      let regles = await textes('#nv-cadre-regles li');
+      assert.ok(regles.some(r => /^Dans une palanquée de niveaux différents, ce sont les conditions du niveau le plus limité qui s'appliquent\.\s*Art\. A322-73$/.test(r)));
+      assert.ok(regles.some(r => /^Le MFT Niveau 1 place l'enseignement et la validation entre 0 et 6 m\. Au-delà, l'élève s'accoutume à la profondeur, progressivement\.\s*MFT Niveau 1$/.test(r)));
+      await page.click('#nv-regles'); await settle(page);
+      await choisir('#nv-lieu', 'bassin');
+      assert.deepStrictEqual([await page.inputValue('#nv-prof'), (await textes('#nv-prof option')).join(' ')], ['2', '1,5 m 2 m 3 m 4 m 5 m 6 m']);
+      assert.match(await txt(page, '#nv-cadre-ok'), /^Cette séance se déroule dans un bassin de 6 m au plus\.$/);
+      // Chaque niveau a ses compétences, celles de son MFT, rangées comme dans le MFT.
       await page.click('#nv-niv-N3'); await settle(page);
-      assert.deepStrictEqual(await textes('.gr-comp h3'), ['Compétence commune', 'Compétences spécifiques PA40', 'Compétence spécifique PE60', 'Compétences complémentaires N3']);
-      assert.strictEqual(await page.locator('.gr-comp .etq').count(), 7);
+      assert.deepStrictEqual(await textes('.fo-g h3'), ['Niveau 1', 'Niveau 2', 'Niveau 3']);
+      assert.strictEqual(await page.locator('#nv-g-N1 .etq').count(), 10);
+      assert.strictEqual(await page.locator('#nv-g-N1 .fo-t').count(), 0);
+      assert.deepStrictEqual(await textes('#nv-g-N2 .fo-t'), ['Compétences communes', 'Compétences spécifiques PA20', 'Compétences spécifiques PE40']);
+      assert.strictEqual(await page.locator('#nv-g-N2 .etq').count(), 11);
+      assert.match(await txt(page, '#nv-c-n2c3'), /^Respecter le milieu et l'environnement\s*En milieu naturel$/);
+      assert.deepStrictEqual(await textes('#nv-g-N3 .fo-t'), ['Compétence commune', 'Compétences spécifiques PA40', 'Compétence spécifique PE60', 'Compétences complémentaires N3']);
+      assert.strictEqual(await page.locator('#nv-g-N3 .etq').count(), 7);
       assert.match(await txt(page, '#nv-c-n3a2'), /^Évoluer en autonomie\s*de 0 à 40 m$/);
-      await page.click('#nv-niv-N2'); await settle(page);
       await page.click('#nv-go');
       await toastDit(/^Choisissez d'abord une compétence\.$/);
       await page.click('#nv-c-n2a4'); await settle(page);
       await page.click('#nv-c-n2e1'); await settle(page);
       await page.click('#nv-c-n2e2');
-      await toastDit(/^Deux compétences au plus pour une séance\.$/);
+      await toastDit(/^Deux compétences au plus par niveau\.$/);
       await page.click('#nv-c-n2e1'); await settle(page);
-      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.gr-comp .etq[aria-pressed="true"]')].map(b => b.id)), ['nv-c-n2a4']);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.fo-g .etq[aria-pressed="true"]')].map(b => b.id)), ['nv-c-n2a4']);
       // Le passage du MFT se lit avant de demander.
       await page.click('#nv-mft-n2a4'); await settle(page);
       assert.match(await txt(page, '#mft-n2a4'), /un arrêt marqué dans la zone de 5 à 3 m[\s\S]*Cadre du Niveau 2[\s\S]*Reformulé d'après le MFT Niveau 2 de la FFESSM, version de mai 2026\./);
       assert.match(await page.getAttribute('#mft-n2a4 a', 'href'), /ManuelFormationList\/Download\/d7c761c8/);
       await page.click('#nv-mft-n2a4'); await settle(page);
       await choisir('#nv-eff', '6');
+      assert.strictEqual(await page.locator('#nv-cadre-a0').count(), 0, 'en bassin, l\'effectif suit le directeur de plongée');
+      await choisir('#nv-lieu', 'fosse');
       assert.match(await txt(page, '#nv-cadre-a0'), /^Vous avez 6 plongeurs\. Ici une palanquée en enseignement compte 4 élèves au plus\./);
+      await choisir('#nv-lieu', 'bassin');
       await choisir('#nv-eff', '4');
       await noOverflow(page);
-      await shot(page, 'prog-4-niveau');
+      await shot(page, 'prog-4-seance');
+      await page.click('#nv-niv-N1'); await settle(page);
+      await page.click('#nv-niv-N3'); await settle(page);
     });
-    await step('« Proposer une séance » Niveau 2 : le MFT du niveau part en entier, une ligne trop profonde est écartée', async () => {
-      await page.fill('#nv-info', 'Inès a peur du noir, première fosse à 20 m.');
+    await step('un seul niveau dans un bassin de 2 m : l\'assistant reçoit la contrainte, ce qui dépasse le fond est écarté', async () => {
       await page.click('#nv-go');
       await page.waitForSelector('#nv-plan');
       const envoi = await dernier();
-      assert.ok(envoi.startsWith('Tu aides un moniteur de plongée de la FFESSM à préparer une séance pratique pour des plongeurs en formation Niveau 2 ou Niveau 3.'));
+      assert.ok(envoi.startsWith('Tu aides un moniteur de plongée de la FFESSM à préparer une séance pratique en scaphandre pour des plongeurs en formation Niveau 1, Niveau 2 ou Niveau 3.'));
+      const demande = envoi.slice(envoi.lastIndexOf('<demande>\n') + 10, envoi.lastIndexOf('\n</demande>')).split('\n');
+      assert.deepStrictEqual(demande, ['Niveau en formation : Niveau 2', 'Compétence travaillée : « Intervenir et porter assistance à un plongeur en difficulté » (compétences spécifiques PA20)',
+        'Étape de la progression : initiation, première séance', 'Lieu : Piscine, 6 m au plus, fond du bassin à 2 m', 'Plongeurs : 4', 'Temps dans l\'eau : 45 minutes', 'Niveau du moniteur : E3',
+        'Contrainte : le bassin fait 2 m de fond. Ne propose que ce qui se réalise à cette profondeur, au fond, à l\'horizontale ou en surface. Ce que le MFT place plus profond ou sur un trajet vertical se prépare ici par ses gestes de base (prise, communication, stabilisation fine, enchaînement des actions), sans le simuler et sans citer de profondeur plus grande ailleurs que dans « Débriefing ». Dis dans « Débriefing » ce qui restera à travailler en fosse ou en milieu naturel.']);
+      const fiche = envoi.slice(envoi.lastIndexOf('<fiche>\n') + 8, envoi.lastIndexOf('\n</fiche>'));
+      assert.ok(fiche.includes('- En piscine ou en fosse de 6 m au plus, le directeur de plongée est au moins E1.'));
+      assert.ok(fiche.includes('- Un E1 enseigne du débutant au Niveau 2 entre 0 et 6 m, en piscine comme en milieu naturel.'));
+      assert.ok(fiche.includes('- Comportement : Réagit vite et sans brutalité') && !fiche.includes('MFT Niveau 1'));
+      assert.deepStrictEqual(await textes('#nv-plan > .by'), ['Niveau 2, Intervenir et porter assistance à un plongeur en difficulté', 'Initiation, piscine, 6 m au plus, bassin de 2 m, 4 plongeurs, 45 minutes dans l\'eau']);
+      assert.match(await txt(page, '#nv-plan .box.warn'), /^Proposition de l'IA à partir du MFT Niveau 2 de la FFESSM\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
+      // Le faux Claude n'a pas adapté sa séance : tout ce qui cite plus de 2 m sort, sauf dans le débriefing, qui dit ce qui restera à faire.
+      assert.match(await txt(page, '#nv-ecart'), /^3 lignes écartées par l'appli\. Elles citaient une profondeur au-delà de 2 m\.\s*Le MFT évalue cette assistance à 40 m en milieu naturel\.\s*Prise en charge à 10 m, à l'arrêt \(10 min\)\s*Remontée assistée de 20 m à 5 m, arrêt marqué entre 5 et 3 m \(15 min\)$/);
+      assert.deepStrictEqual(await textes('#nv-plan > h3'), ['Objectif', 'Pourquoi', 'Avant de commencer', 'Sécurité', 'Briefing', 'Fautes fréquentes', 'Débriefing', 'Avant chaque séance']);
+      assert.match(await page.evaluate(() => [...document.querySelectorAll('#nv-plan > h3')].find(h => h.textContent === 'Débriefing').nextElementSibling.textContent), /Restera l'arrêt marqué entre 5 et 3 m, en fosse\./);
+      await page.locator('#nv-plan').screenshot({ path: path.join(SHOTS, 'prog-5a-seance-n2-bassin.png') });
+    });
+    await step('un seul niveau en fosse de 20 m : le MFT part en entier, une ligne trop profonde est écartée, la séance se partage', async () => {
+      await choisir('#nv-lieu', 'fosse');
+      assert.strictEqual(await page.inputValue('#nv-prof'), '20');
+      await page.fill('#nv-info', 'Inès a peur du noir, première fosse à 20 m.');
+      await page.click('#nv-go');
+      await page.waitForFunction(() => /fosse de plus de 6/.test(document.querySelector('#nv-plan').textContent));
+      const envoi = await dernier();
       const demande = envoi.slice(envoi.lastIndexOf('<demande>\n') + 10, envoi.lastIndexOf('\n</demande>')).split('\n');
       assert.deepStrictEqual(demande, ['Niveau en formation : Niveau 2', 'Compétence travaillée : « Intervenir et porter assistance à un plongeur en difficulté » (compétences spécifiques PA20)',
         'Étape de la progression : initiation, première séance', 'Lieu : Fosse de plus de 6 m, profondeur maximale 20 m', 'Plongeurs : 4', 'Temps dans l\'eau : 45 minutes', 'Niveau du moniteur : E3',
         'À savoir sur le groupe : [E1] a peur du noir, première fosse à 20 m.']);
       const fiche = envoi.slice(envoi.lastIndexOf('<fiche>\n') + 8, envoi.lastIndexOf('\n</fiche>'));
       assert.ok(fiche.includes('MFT Niveau 2 de la FFESSM, version de mai 2026.'));
-      assert.ok(fiche.includes('- Comportement : Réagit vite et sans brutalité'));
       assert.ok(fiche.includes('En piscine ou en fosse, on s\'entraîne. Le MFT demande que les compétences du Niveau 2 soient acquises en milieu naturel'));
-      assert.ok(!fiche.includes('MFT Niveau 1'));
       assert.deepStrictEqual(await textes('#nv-plan > .by'), ['Niveau 2, Intervenir et porter assistance à un plongeur en difficulté', 'Initiation, fosse de plus de 6 m, 20 m au plus, 4 plongeurs, 45 minutes dans l\'eau']);
-      assert.match(await txt(page, '#nv-plan .box.warn'), /^Proposition de l'IA à partir du MFT Niveau 2 de la FFESSM\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
       assert.match(await txt(page, '#nv-ecart'), /^1 ligne écartée par l'appli\. Elle citait une profondeur au-delà de 20 m\.\s*Le MFT évalue cette assistance à 40 m en milieu naturel\.$/);
       assert.deepStrictEqual(await textes('#nv-plan > h3'), ['Objectif', 'Pourquoi', 'Avant de commencer', 'Sécurité', 'Briefing', 'Dans l\'eau', 'Fautes fréquentes', 'Débriefing', 'Avant chaque séance']);
-      await page.evaluate(() => { window.__copie = ''; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copie = t; return Promise.resolve(); } }, configurable: true }); });
+      await copie();
       await page.click('#nv-partager');
       await toastDit(/^Copié\. Collez-le dans votre messagerie\.$/);
       const t = await page.evaluate(() => window.__copie);
-      assert.ok(t.startsWith('Séance Niveau 2, Intervenir et porter assistance à un plongeur en difficulté\nInitiation, fosse de plus de 6 m, 20 m au plus, 4 plongeurs, 45 minutes dans l\'eau.\n\nObjectif\n- '));
+      assert.ok(t.startsWith('Séance. Niveau 2, Intervenir et porter assistance à un plongeur en difficulté\nInitiation, fosse de plus de 6 m, 20 m au plus, 4 plongeurs, 45 minutes dans l\'eau.\n\nObjectif\n- '));
       assert.ok(!t.includes('40 m en milieu naturel'));
-      await page.locator('#nv-plan').screenshot({ path: path.join(SHOTS, 'prog-5-seance-n2.png') });
+      assert.ok(t.endsWith('Proposition préparée avec Monibulle à partir du MFT Niveau 2 de la FFESSM. Le moniteur l\'adapte et reste responsable de sa séance.'));
       await page.click('#tab-prog');
       await page.waitForSelector('#go-niveau');
-      assert.match(await txt(page, '#go-niveau'), /^Séance Niveau 2 prête\s*Intervenir et porter assistance à un plongeur en difficulté\. Touchez pour la relire\.$/);
+      assert.match(await txt(page, '#go-niveau'), /^Séance prête\s*Niveau 2, Intervenir et porter assistance à un plongeur en difficulté\. Touchez pour la relire\.$/);
+    });
+    await step('trois niveaux ensemble, avec scaphandre : une compétence par niveau, ou le choix laissé à l\'assistant', async () => {
+      await page.click('#go-niveau');
+      await page.waitForSelector('#nv-niv-N2');
+      await choisir('#nv-lieu', 'bassin');
+      await page.fill('#nv-info', '');
+      await page.click('#nv-niv-N3'); await settle(page);
+      await page.click('#nv-niv-N1'); await settle(page);
+      await page.click('#nv-c-c5'); await settle(page);
+      assert.match(await txt(page, '#nv-go'), /^Proposer une autre séance$/);
+      await page.click('#nv-go');
+      await page.waitForFunction(() => /ensemble/.test(document.querySelector('#nv-plan').textContent));
+      const envoi = await dernier();
+      const demande = envoi.slice(envoi.lastIndexOf('<demande>\n') + 10, envoi.lastIndexOf('\n</demande>')).split('\n');
+      assert.deepStrictEqual(demande, ['Niveaux présents, ensemble dans le même groupe : Niveau 1, Niveau 2, Niveau 3', 'Compétences travaillées :', '- Niveau 1 : « Se ventiler »',
+        '- Niveau 2 : « Intervenir et porter assistance à un plongeur en difficulté » (compétences spécifiques PA20)', '- Niveau 3 : à choisir dans son MFT, en accord avec le travail des autres',
+        'Étape de la progression : initiation, première séance', 'Lieu : Piscine, 6 m au plus, fond du bassin à 2 m', 'Plongeurs : 4', 'Temps dans l\'eau : 45 minutes', 'Niveau du moniteur : E3',
+        'Contrainte : le bassin fait 2 m de fond. Ne propose que ce qui se réalise à cette profondeur, au fond, à l\'horizontale ou en surface. Ce que le MFT place plus profond ou sur un trajet vertical se prépare ici par ses gestes de base (prise, communication, stabilisation fine, enchaînement des actions), sans le simuler et sans citer de profondeur plus grande ailleurs que dans « Débriefing ». Dis dans « Débriefing » ce qui restera à travailler en fosse ou en milieu naturel.']);
+      const fiche = envoi.slice(envoi.lastIndexOf('<fiche>\n') + 8, envoi.lastIndexOf('\n</fiche>'));
+      for (const v of ['MFT Niveau 1 de la FFESSM, version de décembre 2025.', 'MFT Niveau 2 de la FFESSM, version de mai 2026.', 'MFT Niveau 3 de la FFESSM, version de décembre 2025.']) assert.ok(fiche.includes(v), v);
+      assert.ok(fiche.includes('Compétence « Se ventiler » :\n- Technique : Ventilation en immersion') && fiche.includes('- Comportement : Reste dans sa zone de confort'));
+      // Pour le Niveau 3, sans choix, la technique de chaque compétence suffit à l'assistant.
+      assert.ok(fiche.includes('Compétence « Planifier la plongée » :\n- Technique : Intégrer les consignes') && !fiche.includes('- Évaluation : Présente et argumente'));
+      assert.deepStrictEqual(await textes('#nv-plan > .by'), ['Niveau 1, Se ventiler. Niveau 2, Intervenir et porter assistance à un plongeur en difficulté',
+        'Niveau 1, Niveau 2 et Niveau 3 ensemble, initiation, piscine, 6 m au plus, bassin de 2 m, 4 plongeurs, 45 minutes dans l\'eau']);
+      assert.match(await txt(page, '#nv-plan .box.warn'), /^Proposition de l'IA à partir des MFT de la FFESSM\./);
+    });
+    await step('sans scaphandre : les mêmes niveaux, des thèmes tirés des MFT, des apnées courtes et par deux', async () => {
+      await page.click('#nv-mode-pmt'); await settle(page);
+      assert.deepStrictEqual(await presses('.nv-mode button'), ['Avec scaphandre false', 'Sans scaphandre true']);
+      assert.strictEqual(await page.locator('.fo-g').count(), 0);
+      assert.strictEqual(await page.locator('#nv-lieu').count(), 0);
+      assert.strictEqual(await page.locator('#nv-stade').count(), 0);
+      assert.deepStrictEqual(await textes('#nv-themes button'), ['Nage PMT', 'Palmages', 'Canard et phoque', 'Tuba', 'Déplacements courts en apnée', 'Mises à l\'eau']);
+      assert.deepStrictEqual(await textes('.duo .field label'), ['Fond du bassin', 'Longueur', 'Nageurs', 'Temps dans l\'eau']);
+      assert.deepStrictEqual([await page.inputValue('#nv-prof'), await page.inputValue('#nv-longueur')], ['2', '25']);
+      await page.click('#nv-go');
+      await toastDit(/^Choisissez d'abord un thème\.$/);
+      await page.click('#nv-t-canard'); await settle(page);
+      await page.click('#nv-t-nage'); await settle(page);
+      // Sans apnée, deux règles : l'organisation du club et la désinfection des tubas.
+      assert.match(await txt(page, '#nv-cadre-ok'), /^Sans scaphandre, la séance suit l'organisation de votre directeur de plongée et le règlement de la piscine\.$/);
+      await page.click('#nv-regles'); await settle(page);
+      assert.strictEqual(await page.locator('#nv-cadre-regles li').count(), 2);
+      // Avec l'apnée, le cadre se resserre : courtes, par deux, sans hyperventilation, et l'entraînement à l'apnée n'est pas traité ici.
+      await page.click('#nv-t-apnee'); await settle(page);
+      assert.match(await txt(page, '#nv-cadre-ok'), /^Les apnées restent courtes, par deux, sans hyperventilation et sans recherche de performance\.$/);
+      const regles = await textes('#nv-cadre-regles li');
+      assert.strictEqual(regles.length, 7);
+      assert.ok(regles.some(r => /^Avant une apnée, on ne s'hyperventile pas, et chacun travaille avec un binôme qui le surveille\.\s*Manuel de formation apnée FFESSM, apnéiste piscine$/.test(r)));
+      assert.ok(regles.some(r => /^L'apnée suit l'article A322-101 du Code du sport\. Entre 0 et 6 m, un moyen d'appeler les secours et les fiches d'évacuation sont sur place\.\s*Art\. A322-101$/.test(r)));
+      assert.ok(regles.some(r => /^L'entraînement à l'apnée, statique ou dynamique, a son propre manuel de formation à la FFESSM\. Il n'est pas traité ici\./.test(r)));
+      await page.click('#nv-regles'); await settle(page);
+      await page.click('#nv-t-tuba');
+      await toastDit(/^Trois thèmes au plus pour une séance\.$/);
+      for (const n of ['N1', 'N2', 'N3']) { await page.click('#nv-niv-' + n); await settle(page); }
+      await page.click('#nv-go');
+      await toastDit(/^Touchez d'abord les niveaux présents\.$/);
+      for (const n of ['N3', 'N1', 'N2']) { await page.click('#nv-niv-' + n); await settle(page); }
+      await choisir('#nv-eff', '12');
+      await page.fill('#nv-info', 'Camille débute, deux lignes d\'eau.');
+      await noOverflow(page);
+      await shot(page, 'prog-6-sans-scaphandre');
+      await page.click('#nv-go');
+      await page.waitForFunction(() => /^Sans scaphandre/.test(document.querySelector('#nv-plan .by').textContent));
+      const envoi = await dernier();
+      assert.ok(envoi.startsWith('Tu aides un moniteur de plongée de la FFESSM à préparer une séance en piscine sans scaphandre, en palmes, masque et tuba,'));
+      const demande = envoi.slice(envoi.lastIndexOf('<demande>\n') + 10, envoi.lastIndexOf('\n</demande>')).split('\n');
+      assert.deepStrictEqual(demande, ['Séance en piscine sans scaphandre, en palmes, masque et tuba.', 'Niveaux présents, ensemble dans le bassin : Niveau 1, Niveau 2, Niveau 3', 'Nageurs : 12',
+        'Thèmes : « Nage en palmes, masque et tuba », « Canard et phoque », « Déplacements courts en apnée »', 'Bassin : 25 m de long, fond à 2 m', 'Temps dans l\'eau : 45 minutes', 'À savoir sur le groupe : [E1] débute, deux lignes d\'eau.']);
+      const fiche = envoi.slice(envoi.lastIndexOf('<fiche>\n') + 8, envoi.lastIndexOf('\n</fiche>'));
+      assert.ok(fiche.includes('Thème « Nage en palmes, masque et tuba » :\n- Niveau 1 : Environ 100 m en surface.'));
+      assert.ok(fiche.includes('- Niveau 2 : Environ 250 m en surface, sans épreuve chronométrée.'));
+      assert.ok(fiche.includes('- Niveau 3 : Le MFT Niveau 3 ne prévoit pas de nage sans scaphandre.'));
+      assert.ok(fiche.includes('Thème « Canard et phoque » :\n- Niveau 1 : Canard et phoque en plongée libre.'));
+      assert.ok(fiche.includes('Thème « Déplacements courts en apnée » :\n- Niveau 1 : Apnée modérée. Déplacements de quelques mètres'));
+      assert.ok(fiche.includes('(art. A322-101)') && !fiche.includes('Thème « Palmages »'));
+      assert.deepStrictEqual(await textes('#nv-plan > .by'), ['Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée', 'Niveau 1, Niveau 2 et Niveau 3 ensemble, 12 nageurs, bassin de 25 m, fond à 2 m, 45 minutes dans l\'eau']);
+      assert.match(await txt(page, '#nv-plan .box.warn'), /^Proposition de l'IA à partir des MFT de la FFESSM\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
+      assert.deepStrictEqual(await textes('#nv-plan > h3'), ['Objectif', 'Sécurité', 'Échauffement', 'Ateliers', 'Retour au calme', 'Débriefing']);
+      assert.strictEqual(await page.locator('#nv-ecart').count(), 0);
+      await copie();
+      await page.click('#nv-partager');
+      await page.waitForFunction(() => /^Séance\. Sans scaphandre/.test(window.__copie));
+      const t = await page.evaluate(() => window.__copie);
+      assert.ok(t.startsWith('Séance. Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée\nNiveau 1, Niveau 2 et Niveau 3 ensemble, 12 nageurs, bassin de 25 m, fond à 2 m, 45 minutes dans l\'eau.\n\nObjectif\n- '));
+      assert.ok(t.endsWith('Proposition préparée avec Monibulle à partir des MFT de la FFESSM. Le moniteur l\'adapte et reste responsable de sa séance.'));
+      await page.locator('#nv-plan').screenshot({ path: path.join(SHOTS, 'prog-7-sans-scaphandre-seance.png') });
+      // Revenir « Avec scaphandre » retrouve les compétences déjà choisies.
+      await page.click('#nv-mode-scaph'); await settle(page);
+      assert.strictEqual(await page.getAttribute('#nv-c-n2a4', 'aria-pressed'), 'true');
+      assert.strictEqual(await page.getAttribute('#nv-c-c5', 'aria-pressed'), 'true');
+      await page.click('#tab-prog');
+      await page.waitForSelector('#go-niveau');
+      assert.match(await txt(page, '#go-niveau'), /^Séance prête\s*Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée\. Touchez pour la relire\.$/);
     });
     await step('rien n\'a été écrit sur les élèves, et aucune erreur', async () => {
       assert.strictEqual(await eleves(), avant);

@@ -99,10 +99,13 @@
     '- [18 m | Fosse] Remontée sans embout de 18 m à 10 m', "- [20 m | Fosse] Assistance d'un équipier de 20 m à 5 m, arrêt marqué entre 5 et 3 m",
     '- [25 m | Fosse] Descente au fond', '- [6 m | Petit bassin] Deux tours de bassin', '- [5 m | Fosse] Lancer le parachute, puis nage de 50 m en surface',
     '## Fin de séance', '- Ranger et rincer le matériel.', '- Débriefing par groupe.'].join('\n');
+  cfg.samplePmt = ['## Objectif', '- Entretenir le palmage et réussir un canard propre.', '## Sécurité', '- Par deux, celui qui reste en surface surveille son binôme.', '## Échauffement', '- Niveau 1, 4 longueurs en palmage ventral. Niveau 2, 8 longueurs (8 min)',
+    '## Ateliers', '- Canard au milieu du bassin, toucher le fond, retour calme. Les Niveau 2 montrent le geste (10 min)', '- Nage en palmes, masque et tuba. Niveau 1, 4 longueurs. Niveau 2, 10 longueurs (12 min)',
+    '## Retour au calme', '- 2 longueurs en palmage dorsal.', '## Débriefing', '- Dire à chacun ce qu\'il a réussi.'].join('\n');
   cfg.sampleNiveau = ['## Objectif', "- À la fin de la séance, le plongeur sera capable d'assister un équipier jusqu'à la surface.", '## Pourquoi', "- En autonomie, l'équipier est le premier secours.",
     '## Avant de commencer', '- Vérifier la stabilisation au gilet.', '## Sécurité', '- À la remontée, ne jamais bloquer sa respiration.', '- Le MFT évalue cette assistance à 40 m en milieu naturel.',
     '## Briefing', '- Présenter la prise et les signes.', "## Dans l'eau", '- Prise en charge à 10 m, à l\'arrêt (10 min)', '- Remontée assistée de 20 m à 5 m, arrêt marqué entre 5 et 3 m (15 min)',
-    '## Fautes fréquentes', '- Remonter trop vite.', '## Débriefing', "- Séance d'entraînement, la compétence se valide en milieu naturel."].join('\n');
+    '## Fautes fréquentes', '- Remonter trop vite.', '## Débriefing', "- Séance d'entraînement, la compétence se valide en milieu naturel.", "- Restera l'arrêt marqué entre 5 et 3 m, en fosse."].join('\n');
   const sample = Object.freeze(Object.assign(async (input, opts) => {
     cfg.sampleCalls.push({ input, opts: { modelTier: opts && opts.modelTier, cache: opts && opts.cache } });
     if (cfg.sampleMode === 'refuse') throw { code: 'not_granted', message: 'refusé' };
@@ -113,7 +116,8 @@
       if (sig) sig.addEventListener('abort', () => { clearTimeout(t); const e = new Error('abandon'); e.name = 'AbortError'; rej(e); });
     });
     if (String(input).includes("programme d'une séance en fosse")) return { text: cfg.sampleFosse, truncated: false };
-    if (String(input).includes('en formation Niveau 2 ou Niveau 3')) return { text: cfg.sampleNiveau, truncated: false };
+    if (String(input).includes('une séance pratique en scaphandre pour des plongeurs en formation')) return { text: cfg.sampleNiveau, truncated: false };
+    if (String(input).includes('une séance en piscine sans scaphandre')) return { text: cfg.samplePmt, truncated: false };
     if (String(input).includes('<demande>')) return { text: cfg.sampleSeance, truncated: false };
     const m = /<note>\n([\s\S]*)\n<\/note>/.exec(String(input));
     return { text: cfg.sampleReply(m ? m[1] : ''), truncated: false };

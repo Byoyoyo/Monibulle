@@ -27,7 +27,7 @@ def variante(site):
 site, artefact = variante(True), variante(False)
 
 # Les consignes données à l'IA vivent dans src/logic.js. Le relais Cloudflare en garde une copie : on les recopie à chaque construction.
-RE_CONSIGNES = [re.compile(r'/\*%s\*/.*?/\*FIN-%s\*/' % (n, n), re.S) for n in ('CONSIGNE-IA', 'CONSIGNE-SEANCE', 'CONSIGNE-FOSSE', 'CONSIGNE-NIVEAU')]
+RE_CONSIGNES = [re.compile(r'/\*%s\*/.*?/\*FIN-%s\*/' % (n, n), re.S) for n in ('CONSIGNE-IA', 'CONSIGNE-SEANCE', 'CONSIGNE-FOSSE', 'CONSIGNE-NIVEAU', 'CONSIGNE-PMT')]
 consignes = [r.search(src).group(0) for r in RE_CONSIGNES]
 relais_f = os.path.join('cloudflare', 'relais-ia.js')
 relais = open(relais_f, encoding='utf-8').read()

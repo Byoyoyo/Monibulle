@@ -157,14 +157,15 @@ await cas('séance : demande vide ou trop longue, fiche trop longue, connexion a
 });
 await cas('les consignes des programmes sont les mêmes que celles de la page', async () => {
   const page = fs.readFileSync(path.join(ICI, '..', 'src', 'fosse.js'), 'utf8');
-  for (const nom of ['CONSIGNE-FOSSE', 'CONSIGNE-NIVEAU']) {
+  for (const nom of ['CONSIGNE-FOSSE', 'CONSIGNE-NIVEAU', 'CONSIGNE-PMT']) {
     const re = new RegExp('/\\*' + nom + '\\*/[\\s\\S]*?/\\*FIN-' + nom + '\\*/');
     assert.ok(page.match(re)[0].length > 400, nom);
     assert.strictEqual(fs.readFileSync(SRC, 'utf8').match(re)[0], page.match(re)[0], nom);
   }
 });
-await cas('programme fosse et séance Niveau 2 ou 3 : chacun part avec sa consigne, le cadre et le MFT', async () => {
-  for (const [tache, debut, jetons] of [['fosse', /^Tu aides le directeur de plongée d'un club FFESSM à préparer le programme d'une séance en fosse/, 1900], ['niveau', /^Tu aides un moniteur de plongée de la FFESSM à préparer une séance pratique pour des plongeurs en formation Niveau 2 ou Niveau 3/, 1300]]) {
+await cas('programme fosse, séance Niveau 2 ou 3 et séance sans scaphandre : chacun part avec sa consigne, le cadre et le MFT', async () => {
+  for (const [tache, debut, jetons] of [['fosse', /^Tu aides le directeur de plongée d'un club FFESSM à préparer le programme d'une séance en fosse/, 1900], ['niveau', /^Tu aides un moniteur de plongée de la FFESSM à préparer une séance pratique en scaphandre pour des plongeurs en formation Niveau 1, Niveau 2 ou Niveau 3/, 1300],
+    ['pmt', /^Tu aides un moniteur de plongée de la FFESSM à préparer une séance en piscine sans scaphandre/, 1300]]) {
     appels.length = 0;
     const e = env(() => ({ response: '## Avant la mise à l\'eau\n- Gréer.' }));
     const corps = { tache, demande: 'Groupes :\n1. « Niveau 2 » : 4 plongeurs', fiche: 'Cadre réglementaire…\nMFT Niveau 2…' };
@@ -177,7 +178,7 @@ await cas('programme fosse et séance Niveau 2 ou 3 : chacun part avec sa consig
   }
 });
 await cas('programmes : demande vide ou trop longue, fiche absente ou trop longue, connexion absente : refusé', async () => {
-  for (const tache of ['fosse', 'niveau']) {
+  for (const tache of ['fosse', 'niveau', 'pmt']) {
     for (const corps of [{ tache }, { tache, demande: 'ok' }, { tache, demande: '  ', fiche: 'ok' }, { tache, demande: 'x'.repeat(4001), fiche: 'ok' }, { tache, demande: 'ok', fiche: 'x'.repeat(12001) }]) {
       assert.strictEqual((await relais.fetch(req({ jeton: await jeton(), corps }), OK)).status, 400, JSON.stringify(corps).slice(0, 40));
     }

@@ -133,12 +133,21 @@ const A={
   "fo-annuler"(){arreterProgramme(fosse());render();},
   "fo-effacer"(){const Z=fosse();Z.plan=null;fosseGarder();render();try{window.scrollTo(0,0);}catch(e){}},
   "fo-partager"(){const Z=fosse();if(Z.plan)partagerTexte("Programme fosse",texteFosse(Z.plan));},
-  "nv-niv"(b){const Z=niveauS(),n=b.dataset.n==="N3"?"N3":"N2";if(Z.niv===n)return;Z.niv=n;Z.comps=[];Z.fiche="";render();},
+  "nv-niv"(b){const Z=niveauS(),n=b.dataset.n,i=Z.nivs.indexOf(n);if(NIV_F.indexOf(n)<0)return;if(i>=0)Z.nivs.splice(i,1);else Z.nivs.push(n);Z.fiche="";render();},
+  "nv-mode"(b){const Z=niveauS();Z.mode=b.dataset.m==="pmt"?"pmt":"scaph";Z.regles=false;render();},
   "nv-comp"(b){
-    const Z=niveauS(),c=b.dataset.c,i=Z.comps.indexOf(c);
-    if(i>=0){Z.comps.splice(i,1);if(Z.fiche===c)Z.fiche="";}
-    else if(Z.comps.length>=2){toast("Deux compétences au plus pour une séance.","err");return;}
-    else Z.comps.push(c);
+    const Z=niveauS(),L=Z.comps[b.dataset.n],c=b.dataset.c;if(!L)return;
+    const i=L.indexOf(c);
+    if(i>=0){L.splice(i,1);if(Z.fiche===c)Z.fiche="";}
+    else if(L.length>=2){toast("Deux compétences au plus par niveau.","err");return;}
+    else L.push(c);
+    render();
+  },
+  "nv-theme"(b){
+    const Z=niveauS(),t=b.dataset.t,i=Z.themes.indexOf(t);
+    if(i>=0)Z.themes.splice(i,1);
+    else if(Z.themes.length>=3){toast("Trois thèmes au plus pour une séance.","err");return;}
+    else Z.themes.push(t);
     render();
   },
   "nv-mft"(b){const Z=niveauS(),c=b.dataset.c;Z.fiche=Z.fiche===c?"":c;render();},
@@ -146,7 +155,7 @@ const A={
   "nv-go"(){lancerNiveau();},
   "nv-annuler"(){arreterProgramme(niveauS());render();},
   "nv-effacer"(){const Z=niveauS();Z.plan=null;niveauGarder();render();try{window.scrollTo(0,0);}catch(e){}},
-  "nv-partager"(){const Z=niveauS();if(Z.plan)partagerTexte("Séance "+Z.plan.nivNom,texteNiveau(Z.plan));},
+  "nv-partager"(){const Z=niveauS();if(Z.plan)partagerTexte("Séance",texteNiveau(Z.plan));},
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
@@ -301,7 +310,7 @@ document.addEventListener("change",ev=>{
   if(t.dataset&&t.dataset.foN){const g=fosse().g[t.dataset.foN];if(g){g.n=t.value;fosseGarder();render();}return;}
   // La séance Niveau 2 ou 3 : le lieu, la profondeur et l'effectif changent le cadre affiché.
   if(t.id==="nv-lieu"||t.id==="nv-prof"||t.id==="nv-eff"){const Z=niveauS();Z[t.id.slice(3)]=t.value;render();return;}
-  if(t.id==="nv-stade"||t.id==="nv-duree"){S.ui.nv[t.id.slice(3)]=t.value;return;}
+  if(t.id==="nv-stade"||t.id==="nv-duree"||t.id==="nv-longueur"){S.ui.nv[t.id.slice(3)]=t.value;return;}
   if(t.id==="seance-date"){
     // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
     const pal=S.route.name==="palanquee"||S.route.name==="soir";

@@ -213,8 +213,8 @@ const S={
     /* Le programme d'une séance en fosse : les bassins, l'horaire, les groupes présents avec leur encadrant, et le programme proposé. */
     fo:{lu:false,fond:"20",petit:"5",heure:"",duree:"60",dp:"",regles:false,etat:"",seq:0,ctl:null,delai:false,plan:null,
       g:{N1:{on:false,enc:"",n:"4",comps:[]},N2:{on:false,enc:"",n:"4",comps:[]},N3:{on:false,enc:"",n:"2",comps:[]}}},
-    /* La séance Niveau 2 ou Niveau 3 : le niveau, les compétences, les conditions, et la séance proposée. */
-    nv:{cle:"",niv:"N2",comps:[],stade:"1",lieu:"fosse",prof:"20",eff:"4",duree:"45",info:"",fiche:"",regles:false,etat:"",seq:0,ctl:null,delai:false,plan:null}},
+    /* La séance tous niveaux : les niveaux présents, avec ou sans scaphandre, les compétences ou les thèmes, les conditions, et la séance proposée. */
+    nv:{cle:"",nivs:["N2"],mode:"scaph",comps:{N1:[],N2:[],N3:[]},themes:[],stade:"1",lieu:"bassin",prof:"2",longueur:"25",eff:"4",duree:"45",info:"",fiche:"",regles:false,etat:"",seq:0,ctl:null,delai:false,plan:null}},
   /* La mise au propre est-elle possible ici ? La maquette passe par Claude, le site par le relais Cloudflare. */
   ia:false,
   /* Sur le site, l'appareil est-il connecté avec le code administrateur ? */

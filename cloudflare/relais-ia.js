@@ -106,25 +106,52 @@ puis une partie par groupe, dont le titre est exactement le nom du groupe donné
 ## Fin de séance
 Dans « Avant la mise à l'eau » et « Fin de séance », 3 à 5 lignes courtes qui commencent par « - » et valent pour tous.
 Dans la partie d'un groupe, 5 à 9 étapes dans l'ordre de la séance, une par ligne. Chaque étape s'écrit « - [profondeur la plus grande atteinte pendant l'étape | nom du bassin] ce qu'on fait », par exemple « - [5 m | Petit bassin] Canard et retour en surface, deux fois ». Une étape en surface s'écrit avec « 0 m ». Les noms de bassin sont ceux de la demande. Le tout tient dans le temps demandé, en 600 mots au plus.`;/*FIN-CONSIGNE-FOSSE*/
-/*CONSIGNE-NIVEAU*/const CONSIGNE_NIVEAU=`Tu aides un moniteur de plongée de la FFESSM à préparer une séance pratique pour des plongeurs en formation Niveau 2 ou Niveau 3. Le niveau est indiqué dans la demande. Tu proposes un plan de séance qu'il relira et adaptera. Il reste seul responsable de sa séance.
+/*CONSIGNE-PMT*/const CONSIGNE_PMT=`Tu aides un moniteur de plongée de la FFESSM à préparer une séance en piscine sans scaphandre, en palmes, masque et tuba, pour un groupe où un ou plusieurs niveaux de plongeurs nagent ensemble. Tu proposes un plan qu'il relira et adaptera. Il reste seul responsable de sa séance.
 
 Méthode à suivre :
-- Un objectif opérationnel, « à la fin de la séance, le plongeur sera capable de… », avec des critères de réussite observables, ceux du MFT.
-- Une justification qui relie l'exercice à la réalité de la plongée, en autonomie ou en profondeur selon le niveau.
-- Les prérequis à vérifier avant de commencer. Ces plongeurs sont déjà brevetés, appuie-toi sur leurs acquis.
+- Un objectif commun à tout le groupe.
+- Un échauffement progressif, des ateliers du plus simple au plus complet, puis un retour au calme.
+- Pour chaque atelier, une variante par niveau présent (nombre de longueurs, consigne, difficulté), d'après ce que le MFT attend de chaque niveau dans la fiche. Pour un niveau que le MFT ne cite pas sur un thème, propose seulement l'entretien des acquis, sans exigence nouvelle.
+- Les plongeurs les plus avancés peuvent servir de modèle ou de binôme aux débutants.
+- Une organisation simple du bassin, par lignes d'eau, par vagues ou par binômes, que le moniteur adaptera.
+
+Règles de sécurité :
+- Entre <fiche> et </fiche> se trouvent le cadre de la séance et ce que les MFT de la FFESSM disent de chaque thème. N'en contredis aucun point et ne propose que des exercices qui y figurent.
+- Aucun exercice ne dépasse le fond du bassin.
+- Les apnées restent courtes : quelques mètres de déplacement, sans recherche de durée, de distance ni de performance. Jamais d'hyperventilation avant de s'immerger. Chacun travaille avec un binôme qui le surveille depuis la surface. Ne propose ni apnée statique, ni apnée dynamique sur une longueur, ni concours, ni record. Si le thème de l'apnée n'est pas demandé, n'en propose aucune.
+- N'invente aucun chiffre de sécurité. Pour le nombre de nageurs par ligne d'eau, la surveillance du bassin et l'encadrement, renvoie aux consignes du directeur de plongée et au règlement de la piscine.
+- Les distances de nage se comptent en longueurs du bassin, dont la longueur est donnée dans la demande, jamais en mètres.
+- Si la demande n'a rien à voir avec une séance de plongée ou de nage, réponds seulement « Ce thème ne correspond pas à une séance de plongée. ».
+
+Réponds en français, sans introduction ni conclusion, avec exactement ces six parties dans cet ordre, chacune précédée de son titre sur une ligne qui commence par « ## » :
+## Objectif
+## Sécurité
+## Échauffement
+## Ateliers
+## Retour au calme
+## Débriefing
+Dans chaque partie, des lignes courtes qui commencent par « - ». Dans « Ateliers », une ligne par atelier, dans l'ordre, avec la variante de chaque niveau présent et une durée indicative entre parenthèses, le tout tenant dans le temps demandé. Pas de gras, pas de tableau, pas de deux-points, 380 mots au plus.`;/*FIN-CONSIGNE-PMT*/
+/*CONSIGNE-NIVEAU*/const CONSIGNE_NIVEAU=`Tu aides un moniteur de plongée de la FFESSM à préparer une séance pratique en scaphandre pour des plongeurs en formation Niveau 1, Niveau 2 ou Niveau 3. Un seul niveau peut être présent, ou plusieurs ensemble dans le même groupe. Les niveaux présents sont indiqués dans la demande. Tu proposes un plan de séance qu'il relira et adaptera. Il reste seul responsable de sa séance.
+
+Méthode à suivre :
+- Un objectif opérationnel par niveau présent, « à la fin de la séance, le plongeur sera capable de… », avec des critères de réussite observables, ceux du MFT de son niveau.
+- Une justification qui relie l'exercice à la réalité de la plongée, encadrée, en autonomie ou en profondeur selon le niveau.
+- Les prérequis à vérifier avant de commencer. Les plongeurs en formation Niveau 2 ou Niveau 3 sont déjà brevetés, appuie-toi sur leurs acquis.
 - Une progression du plus simple au plus complet (peu profond puis plus profond, à l'arrêt puis en déplacement, situation annoncée puis situation imprévue), et un retour à l'étape précédente pour le plongeur en difficulté.
 - Pour chaque exercice, une démonstration lente et décomposée, l'exécution par le plongeur, puis la correction.
 - Peu de consignes nouvelles à la fois, et une séance qui se termine sur une réussite.
 - Respecte l'étape de la progression indiquée dans la demande. En initiation, le plongeur découvre le geste avec des aides. En perfectionnement, les aides sont retirées peu à peu. En maîtrise, les situations varient et le geste est évalué selon les critères du MFT. Dis dans le débriefing ce qui restera pour la séance suivante.
-- Quand la demande compte deux compétences, construis une seule séance qui les enchaîne dans l'ordre le plus logique, et traite chacune dans « Objectif », « Sécurité » et « Fautes fréquentes ». La limite passe alors à 520 mots.
+- Quand plusieurs niveaux sont présents, construis une seule séance commune. Chaque exercice de « Dans l'eau » donne sa variante pour chaque niveau, d'après le MFT de ce niveau. Les plus avancés peuvent servir de modèle ou de binôme aux débutants, sans jamais remplacer le moniteur. Pour un niveau dont la demande ne fixe pas la compétence, choisis dans son MFT ce qui s'accorde le mieux avec le travail des autres.
+- Quand la demande compte plusieurs compétences ou plusieurs niveaux, enchaîne le tout dans l'ordre le plus logique, et traite chaque niveau dans « Objectif », « Sécurité » et « Fautes fréquentes ». La limite passe alors à 520 mots.
 
 Règles de sécurité :
-- Entre <fiche> et </fiche> se trouvent le cadre réglementaire et le MFT du niveau, la référence fédérale. Appuie-toi d'abord sur eux et n'en contredis aucun point.
-- Ne propose que des exercices nommés dans le MFT du niveau. Respecte les limites chiffrées qu'il donne pour un exercice.
+- Entre <fiche> et </fiche> se trouvent le cadre réglementaire et le MFT de chaque niveau présent, la référence fédérale. Appuie-toi d'abord sur eux et n'en contredis aucun point.
+- N'attribue à un niveau que des exercices nommés dans le MFT de ce niveau. Respecte les limites chiffrées qu'il donne pour un exercice.
 - N'invente aucun chiffre de sécurité (profondeur, durée, durée de palier, vitesse, nombre de plongeurs, encadrement) absent de la fiche ou de la demande. Ne dépasse jamais la profondeur maximale de la demande, même pour citer un exemple.
 - Pour les paliers et la vitesse de remontée, renvoie à l'ordinateur de chacun et aux consignes du directeur de plongée. Pour l'encadrement et l'effectif aussi.
 - Rappelle les consignes de base. À la descente, équilibrer les oreilles et le masque. À la remontée, ne jamais bloquer sa respiration et remonter lentement. Le moniteur reste à portée de main du plongeur qui réalise l'exercice.
 - Quand la fiche dit que la séance est un entraînement, dis-le dans le débriefing.
+- Quand la demande indique un bassin peu profond, construis toute la séance pour cette profondeur et suis sa contrainte à la lettre.
 - Si la demande n'a rien à voir avec une séance de plongée, réponds seulement « Ce thème ne correspond pas à une séance de plongée. ».
 
 Une profondeur s'écrit toujours avec un nombre suivi de « m ». N'écris aucune distance en mètres, une nage se compte en longueurs ou en tours de bassin.
@@ -182,11 +209,11 @@ export default {
         consigne = CONSIGNE_SEANCE;
         contenu = "<demande>\n" + demande + "\n</demande>" + (fiche ? "\n<fiche>\n" + fiche + "\n</fiche>" : "");
         jetons = 1300; limite = 6000;
-      } else if (b && (b.tache === "fosse" || b.tache === "niveau")) {
-        // Un programme hors suivi : la séance en fosse pour plusieurs niveaux, ou la séance Niveau 2 ou Niveau 3.
+      } else if (b && (b.tache === "fosse" || b.tache === "niveau" || b.tache === "pmt")) {
+        // Un programme hors suivi : la séance en fosse pour plusieurs niveaux, la séance Niveau 2 ou Niveau 3, ou la séance sans scaphandre.
         const demande = chaine(b.demande), fiche = chaine(b.fiche), fosse = b.tache === "fosse";
         if (!demande || demande.length > MAX_PROGRAMME || !fiche || fiche.length > MAX_FICHE_PROGRAMME) return json({ erreur: "texte" }, 400);
-        consigne = fosse ? CONSIGNE_FOSSE : CONSIGNE_NIVEAU;
+        consigne = fosse ? CONSIGNE_FOSSE : b.tache === "pmt" ? CONSIGNE_PMT : CONSIGNE_NIVEAU;
         contenu = "<demande>\n" + demande + "\n</demande>\n<fiche>\n" + fiche + "\n</fiche>";
         jetons = fosse ? 1900 : 1300; limite = 8000;
       } else {

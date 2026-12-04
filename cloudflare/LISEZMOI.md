@@ -2,8 +2,8 @@
 
 Le site s'en sert pour deux choses. Le bouton « Corriger avec l'IA » lui envoie le mot d'une séance à corriger.
 L'assistant de séance lui envoie un thème, des conditions et une fiche du club, et reçoit un déroulé de séance.
-L'onglet « Programmes » lui envoie de la même façon une séance en fosse à plusieurs niveaux, ou une séance Niveau 2 ou Niveau 3,
-avec le cadre réglementaire et le MFT des niveaux concernés. Un relais resté à une version plus ancienne répond que ce n'est pas encore branché.
+L'onglet « Programmes » lui envoie de la même façon une séance pour un ou plusieurs niveaux, avec ou sans scaphandre,
+ou le programme d'une sortie en fosse, avec le cadre réglementaire et le MFT des niveaux concernés. Un relais resté à une version plus ancienne répond que ce n'est pas encore branché.
 Dans les deux cas, le texte est traité par un modèle d'IA hébergé chez Cloudflare (Workers AI).
 
 - **Gratuit.** Le plan gratuit de Workers AI donne chaque jour une part de calcul, largement assez pour un club.
