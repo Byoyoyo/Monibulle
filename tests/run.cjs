@@ -2290,25 +2290,24 @@ const LONGWAIT = { timeout: 12000 };
       await toastDit(/^Choisissez d'abord un thème\.$/);
       await page.click('#nv-t-canard'); await settle(page);
       await page.click('#nv-t-nage'); await settle(page);
-      // Le même encadrant qu'en bassin : avec des Niveau 3, un E2. Sans apnée, quatre règles seulement.
-      assert.strictEqual(await txt(page, '#nv-requis'), 'Cette séance demande un encadrant E2 au moins.');
-      assert.strictEqual(await txt(page, '#nv-dp'), 'Le directeur de plongée est au moins E1.');
+      // Sans scaphandre, les textes ne fixent pas le niveau de l'encadrant : l'écran le dit et n'exige rien, même avec des Niveau 3.
+      assert.strictEqual(await txt(page, '#nv-requis'), 'Sans scaphandre, ni les MFT ni le Code du sport ne fixent le niveau de l\'encadrant.');
+      assert.strictEqual(await txt(page, '#nv-dp'), 'Votre club désigne qui mène la séance, quel que soit le niveau des plongeurs.');
+      assert.strictEqual(await page.locator('#nv-cadre-a0').count(), 0);
       assert.strictEqual(await page.locator('#nv-apnee').count(), 0);
       await page.click('#nv-regles'); await settle(page);
-      assert.strictEqual(await page.locator('#nv-cadre-regles li').count(), 4);
+      assert.strictEqual(await page.locator('#nv-cadre-regles li').count(), 3);
       // Avec l'apnée, le cadre se resserre : courtes, par deux, sans hyperventilation.
       await page.click('#nv-t-apnee'); await settle(page);
       assert.match(await txt(page, '#nv-apnee'), /^Les apnées restent courtes, par deux, sans hyperventilation et sans recherche de performance\.$/);
       const regles = await textes('#nv-cadre-regles li');
-      assert.strictEqual(regles.length, 7);
-      assert.match(regles[0], /^Cette séance demande un encadrant E2 au moins\.\s*Manuel de l'initiateur FFESSM$/);
+      assert.strictEqual(regles.length, 6);
+      assert.match(regles[0], /^Sans scaphandre, ni les MFT ni le Code du sport ne fixent le niveau de l'encadrant\. Les niveaux E1 à E4 et les prérogatives de l'initiateur portent sur la plongée en scaphandre\.\s*Manuel de l'initiateur FFESSM et Code du sport, art\. A322-71 à A322-101$/);
+      assert.match(regles[1], /^Cette séance se déroule sous l'organisation de votre directeur de plongée et selon le règlement de la piscine/);
+      assert.ok(!regles.some(r => /demande un encadrant/.test(r)));
       assert.ok(regles.some(r => /^Avant une apnée, on ne s'hyperventile pas, et chacun travaille avec un binôme qui le surveille\.\s*Manuel de formation apnée FFESSM, apnéiste piscine$/.test(r)));
       assert.ok(regles.some(r => /^L'apnée suit l'article A322-101 du Code du sport\. Entre 0 et 6 m, un moyen d'appeler les secours et les fiches d'évacuation sont sur place\.\s*Art\. A322-101$/.test(r)));
       await page.click('#nv-regles'); await settle(page);
-      // Sans les Niveau 3, un E1 suffit.
-      await page.click('#nv-niv-N3'); await settle(page);
-      assert.strictEqual(await txt(page, '#nv-requis'), 'Cette séance demande un encadrant E1 au moins.');
-      await page.click('#nv-niv-N3'); await settle(page);
       await page.click('#nv-t-tuba');
       await toastDit(/^Trois thèmes au plus pour une séance\.$/);
       for (const n of ['N1', 'N2', 'N3']) { await page.click('#nv-niv-' + n); await settle(page); }
@@ -2333,7 +2332,8 @@ const LONGWAIT = { timeout: 12000 };
       assert.ok(fiche.includes('Thème « Canard et phoque » :\n- Niveau 1 : Canard et phoque en plongée libre.'));
       assert.ok(fiche.includes('Thème « Déplacements courts en apnée » :\n- Niveau 1 : Apnée modérée. Déplacements de quelques mètres'));
       assert.ok(fiche.includes('(art. A322-101)') && !fiche.includes('Thème « Palmages »'));
-      assert.deepStrictEqual(await textes('#nv-plan > .by'), ['Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée', 'Niveau 1, Niveau 2 et Niveau 3 ensemble, 12 nageurs, bassin de 25 m, fond à 2 m, 45 minutes dans l\'eau', 'Encadrant E2 au moins, directeur de plongée E1 au moins']);
+      assert.deepStrictEqual(await textes('#nv-plan > .by'), ['Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée', 'Niveau 1, Niveau 2 et Niveau 3 ensemble, 12 nageurs, bassin de 25 m, fond à 2 m, 45 minutes dans l\'eau']);
+      assert.strictEqual(await page.locator('#nv-plan-enc').count(), 0);
       assert.match(await txt(page, '#nv-plan .box.warn'), /^Proposition de l'IA à partir des MFT de la FFESSM\. Relisez-la et adaptez-la, vous restez responsable de votre séance\.$/);
       assert.deepStrictEqual(await textes('#nv-plan > h3'), ['Objectif', 'Sécurité', 'Échauffement', 'Ateliers', 'Retour au calme', 'Débriefing']);
       assert.strictEqual(await page.locator('#nv-ecart').count(), 0);
@@ -2341,7 +2341,8 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#nv-partager');
       await page.waitForFunction(() => /^Séance\. Sans scaphandre/.test(window.__copie));
       const t = await page.evaluate(() => window.__copie);
-      assert.ok(t.startsWith('Séance. Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée\nNiveau 1, Niveau 2 et Niveau 3 ensemble, 12 nageurs, bassin de 25 m, fond à 2 m, 45 minutes dans l\'eau.\nEncadrant E2 au moins, directeur de plongée E1 au moins.\n\nObjectif\n- '));
+      assert.ok(t.startsWith('Séance. Sans scaphandre, Nage PMT, Canard et phoque, Déplacements courts en apnée\nNiveau 1, Niveau 2 et Niveau 3 ensemble, 12 nageurs, bassin de 25 m, fond à 2 m, 45 minutes dans l\'eau.\n\nObjectif\n- '));
+      assert.ok(!/Encadrant E\d/.test(t));
       assert.ok(t.endsWith('Proposition préparée avec Monibulle à partir des MFT de la FFESSM. Le moniteur l\'adapte et reste responsable de sa séance.'));
       await page.locator('#nv-plan').screenshot({ path: path.join(SHOTS, 'prog-7-sans-scaphandre-seance.png') });
       // Revenir « Avec scaphandre » retrouve les compétences déjà choisies.

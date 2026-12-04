@@ -605,19 +605,19 @@ const PMT_THEMES=[
 const pmtLong=t=>t.l||t.t;
 const NV_EFF=["1","2","3","4","5","6","7","8","10","12","16","20","24","30"],NV_LONGUEURS=["25","50"];
 /* Le cadre d'une séance sans scaphandre en piscine. L'encadrant est celui du bassin : un E1 jusqu'au Niveau 2, un E2 avec des Niveau 3. */
+const PMT_REQUIS="Sans scaphandre, ni les MFT ni le Code du sport ne fixent le niveau de l'encadrant.";
+const PMT_DP="Votre club désigne qui mène la séance, quel que soit le niveau des plongeurs.";
 function cadrePmt(o){
-  const enc=o.enc||"",Q=encadrantRequis({nivs:o.nivs,prof:o.prof,lieu:"bassin"}),R=[],A=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});};
-  if(enc&&rangE(enc)<rangE(Q.enc))A.push({t:"Vous êtes "+enc+". Cette séance demande un "+encLib(Q.enc)+" au moins.",ref:Q.ref});
-  r(requisTexte(Q),Q.ref);
-  r("En piscine ou en fosse de 6 m au plus, le directeur de plongée est au moins E1. Il est présent sur le lieu de mise à l'eau.","art. A322-72 et A322-98");
-  r(REGLE_INITIATEUR[0],REGLE_INITIATEUR[1]);
+  const R=[],r=(t,ref,ecran)=>{R.push(ecran?{t:t,ref:ref,ecran:1}:{t:t,ref:ref});};
+  r(PMT_REQUIS+" Les niveaux E1 à E4 et les prérogatives de l'initiateur portent sur la plongée en scaphandre.","manuel de l'initiateur FFESSM et Code du sport, art. A322-71 à A322-101",1);
+  r("Cette séance se déroule sous l'organisation de votre directeur de plongée et selon le règlement de la piscine, pour la surveillance du bassin comme pour le nombre de nageurs par ligne d'eau.","consignes du club");
   if(o.apnee){
     r("Le MFT Niveau 1 parle d'apnée modérée et de déplacements de quelques mètres, dans la zone de confort de l'élève. Les MFT Niveau 2 et Niveau 3 ne demandent pas d'apnée.","MFT Niveau 1, Niveau 2 et Niveau 3");
     r("Avant une apnée, on ne s'hyperventile pas, et chacun travaille avec un binôme qui le surveille.","manuel de formation apnée FFESSM, apnéiste piscine");
     r("L'apnée suit l'article A322-101 du Code du sport. Entre 0 et 6 m, un moyen d'appeler les secours et les fiches d'évacuation sont sur place.","art. A322-101");
   }
   r("Les tubas prêtés sont désinfectés à chaque changement d'utilisateur.","art. A322-81");
-  return {naturel:false,profonde:false,requis:Q,alertes:A,regles:R};
+  return {naturel:false,profonde:false,requis:null,alertes:[],regles:R};
 }
 /*CONSIGNE-PMT*/const CONSIGNE_PMT=`Tu aides un moniteur de plongée de la FFESSM à préparer une séance en piscine sans scaphandre, en palmes, masque et tuba, pour un groupe où un ou plusieurs niveaux de plongeurs nagent ensemble. Tu proposes un plan qu'il relira et adaptera. Il reste seul responsable de sa séance.
 
@@ -670,7 +670,7 @@ function niveauGarder(){try{const Z=S.ui.nv;if(Z.plan)localStorage.setItem(LS_NI
 function cadreNv(){
   const Z=S.ui.nv,m=actifM();
   const enc=(m&&m.niveau)||"";
-  return Z.mode==="pmt"?cadrePmt({apnee:Z.themes.indexOf("apnee")>=0,nivs:nivsDe(Z),prof:+Z.prof,enc:enc}):cadreNiveau({nivs:nivsDe(Z),lieu:Z.lieu,prof:+Z.prof,enc:enc,n:+Z.eff||0});
+  return Z.mode==="pmt"?cadrePmt({apnee:Z.themes.indexOf("apnee")>=0}):cadreNiveau({nivs:nivsDe(Z),lieu:Z.lieu,prof:+Z.prof,enc:enc,n:+Z.eff||0});
 }
 function mftNiveauHTML(N,c){
   return '<section class="mft" id="mft-'+c.id+'"><h3>'+esc(compNom(c))+'</h3>'
@@ -682,7 +682,7 @@ function mftNiveauHTML(N,c){
 const sansScaph=P=>P.mode==="pmt";
 const mftDe=P=>sansScaph(P)||P.nivs.length>1?"des MFT":"du MFT "+P.nivNoms;
 const teteSeance=P=>sansScaph(P)?"Sans scaphandre, "+P.titre:P.nivs.length>1?P.titre:P.nivNoms+", "+P.titre;
-const encSeance=P=>P.requis?"Encadrant "+encLib(P.requis.enc)+" au moins, directeur de plongée "+encLib(P.requis.dp)+" au moins":"";
+const encSeance=P=>P.requis&&P.mode!=="pmt"?"Encadrant "+encLib(P.requis.enc)+" au moins, directeur de plongée "+encLib(P.requis.dp)+" au moins":"";
 function texteNiveau(P){
   const secs=sansScaph(P)?planSections(P.txt):seanceVerifiee(P).secs,L=["Séance. "+teteSeance(P),P.sous+"."].concat(encSeance(P)?[encSeance(P)+"."]:[]);
   secs.forEach(s=>{L.push("",s.titre||"Séance");s.lignes.forEach(l=>L.push("- "+l));});
@@ -749,7 +749,7 @@ function viewNiveau(){
       +'<div class="field"><label for="nv-duree">Temps dans l\'eau</label><select id="nv-duree">'+DUREES.map(d=>optF(d,d+" minutes",Z.duree)).join("")+'</select></div>')
     +'<div class="field"><label for="nv-info">À savoir sur le groupe</label><textarea id="nv-info" rows="3" maxlength="300" placeholder="'+(pmt?"Par exemple, trois débutants arrivés ce mois-ci, deux lignes d\'eau.":"Par exemple, première fosse à 20 m pour deux plongeurs.")+'">'+esc(Z.info)+'</textarea><p class="hint">Facultatif. N\'écrivez pas de nom.</p></div>';
   // La sécurité commence par l'essentiel : qui doit encadrer, et qui dirige la plongée. Le reste se déplie.
-  h+='<div class="cadre" id="nv-cadre"><h2>Sécurité</h2><p class="fo-max" id="nv-requis">'+esc(requisTexte(C.requis))+'</p><p class="sub" id="nv-dp">'+esc(dpTexte(C.requis))+'</p>'
+  h+='<div class="cadre" id="nv-cadre"><h2>Sécurité</h2><p class="fo-max" id="nv-requis">'+esc(C.requis?requisTexte(C.requis):PMT_REQUIS)+'</p><p class="sub" id="nv-dp">'+esc(C.requis?dpTexte(C.requis):PMT_DP)+'</p>'
     +(pmt&&Z.themes.indexOf("apnee")>=0?'<p class="sub" id="nv-apnee">Les apnées restent courtes, par deux, sans hyperventilation et sans recherche de performance.</p>':"")
     +cadreListe(C,Z.regles,"nv-cadre")
     +'<p><button type="button" class="link" id="nv-regles" data-action="nv-regles" aria-expanded="'+(!!Z.regles)+'">'+(Z.regles?"Refermer les règles":"Lire les "+C.regles.length+" règles qui s'appliquent")+'</button></p></div>';
