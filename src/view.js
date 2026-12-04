@@ -150,7 +150,7 @@ function outilsMot(cible,dictee){
 const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
 function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
 function parse1(h){
-  if(NAV2&&(h==="soir"||h==="promo"))return {name:h};
+  if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
@@ -246,9 +246,10 @@ function chrome(){
   if(NAV2){
     // Trois onglets : la séance, la promo, et le club pour les moniteurs, les réglages et les exports.
     ["tab-eleves","tab-palanquee","tab-tableau"].forEach(i=>{document.getElementById(i).hidden=true;});
-    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"]].forEach(p=>{
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"]].forEach(p=>{
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
+    $("#tab-prog").hidden=ro;
     const sn=$("#tab-soir-n");sn.hidden=!np;sn.textContent=np?String(np):"";
     $("#tab-soir-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
   }
@@ -321,6 +322,9 @@ function view(){
   const r=S.route;
   if(r.name==="soir")return viewSoir();
   if(r.name==="promo")return viewPromo();
+  if(r.name==="programmes")return viewProgrammes();
+  if(r.name==="fosse")return viewFosse();
+  if(r.name==="niveau")return viewNiveau();
   if(r.name==="eleve")return NAV2?viewEleve2(r.id):viewEleve(r.id);
   if(r.name==="comps")return viewComps(r.id);
   if(r.name==="fiche")return viewFiche(r.id);

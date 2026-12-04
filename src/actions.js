@@ -125,6 +125,28 @@ const A={
   /* Assistant de séance */
   "sea-mft"(b){const Z=sea(),t=b.dataset.t||Z.theme;Z.fiche=Z.fiche===t?"":t;render();},
   "sea-go"(){lancerSeance();},
+  /* Les programmes : la fosse, puis la séance Niveau 2 ou 3. */
+  "fo-niv"(b){const Z=fosse(),g=Z.g[b.dataset.n];if(!g)return;g.on=!g.on;fosseGarder();render();},
+  "fo-comp"(b){const Z=fosse(),g=Z.g[b.dataset.n],c=b.dataset.c;if(!g)return;const i=g.comps.indexOf(c);if(i>=0)g.comps.splice(i,1);else g.comps.push(c);fosseGarder();render();},
+  "fo-regles"(){const Z=fosse();Z.regles=!Z.regles;render();},
+  "fo-go"(){lancerFosse();},
+  "fo-annuler"(){arreterProgramme(fosse());render();},
+  "fo-effacer"(){const Z=fosse();Z.plan=null;fosseGarder();render();try{window.scrollTo(0,0);}catch(e){}},
+  "fo-partager"(){const Z=fosse();if(Z.plan)partagerTexte("Programme fosse",texteFosse(Z.plan));},
+  "nv-niv"(b){const Z=niveauS(),n=b.dataset.n==="N3"?"N3":"N2";if(Z.niv===n)return;Z.niv=n;Z.comps=[];Z.fiche="";render();},
+  "nv-comp"(b){
+    const Z=niveauS(),c=b.dataset.c,i=Z.comps.indexOf(c);
+    if(i>=0){Z.comps.splice(i,1);if(Z.fiche===c)Z.fiche="";}
+    else if(Z.comps.length>=2){toast("Deux compétences au plus pour une séance.","err");return;}
+    else Z.comps.push(c);
+    render();
+  },
+  "nv-mft"(b){const Z=niveauS(),c=b.dataset.c;Z.fiche=Z.fiche===c?"":c;render();},
+  "nv-regles"(){const Z=niveauS();Z.regles=!Z.regles;render();},
+  "nv-go"(){lancerNiveau();},
+  "nv-annuler"(){arreterProgramme(niveauS());render();},
+  "nv-effacer"(){const Z=niveauS();Z.plan=null;niveauGarder();render();try{window.scrollTo(0,0);}catch(e){}},
+  "nv-partager"(){const Z=niveauS();if(Z.plan)partagerTexte("Séance "+Z.plan.nivNom,texteNiveau(Z.plan));},
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
@@ -249,6 +271,7 @@ document.addEventListener("input",ev=>{
   if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
   if(t.dataset&&t.dataset.note){S.ui.drafts[draftKey(t.dataset.note)]=t.value;return;}
   if(t.id==="sea-info"){S.ui.sea.info=t.value;return;}
+  if(t.id==="nv-info"){S.ui.nv.info=t.value;return;}
 /*SITE*/
   if(t.id==="k-code"){S.login.code=t.value;return;}
   if(t.id==="k-mail"){S.login.mail=t.value;return;}
@@ -272,6 +295,13 @@ document.addEventListener("change",ev=>{
   if(t.id==="sea-fond"){S.ui.sea.fond=t.value==="6"?"6":"plus";render();return;}
   if(t.id==="sea-prof"){S.ui.sea.prof=t.value;render();return;}
   if(t.id==="sea-duree"){S.ui.sea.duree=t.value;return;}
+  // Le programme fosse : chaque réglage change les profondeurs permises et les alertes, on redessine et on garde.
+  if(t.id==="fo-fond"||t.id==="fo-petit"||t.id==="fo-duree"||t.id==="fo-dp"||t.id==="fo-heure"){const Z=fosse();Z[t.id.slice(3)]=t.value;fosseGarder();render();return;}
+  if(t.dataset&&t.dataset.foEnc){const g=fosse().g[t.dataset.foEnc];if(g){g.enc=t.value;fosseGarder();render();}return;}
+  if(t.dataset&&t.dataset.foN){const g=fosse().g[t.dataset.foN];if(g){g.n=t.value;fosseGarder();render();}return;}
+  // La séance Niveau 2 ou 3 : le lieu, la profondeur et l'effectif changent le cadre affiché.
+  if(t.id==="nv-lieu"||t.id==="nv-prof"||t.id==="nv-eff"){const Z=niveauS();Z[t.id.slice(3)]=t.value;render();return;}
+  if(t.id==="nv-stade"||t.id==="nv-duree"){S.ui.nv[t.id.slice(3)]=t.value;return;}
   if(t.id==="seance-date"){
     // Sur l'écran de la palanquée, changer la date ne défait pas la palanquée : elle suit la nouvelle date.
     const pal=S.route.name==="palanquee"||S.route.name==="soir";

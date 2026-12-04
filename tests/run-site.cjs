@@ -626,14 +626,14 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   surveiller(pn, errors6);
   await police(pn);
   let cam = '', noa2 = '';
-  await step('le site ouvre sur la séance, avec trois onglets', async () => {
+  await step('le site ouvre sur la séance, avec quatre onglets', async () => {
     await pn.goto(srv.url + '/');
     await pn.waitForSelector('#k-code');
     await connexion(pn, CODE);
     await pn.waitForSelector('#add-mon');
     await ajouterMoniteur(pn, 'Seb', 'E1');
     await pn.waitForSelector('#tab-promo');
-    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Club']);
+    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Programmes', 'Club']);
     assert.strictEqual(await txt(pn, 'h1'), 'Séance');
     assert.match(await txt(pn, '.empty'), /Aucun élève en formation pour l'instant\. Ajoutez-les dans l'onglet Promo\./);
     await pn.click('#tab-promo');

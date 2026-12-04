@@ -179,7 +179,9 @@ const FAQ=[
   ["Comment indiquer qu'un élève a validé son Niveau 1 ?","Quand les 10 compétences sont acquises, la fiche de l'élève propose « Valider le Niveau 1 ». Sinon, touchez « Modifier » puis « Clore la formation », validée ou non. L'élève passe dans les archives avec tout son historique. Réservé à l'administrateur."],
   ["Comment passer à la saison suivante ?","Dans l'onglet Club, touchez « Passer à la saison suivante ». Les élèves qui ont tout acquis ou dont le délai est dépassé sont proposés à l'archivage. Les autres restent en formation et gardent l'étiquette de leur saison d'inscription. Réservé à l'administrateur."],
   ["Où retrouver les anciens élèves ?","Dans l'onglet Club, ouvrez « Élèves archivés ». Ils sont rangés par saison, avec leur issue, et leur fiche reste téléchargeable."],
-  ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."]
+  ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."],
+  ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Programme fosse » couvre tous les niveaux d'une sortie, chacun avec son encadrant et sa profondeur maximale. « Séance Niveau 2 ou Niveau 3 » propose un déroulé pour une compétence du MFT. Rien n'y est noté sur les élèves."],
+  ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
 ];
 function viewAide(){
   return '<a class="back" href="#club" data-go="club">Club</a><h1>Questions fréquentes</h1>'

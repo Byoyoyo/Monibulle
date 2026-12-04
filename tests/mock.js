@@ -91,6 +91,18 @@
   cfg.sampleSeance = ['## Objectif', "- À la fin de la séance, l'élève sera capable de vider son masque à moitié rempli.", '## Pourquoi', '- Une entrée d\'eau ne doit pas provoquer de remontée.',
     '## Avant de commencer', '- Vérifier le lâcher et la reprise d\'embout de [E1].', '## Sécurité', '- À la remontée, ne jamais bloquer sa respiration.', '## Briefing', '- Présenter le geste et le faire répéter à sec.',
     '## Dans l\'eau', '- Masque à moitié rempli, à l\'arrêt (5 min)', '- [E2] reprend à l\'étape la plus simple (5 min)', '- [E3] aide à la démonstration (5 min)', '## Fautes fréquentes', '- Souffler par la bouche.', '## Débriefing', '- Terminer sur une réussite.'].join('\n');
+  // Le programme fosse du faux Claude : des étapes correctes, et d'autres que l'appli doit écarter (trop profondes, hors MFT).
+  cfg.sampleFosse = ['## Avant la mise à l\'eau', "- Régler l'ordinateur sur l'air, vérifier la date et l'heure.", '- Gréer et être prêt au bord du bassin à l\'heure dite.',
+    '## Niveau 1', '- [0 m | Fosse] Saut droit et signe OK', '- [5 m | Petit bassin] Canard, toucher le fond, deux fois', '- [6 m | Fosse] Vidage de masque à genoux',
+    '- [12 m | Fosse] Vidage de masque en pleine eau', "- [15 m | Fosse] Évolution le long de la paroi pour s'accoutumer à la profondeur",
+    '## Niveau 2', '- [5 m | Fosse] Saut droit, descente à 5 m et stabilisation', "- [18 m | Fosse] Lâcher et reprise d'embout sur signe du moniteur",
+    '- [18 m | Fosse] Remontée sans embout de 18 m à 10 m', "- [20 m | Fosse] Assistance d'un équipier de 20 m à 5 m, arrêt marqué entre 5 et 3 m",
+    '- [25 m | Fosse] Descente au fond', '- [6 m | Petit bassin] Deux tours de bassin', '- [5 m | Fosse] Lancer le parachute, puis nage de 50 m en surface',
+    '## Fin de séance', '- Ranger et rincer le matériel.', '- Débriefing par groupe.'].join('\n');
+  cfg.sampleNiveau = ['## Objectif', "- À la fin de la séance, le plongeur sera capable d'assister un équipier jusqu'à la surface.", '## Pourquoi', "- En autonomie, l'équipier est le premier secours.",
+    '## Avant de commencer', '- Vérifier la stabilisation au gilet.', '## Sécurité', '- À la remontée, ne jamais bloquer sa respiration.', '- Le MFT évalue cette assistance à 40 m en milieu naturel.',
+    '## Briefing', '- Présenter la prise et les signes.', "## Dans l'eau", '- Prise en charge à 10 m, à l\'arrêt (10 min)', '- Remontée assistée de 20 m à 5 m, arrêt marqué entre 5 et 3 m (15 min)',
+    '## Fautes fréquentes', '- Remonter trop vite.', '## Débriefing', "- Séance d'entraînement, la compétence se valide en milieu naturel."].join('\n');
   const sample = Object.freeze(Object.assign(async (input, opts) => {
     cfg.sampleCalls.push({ input, opts: { modelTier: opts && opts.modelTier, cache: opts && opts.cache } });
     if (cfg.sampleMode === 'refuse') throw { code: 'not_granted', message: 'refusé' };
@@ -100,6 +112,8 @@
       const sig = opts && opts.signal;
       if (sig) sig.addEventListener('abort', () => { clearTimeout(t); const e = new Error('abandon'); e.name = 'AbortError'; rej(e); });
     });
+    if (String(input).includes("programme d'une séance en fosse")) return { text: cfg.sampleFosse, truncated: false };
+    if (String(input).includes('en formation Niveau 2 ou Niveau 3')) return { text: cfg.sampleNiveau, truncated: false };
     if (String(input).includes('<demande>')) return { text: cfg.sampleSeance, truncated: false };
     const m = /<note>\n([\s\S]*)\n<\/note>/.exec(String(input));
     return { text: cfg.sampleReply(m ? m[1] : ''), truncated: false };

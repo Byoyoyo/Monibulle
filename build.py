@@ -11,7 +11,7 @@ Les deux viennent des mêmes fichiers. Ce qui n'existe que d'un côté est entou
 import os, re, sys
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-ORDRE = ['head.html', 'logic.js', 'fiches.js', 'view.js', 'nav2.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
+ORDRE = ['head.html', 'logic.js', 'fiches.js', 'view.js', 'nav2.js', 'fosse.js', 'exports.js', 'base.js', 'actions.js', 'startup.js']
 src = ''.join(open(os.path.join('src', p), encoding='utf-8').read() for p in ORDRE)
 
 def variante(site):
@@ -27,7 +27,7 @@ def variante(site):
 site, artefact = variante(True), variante(False)
 
 # Les consignes données à l'IA vivent dans src/logic.js. Le relais Cloudflare en garde une copie : on les recopie à chaque construction.
-RE_CONSIGNES = [re.compile(r'/\*%s\*/.*?/\*FIN-%s\*/' % (n, n), re.S) for n in ('CONSIGNE-IA', 'CONSIGNE-SEANCE')]
+RE_CONSIGNES = [re.compile(r'/\*%s\*/.*?/\*FIN-%s\*/' % (n, n), re.S) for n in ('CONSIGNE-IA', 'CONSIGNE-SEANCE', 'CONSIGNE-FOSSE', 'CONSIGNE-NIVEAU')]
 consignes = [r.search(src).group(0) for r in RE_CONSIGNES]
 relais_f = os.path.join('cloudflare', 'relais-ia.js')
 relais = open(relais_f, encoding='utf-8').read()
@@ -65,7 +65,7 @@ for r, c in zip(RE_CONSIGNES, consignes):
     m = r.search(open(relais_f, encoding='utf-8').read())
     if not m or m.group(0) != c:
         erreurs.append('relais : une consigne diffère de src/logic.js')
-if 'CONSIGNE_SEANCE' not in artefact or 'const MFT_COMPS=' not in site:
+if 'CONSIGNE_SEANCE' not in artefact or 'const MFT_COMPS=' not in site or 'CONSIGNE_FOSSE' not in artefact or 'const MFT_N2=' not in site:
     erreurs.append('assistant de séance : consigne ou MFT absents')
 if 'const SITE=false;' not in artefact:
     erreurs.append('artefact, manque : const SITE=false;')

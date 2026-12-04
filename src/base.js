@@ -111,14 +111,15 @@ async function iaRelais(tache,c,signal){
   /* L'appel n'a pas abouti. Trois cas à ne pas confondre : l'appareil est hors ligne ; le relais est injoignable
      (adresse bloquée par le réseau, relais en panne) ; ou la liaison est tombée pendant que le modèle travaillait. */
   // « Pas connecté » seulement si le téléphone le dit. La base qui lit sa copie locale ne prouve pas l'absence de réseau.
+  const plan=tache==="seance"||tache==="fosse"||tache==="niveau";
   const t0=Date.now(),echec=()=>({code:navigator.onLine===false?"reseau":Date.now()-t0<4000?"injoignable":"coupe"});
   let r;
-  try{r=await versRelais({method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(tache==="seance"?{tache:"seance",demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
+  try{r=await versRelais({method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(plan?{tache:tache,demande:c.demande,fiche:c.fiche}:{texte:c.texte}),signal:signal});}
   catch(e){throw (e&&e.name==="AbortError")?{code:"annule"}:echec();}
   let j=null;try{j=await r.json();}catch(e){}
   if(r.ok&&j&&typeof j.texte==="string")return j.texte;
-  // Un relais resté à l'ancienne version ne connaît pas encore la tâche « seance » : il répond 400.
-  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&tache==="seance"?"indispo":"panne"};
+  // Un relais resté à une ancienne version ne connaît pas encore la tâche demandée : il répond 400.
+  throw {code:r.status===429?"quota":r.status===401||r.status===403?"refuse":r.status===400&&plan?"indispo":"panne"};
 }
 if(IA_URL){iaFn=iaRelais;S.ia=true;}
 /* Les comptes des clubs passent par le même relais, qui seul a le droit de les créer (voir cloudflare/relais-ia.js).

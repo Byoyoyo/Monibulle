@@ -121,7 +121,7 @@ const AUDIT = () => {
     console.log('== ' + n + (r.length ? '\n   ' + [...new Set(r)].join('\n   ') : ' : rien'));
     await page.screenshot({ path: path.join(OUT, (process.env.SITE ? 'site-' : '') + W + '-' + n + '.png'), fullPage: true });
   };
-  setTimeout(() => { console.log('trop long, arrêt'); process.exit(1); }, 150000);
+  setTimeout(() => { console.log('trop long, arrêt'); process.exit(1); }, 240000);
   await page.waitForSelector('#qui-mseb', LONGWAIT);
   await ecranQui();
   await page.click('#qui-mseb');
@@ -149,5 +149,14 @@ const AUDIT = () => {
   await ecran('aide', async () => { await page.click('#tab-club'); await page.click('#go-aide'); await page.click('#faq-0 summary'); });
   await ecran('archives', async () => { await page.click('#tab-club'); await page.waitForSelector('#go-mon'); if (await page.locator('#tog-arch2').count()) await page.click('#tog-arch2'); });
   await ecran('pastille-moniteur', async () => { await page.click('#who, .who, #moniteur-btn').catch(async () => { await page.locator('header button').first().click(); }); });
+  if (await page.locator('[data-action="fermer-modal"]').count()) await page.locator('[data-action="fermer-modal"]').first().click();
+  // Les programmes, à part du suivi : l'accueil, la fosse avec trois groupes, la séance Niveau 2 avec son MFT déplié.
+  await ecran('programmes', async () => { await page.click('#tab-prog'); await page.waitForSelector('#go-fosse'); });
+  await ecran('fosse', async () => { await page.click('#go-fosse'); await page.waitForSelector('#fo-fond'); for (const n of ['N1', 'N2', 'N3']) await page.click('#fo-on-' + n);
+    await page.selectOption('#fo-enc-N1', 'E1'); await page.selectOption('#fo-enc-N2', 'E1'); await page.selectOption('#fo-enc-N3', 'E2'); await page.selectOption('#fo-n-N2', '6'); await page.selectOption('#fo-dp', 'E2'); await page.click('#fo-regles'); });
+  if (!process.env.SITE) await ecran('fosse-programme', async () => { await page.click('#fo-go'); await page.waitForSelector('#fo-plan'); await page.click('#fo-plan-cadre summary'); });
+  await ecran('niveau', async () => { await page.click('#tab-prog'); await page.click('#go-niveau'); await page.waitForSelector('#nv-niv-N2'); await page.click('#nv-c-n2a4'); await page.click('#nv-c-n2a2'); await page.click('#nv-mft-n2a4'); await page.click('#nv-regles'); });
+  if (!process.env.SITE) await ecran('niveau-seance', async () => { await page.click('#nv-go'); await page.waitForSelector('#nv-plan'); });
   await ctx.close(); await browser.close(); srv.close && srv.close();
+  process.exit(0);
 })();
