@@ -10,7 +10,17 @@ Carré de 1080 px, 30 images par seconde, sans son.
 - `lre-en-soufflant.mp4`, 20 secondes. Lâcher et reprise d'embout quand il reste de l'air dans les poumons. On souffle dans l'embout pour chasser l'eau.
 - `lre-au-bouton.mp4`, 20 secondes. Lâcher et reprise d'embout quand les poumons sont vides. On appuie légèrement sur le bouton de surpression pendant que l'embout arrive en bouche.
 
+- `eau-dans-le-masque.mp4`, 24 secondes. Respirer avec de l'eau dans le masque. Temps validés par Seb le 5 décembre 2026.
+- `dissociation-bucco-nasale-detendeur.mp4`, 25 secondes. Sans masque, sous l'eau, au détendeur. Seb veut aussi la version en surface, au tuba, qui reste à faire.
+
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
+
+## Ce qui reste
+
+Seb a demandé toutes les vidéos des gestes du Niveau 1, par séries qu'il valide en les regardant.
+
+- Le gros plan du visage. Dissociation au tuba, respirer au tuba, passage embout et tuba, équilibrage des oreilles, remontée en expirant, surveiller son air, signes.
+- Le plongeur en entier, à dessiner d'abord. Mises à l'eau, canard, phoque, palmages, gilet, poumon-ballast, stabilisation, remontée, panne d'air.
 
 ## Le style
 
