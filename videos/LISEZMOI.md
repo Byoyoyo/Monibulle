@@ -10,7 +10,7 @@ Carré de 1080 px, 30 images par seconde, sans son.
 - `lre-en-soufflant.mp4`, 20 secondes. Lâcher et reprise d'embout quand il reste de l'air dans les poumons. On souffle dans l'embout pour chasser l'eau.
 - `lre-au-bouton.mp4`, 20 secondes. Lâcher et reprise d'embout quand les poumons sont vides. On appuie légèrement sur le bouton de surpression pendant que l'embout arrive en bouche.
 
-- `eau-dans-le-masque.mp4`, 24 secondes. Respirer avec de l'eau dans le masque. Temps validés par Seb le 5 décembre 2026.
+- `eau-dans-le-masque.mp4`, 24 secondes. Respirer avec de l'eau dans le masque. L'eau entre par le haut de la jupe, comme au club de Seb. Le livre conseille plutôt le bas de la jupe et juge l'entrée par le haut délicate, parce que le masque peut se remplir en entier. La vidéo montre donc un haut de masque soulevé un court instant.
 - `dissociation-bucco-nasale-detendeur.mp4`, 25 secondes. Sans masque, sous l'eau, au détendeur. Seb veut aussi la version en surface, au tuba, qui reste à faire.
 
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
@@ -43,5 +43,14 @@ La technique de chaque geste vient des documents que Seb a fournis, jamais de l'
 - Le MFT, qui cite les gestes sans en décrire la technique.
 
 Avant d'animer un geste, on relit sa fiche dans le livre et la fiche du club si elle existe. Les textes des vidéos sont reformulés, le livre n'est pas recopié.
+
+Quand Seb dit comment son club pratique un geste, c'est sa pratique qui est montrée, et l'écart avec le livre lui est signalé.
+
+Des sources en ligne servent à recouper et à trouver de bons exercices, jamais à remplacer le livre. Les vidéos de YouTube ne peuvent pas être visionnées par l'assistant, seuls les textes sont lus. Sources lues le 5 décembre 2026.
+
+- Le blog de Philippe Jourdren, moniteur, sur le vidage de masque. Une progression d'exercices, de la dissociation à sec jusqu'au vidage en équilibre.
+- Les supports du stage initial initiateur du Codep 01. Le vidage de masque découpé en apprentissages, avec une jupe soulevée plus ou moins longtemps pour doser l'eau.
+- Le livret « Apprendre à plonger avec l'UCPA ». Les gestes du premier niveau en images, avec des tutos vidéo.
+- Les fiches pédagogiques du Niveau 1 du site plobo.fr. L'élève y remplit son masque en soulevant le haut de la jupe.
 
 Le 5 décembre 2026, quatre vidéos ont été corrigées après relecture de ces sources. La première version du vidage de masque montrait la tête qui s'incline avant le souffle, ce que le livre présente comme une erreur d'enseignement et la fiche du club comme une faute à corriger.
