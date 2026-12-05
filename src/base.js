@@ -334,7 +334,8 @@ function viewConnexion(){
     +'<label class="check" for="k-voir"><input type="checkbox" id="k-voir"'+(L.voir?" checked":"")+'>Afficher le code</label>'
     +'<button type="submit" class="btn primary wide" id="k-go"'+(L.busy?" disabled":"")+'>'+(L.busy?"Connexion…":"Se connecter")+'</button>'
     +(CLUB===PF?"":'<p class="hint center mt16">Pas de code ? Demandez-le au responsable de la formation Niveau 1.</p>')
-    +(CLUB?'<p class="center mt8"><button type="button" class="link" id="k-autre" data-action="autre-club">Ce n\'est pas votre club ?</button></p>':"")+'</form>';
+    +(CLUB?'<p class="center mt8"><button type="button" class="link" id="k-autre" data-action="autre-club">Ce n\'est pas votre club ?</button></p>':"")
+    +(CLUB===PF?"":'<p class="center mt16"><a class="link" id="k-videos" href="#videos" data-go="videos">Élève du Niveau 1 ? Voir les gestes en vidéo</a></p>')+'</form>';
 }
 /* Quand la base ou l'appli elle-même ne répond pas : on dit quoi faire, sans laisser un écran vide. */
 function viewPanne(){

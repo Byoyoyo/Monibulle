@@ -120,6 +120,27 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await noOverflow(page);
     await page.screenshot({ path: path.join(SHOTS, 'site-0-connexion.png') });
   });
+  await step('élèves : les gestes en vidéo s\'ouvrent sans code, depuis l\'écran de connexion', async () => {
+    assert.strictEqual((await txt(page, '#k-videos')).trim(), 'Élève du Niveau 1 ? Voir les gestes en vidéo');
+    await page.click('#k-videos');
+    await page.waitForSelector('#videos-titre');
+    assert.strictEqual(await page.locator('.vid').count(), 8);
+    assert.strictEqual(await page.locator('#k-code').count(), 0);
+    assert.strictEqual(await page.locator('#videos-partage').count(), 0, 'le lien à copier est réservé aux moniteurs');
+    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+    assert.strictEqual(await page.locator('#banner').innerText(), '');
+    await page.waitForFunction(() => { const i = document.querySelector('#vid-tuba img'); return i && i.complete && i.naturalWidth === 480; });
+    await noOverflow(page);
+    await page.screenshot({ path: path.join(SHOTS, 'site-0b-videos.png') });
+    await page.click('#vid-tuba');
+    await page.waitForSelector('#film');
+    assert.strictEqual((await page.request.get(srv.url + '/videos/tuba.mp4')).status(), 200);
+    assert.strictEqual(await page.locator('#video-temps li').count(), 4);
+    await page.click('.back');
+    await page.click('#videos-moniteur');
+    await page.waitForSelector('#k-code');
+    assert.strictEqual(await txt(page, 'h1'), 'Connexion');
+  });
   await step('l\'en-tête porte ce qu\'il faut pour l\'écran d\'accueil, et les fichiers du site répondent', async () => {
     const m0 = JSON.parse(fs.readFileSync(path.join(RACINE, 'manifest.webmanifest'), 'utf8'));
     assert.strictEqual(await page.getAttribute('link[rel="manifest"]', 'href'), 'manifest.webmanifest?v=2');

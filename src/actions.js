@@ -1,6 +1,7 @@
 /* ===== Actions ===== */
 const A={
   "choisir-moniteur"(){S.after=null;openChooser();},
+  "copier-lien"(b){copierLien(b.dataset.texte||"");},
   /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
   "soir-etape"(b){const Z=soir(),e=+b.dataset.e;if(e>1&&!palIds().length)return;if(Z.etape===3&&e!==3)soirNotes({keep:true});Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}},
   "soir-geste"(b){const Z=soir(),t=b.dataset.t,i=Z.gestes.indexOf(t);if(i>=0){Z.gestes.splice(i,1);delete Z.stades[t];}else Z.gestes.push(t);soirGarder();render();},

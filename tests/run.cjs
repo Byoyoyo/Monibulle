@@ -1779,7 +1779,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 15);
+      assert.strictEqual(await page.locator('#faq details').count(), 16);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
@@ -2652,6 +2652,74 @@ const LONGWAIT = { timeout: 12000 };
       await noOverflow(d.page);
       await shot(d.page, 'sombre-4-tableau');
     });
+    await d.ctx.close();
+  }
+
+  console.log('Les gestes en vidéo, pour les élèves');
+  {
+    const d = await open(browser, { viewport: { width: 390, height: 844 }, nav2: true, hash: '#videos' });
+    await d.ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await step('élèves : la page des vidéos s\'ouvre sans choisir de moniteur et ne montre aucun élève', async () => {
+      await d.page.waitForSelector('#videos-titre');
+      assert.strictEqual(await txt(d.page, 'h1'), 'Les gestes du Niveau 1 en vidéo');
+      assert.strictEqual(await d.page.locator('.vid').count(), 8);
+      assert.deepStrictEqual(await d.page.locator('#main h2').allInnerTexts(), ['Le tuba', 'Le masque', 'Le détendeur']);
+      assert.strictEqual(await d.page.locator('#videos-partage').count(), 0, 'le lien à copier est réservé aux moniteurs');
+      assert.strictEqual(await d.page.locator('.card.el, .pick').count(), 0);
+      assert.strictEqual(await d.page.locator('#tabs').isHidden(), true);
+      assert.strictEqual(await d.page.locator('#banner').innerText(), '');
+      assert.strictEqual(await d.page.getAttribute('#vid-tuba img', 'src'), 'videos/tuba.jpg');
+      await noOverflow(d.page);
+      await shot(d.page, 'videos-1-liste');
+    });
+    await step('élèves : une vidéo, ses temps, sa conclusion et le geste suivant', async () => {
+      await d.page.click('#vid-vidage');
+      await d.page.waitForSelector('#film');
+      assert.strictEqual(await hash(d.page), '#v-vidage');
+      assert.strictEqual(await txt(d.page, '#video-titre'), 'Vidage de masque');
+      assert.strictEqual(await d.page.getAttribute('#film', 'src'), 'videos/vidage-de-masque.mp4');
+      assert.strictEqual(await d.page.getAttribute('#film', 'poster'), 'videos/vidage-de-masque.jpg');
+      assert.strictEqual(await d.page.locator('#video-temps li').count(), 4);
+      assert.match(await txt(d.page, '#video-temps'), /Tenir le haut du masque[\s\S]*Inspirer, puis souffler par le nez[\s\S]*Incliner la tête en fin de souffle/);
+      assert.match(await txt(d.page, '#video-fin'), /^Masque vide\. /);
+      // La vidéo n'est pas redessinée quand la page reçoit des données : on garde le même élément.
+      await d.page.evaluate(() => { document.getElementById('film').dataset.temoin = '1'; });
+      await settle(d.page);
+      assert.strictEqual(await d.page.getAttribute('#film', 'data-temoin'), '1');
+      await noOverflow(d.page);
+      await shot(d.page, 'videos-2-video');
+      await d.page.click('.vids.un .vid');
+      await d.page.waitForSelector('#video-titre');
+      assert.strictEqual(await txt(d.page, '#video-titre'), 'Lâcher et reprise d\'embout');
+      assert.strictEqual(await txt(d.page, '#video-sub'), 'En soufflant. 20 secondes, sans son.');
+      await d.page.click('.back');
+      await d.page.waitForSelector('#videos-titre');
+    });
+    await step('élèves : un lien de vidéo inconnu ne casse rien', async () => {
+      await aller(d.page, 'v-inconnue', '#video-absente');
+      assert.match(await txt(d.page, '#video-absente'), /n'existe pas/);
+    });
+    await step('moniteur : la carte « Espace élèves » du Club mène aux vidéos, avec le lien à copier', async () => {
+      await d.page.click('.back');
+      await d.page.click('#videos-moniteur');
+      await d.page.waitForSelector('#qui-mseb');
+      await d.page.click('#qui-mseb');
+      await d.page.waitForSelector('#tab-club');
+      await d.page.click('#tab-club');
+      await d.page.waitForSelector('#go-videos');
+      assert.match(await txt(d.page, '#go-videos'), /^Espace élèves\s*Les gestes du Niveau 1 en vidéo\. Une page sans code, à donner à vos élèves\.$/);
+      await d.page.click('#go-videos');
+      await d.page.waitForSelector('#videos-partage');
+      assert.strictEqual(await txt(d.page, '#videos-lien'), 'monibulle.fr/#videos');
+      assert.strictEqual(await d.page.getAttribute('#tab-club', 'aria-current'), 'page');
+      assert.strictEqual(await d.page.locator('#videos-moniteur').count(), 0);
+      await d.page.click('#videos-copier');
+      await d.page.waitForFunction(() => /Lien copié/.test(document.body.innerText));
+      assert.strictEqual(await d.page.evaluate(() => navigator.clipboard.readText()), 'https://monibulle.fr/#videos');
+      await noOverflow(d.page);
+      await shot(d.page, 'videos-3-moniteur');
+    });
+    await step('vidéos : aucune erreur JavaScript', async () => assert.deepStrictEqual(d.errors, []));
     await d.ctx.close();
   }
 

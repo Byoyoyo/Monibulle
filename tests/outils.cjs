@@ -21,7 +21,7 @@ async function police(page) {
 // Les pages sont servies en http, comme sur le vrai site. Ouvertes en file://, Chrome ne partageait pas toujours
 // le stockage local entre deux pages, et un test sur trois ou quatre échouait pour cette seule raison.
 function serveur(racine) {
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
   return new Promise(pret => {
     const s = http.createServer((req, rep) => {
       let f = path.join(racine, path.normalize(decodeURIComponent(req.url.split(/[?#]/)[0])));

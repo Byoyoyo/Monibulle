@@ -150,6 +150,9 @@ function outilsMot(cible,dictee){
 const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
 function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
 function parse1(h){
+  // Les gestes en vidéo : la page des élèves, ouverte sans code.
+  if(h==="videos")return {name:"videos"};
+  if(h.indexOf("v-")===0&&h.length>2)return {name:"video",id:h.slice(2)};
   if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
@@ -235,7 +238,7 @@ function chrome(){
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme
 /*FIN-SITE*/
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"||n==="videos"||n==="video"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -266,12 +269,14 @@ function chrome(){
   else if(S.mode==="demo")b='<div class="banner"><div class="wrap">'+(SITE?"Démonstration. Les élèves sont des exemples et rien n'est enregistré.":S.hors?"Démonstration. Rien n'est enregistré hors de la page publiée.":"Démonstration. Pour enregistrer, ouvrez cette page en étant connecté à Claude.")+'</div></div>';
   else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
   else if(S.slow)b='<div class="banner"><div class="wrap">Les données tardent à répondre. Ce qui s\'affiche peut ne pas être à jour.</div></div>';
+  // La page des élèves ne porte aucun bandeau : rien de ce qu'ils disent ne la concerne.
+  if(n==="videos"||n==="video")b="";
   const bn=$("#banner");if(bn.innerHTML!==b)bn.innerHTML=b;
 }
 /* Tant qu'un doigt ou la souris appuie sur un bouton, on ne redessine pas l'écran : le bouton serait remplacé sous le doigt
    et l'appui perdu. C'est ce qui arrivait en touchant « Terminer la séance » juste après avoir écrit un mot : quitter le champ
    enregistre le mot, ce qui redessinait la page avant la fin de l'appui. Le dessin attend donc la fin de l'appui, 0,7 s au plus. */
-let appui=0,renduDu=false,tAppui=0;
+let appui=0,renduDu=false,tAppui=0,vuVideo="";
 const enAppui=()=>appui>0&&Date.now()-appui<700;
 function debutAppui(ev){const t=ev.target;if(t&&t.closest&&t.closest("button,a,[data-action],[data-go]"))appui=Date.now();}
 function finAppui(){if(!appui)return;appui=0;if(renduDu)setTimeout(renduAttendu,0);}
@@ -289,11 +294,18 @@ function render(){
   if(keep&&keep.txt){try{keep.s=act.selectionStart;keep.e=act.selectionEnd;}catch(x){keep.txt=false;}}
   const vals={};
   if(act&&main.contains(act)&&act.closest&&act.closest("form.inline"))main.querySelectorAll("form.inline input[id],form.inline select[id]").forEach(i=>{vals[i.id]=i.value;});
-  main.innerHTML=view();
+  // Une vidéo en cours de lecture n'est pas redessinée tant que sa page ne change pas.
+  const html=view();
+  if(S.route.name==="video"&&vuVideo===html)return;
+  vuVideo=S.route.name==="video"?html:"";
+  main.innerHTML=html;
   Object.keys(vals).forEach(k=>{const i=document.getElementById(k);if(i)i.value=vals[k];});
   if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
 }
 function view(){
+  // La page des élèves passe avant tout le reste : elle ne demande ni code ni moniteur, et ne lit rien dans la base.
+  if(S.route.name==="videos")return viewVideos();
+  if(S.route.name==="video")return viewVideo(S.route.id);
 /*SITE*/
   if(S.fatal)return viewPanne();
   if(S.depart)return '<p class="empty" id="depart">Déconnexion…</p>';
@@ -822,7 +834,8 @@ function viewClub(){
   let h='<h1>Club</h1>'
     +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
-    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
+    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>'
+    +'<a class="card lien" id="go-videos" href="#videos" data-go="videos"><span class="nm">Espace élèves</span><span class="info">Les gestes du Niveau 1 en vidéo. Une page sans code, à donner à vos élèves.</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'

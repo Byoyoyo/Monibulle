@@ -542,6 +542,25 @@ form.inline{display:grid;gap:4px;margin-top:4px}
   .pal-t .cpt{grid-column:2;grid-row:2}
   .pal-t::after{grid-column:3;grid-row:1/3}}
 @media (prefers-reduced-motion:reduce){.duo button:active{transform:none}}
+/* Les gestes en vidéo, pour les élèves */
+.vids{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vids.un{grid-template-columns:minmax(0,230px)}
+@media (min-width:640px){.vids{grid-template-columns:repeat(3,minmax(0,1fr))}.vids.un{grid-template-columns:minmax(0,230px)}}
+.vid{display:grid;gap:6px;align-content:start;height:100%;padding:8px 8px 12px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);text-decoration:none;color:inherit}
+.vid:hover{border-color:var(--accent)}
+.vid .im{position:relative;display:block}
+.vid img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:9px;background:var(--sunk)}
+.vid .jouer{position:absolute;right:8px;bottom:8px;width:38px;height:38px;border-radius:50%;background:rgba(10,24,32,.82);border:1.5px solid rgba(227,237,240,.7)}
+.vid .jouer::after{content:"";position:absolute;left:14px;top:10px;border-left:13px solid #E3EDF0;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.vid .nm{font-family:var(--display);font-stretch:85%;font-weight:720;font-size:1.08rem;line-height:1.15;padding:2px 4px 0;overflow-wrap:anywhere}
+.vid .info{color:var(--muted);font-size:.9rem;padding:0 4px}
+.film{display:block;width:100%;max-width:560px;height:auto;aspect-ratio:1;margin-top:14px;border-radius:var(--r);background:#0A1820}
+.temps{list-style:none;margin:10px 0 0;padding:0}
+.temps li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.temps .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--display);font-weight:760}
+.temps h3{margin:0;font-size:1.08rem}
+.temps p{color:var(--muted);margin-top:2px}
+.partage code{font-size:1rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -1258,6 +1277,73 @@ const RAPPELS_SEANCE=[
   "Sachez où sont l'oxygène, le téléphone et la sortie de secours.",
   "Le moniteur se met à l'eau en premier et sort en dernier."
 ];
+/* ===== Les gestes en vidéo, pour les élèves du Niveau 1 =====
+   Une page ouverte à tous, sans code : le club en donne le lien à ses élèves. On n'y voit aucun élève ni aucune donnée du club.
+   Les titres et les temps sont ceux des vidéos. Ils viennent du livre « Plongée Plaisir, Initiateur » et des fiches du club,
+   reformulés. La liste ci-dessous est tirée des scènes par videos/sources/extraire.cjs : on ne la retouche pas à la main.
+   f : le nom des fichiers dans videos/ (la vidéo en .mp4, sa vignette en .jpg). s : la durée en secondes. */
+const LIEN_VIDEOS="https://monibulle.fr/#videos";
+const VIDEO_FAMILLES=[["tuba","Le tuba"],["masque","Le masque"],["detendeur","Le détendeur"]];
+const VIDEOS=[
+  {id:"tuba",fam:"tuba",f:"tuba",t:"Le tuba",st:"Respirer et vider",s:24,
+   temps:[["Respirer par la bouche", "Les lèvres serrent doucement l'embout, comme au détendeur."], ["Le tube se remplit d'eau", "Après une apnée ou une vague. On le vide avant d'inspirer."], ["Souffler d'un coup sec", "Un souffle fort et bref, comme pour dire « tu »."], ["Puis un souffle léger", "Il vérifie que le tube est vide. Sinon, on recommence."]],
+   fin:["Tuba vidé", "Avec un tuba à purge, une simple expiration suffit."]},
+  {id:"passage",fam:"tuba",f:"passage-embout-tuba",t:"Passage embout et tuba",st:"En surface",s:31,
+   temps:[["Inspirer sur le détendeur", "Le tuba est déjà prêt à venir en bouche."], ["Retirer l'embout, tourné vers le bas", "Ainsi le détendeur ne fuse pas."], ["Tuba en bouche, souffler d'abord", "La première expiration chasse l'eau du tube."], ["Respirer sur le tuba", "L'air de la bouteille est gardé pour la plongée."], ["Pour revenir à l'embout", "On inspire au tuba, on change, puis on souffle dans l'embout."]],
+   fin:["Passage réussi", "Dans un sens comme dans l'autre, on souffle avant d'inspirer."]},
+  {id:"dbn-tuba",fam:"masque",f:"dissociation-bucco-nasale-tuba",t:"Dissociation bucco-nasale",st:"Au tuba, en surface",s:25,
+   temps:[["Visage dans l'eau, sans masque", "Là où l'on a pied, sans longue nage. Le tuba reste en bouche."], ["Pincer le nez pour commencer", "On inspire et on souffle par la bouche, dans le tuba."], ["Lâcher le nez", "L'eau le touche. On continue à respirer par la bouche."], ["Souffler par le nez", "On inspire par la bouche. De petites bulles sortent du nez."]],
+   fin:["Bouche et nez dissociés", "Objectif, tenir dix à vingt secondes sans se pincer le nez."]},
+  {id:"dbn-detendeur",fam:"masque",f:"dissociation-bucco-nasale-detendeur",t:"Dissociation bucco-nasale",st:"Au détendeur",s:25,
+   temps:[["Retirer le masque", "Le nez et les yeux sont dans l'eau."], ["Inspirer par la bouche", "Lentement, sur le détendeur."], ["Souffler par la bouche ou le nez", "On n'inspire jamais par le nez."], ["Remettre le masque et le vider", "On souffle par le nez, la tête s'incline à la fin."]],
+   fin:["Bouche et nez dissociés", "On respire par la bouche, même sans masque."]},
+  {id:"eau-masque",fam:"masque",f:"eau-dans-le-masque",t:"De l'eau dans le masque",st:"Continuer à respirer",s:24,
+   temps:[["Soulever le haut du masque", "Un court instant, pour laisser entrer un peu d'eau."], ["Respirer lentement par la bouche", "Quelques respirations sur le détendeur, sans se presser."], ["Ne rien inspirer par le nez", "Le nez est dans l'eau, l'air arrive par la bouche."], ["Puis vider le masque", "On souffle par le nez, la tête s'incline à la fin."]],
+   fin:["Masque vidé", "Si l'eau entre un jour toute seule, on sait quoi faire."]},
+  {id:"vidage",fam:"masque",f:"vidage-de-masque",t:"Vidage de masque",st:"",s:24,
+   temps:[["Rester calme", "On continue à respirer par la bouche, sur le détendeur."], ["Tenir le haut du masque", "La paume le plaque contre le front."], ["Inspirer, puis souffler par le nez", "L'air chasse l'eau vers le bas du masque."], ["Incliner la tête en fin de souffle", "Seulement à la fin, pour chasser le reste d'eau."]],
+   fin:["Masque vide", "S'il reste de l'eau, on recommence calmement."]},
+  {id:"lre-souffle",fam:"detendeur",f:"lre-en-soufflant",t:"Lâcher et reprise d'embout",st:"En soufflant",s:20,
+   temps:[["Inspirer, puis retirer l'embout", "On le garde en main, tourné vers le bas."], ["Souffler un filet de bulles", "En continu. On ne bloque jamais sa respiration."], ["Remettre l'embout en bouche", "Il reste de l'air dans les poumons."], ["Souffler pour chasser l'eau", "L'air qui reste vide l'embout, puis on inspire."]],
+   fin:["Embout repris", "On respire à nouveau normalement."]},
+  {id:"lre-bouton",fam:"detendeur",f:"lre-au-bouton",t:"Lâcher et reprise d'embout",st:"Au bouton de surpression",s:20,
+   temps:[["Retirer l'embout, tourné vers le bas", "Un doigt se place sur le bouton de surpression."], ["Souffler par la bouche", "Les poumons se vident, on ne pourra pas chasser l'eau."], ["Remettre l'embout en le faisant fuser", "Une légère pression sur le bouton, juste avant la bouche."], ["Inspirer légèrement", "S'il reste un peu d'eau, on souffle pour la chasser."]],
+   fin:["Embout repris", "On respire à nouveau normalement."]}
+];
+const videoDe=id=>VIDEOS.find(v=>v.id===id)||null;
+/* Un moniteur identifié sur cet appareil voit en plus le lien à donner aux élèves. Un élève arrive sans code et ne voit que les vidéos. */
+const moniteurLa=()=>!!actifM()&&S.mode!=="login"&&S.mode!=="loading";
+function vignetteVideo(v){
+  return '<li><a class="vid" id="vid-'+v.id+'" href="#v-'+v.id+'" data-go="v-'+v.id+'"><span class="im"><img src="videos/'+v.f+'.jpg" alt="" width="480" height="480" loading="lazy"><span class="jouer" aria-hidden="true"></span></span>'
+    +'<span class="nm">'+esc(v.t)+'</span><span class="info">'+esc((v.st?v.st+", ":"")+v.s+" secondes")+'</span></a></li>';
+}
+function viewVideos(){
+  const m=moniteurLa();
+  let h=(m?'<a class="back" href="#club" data-go="club">Club</a>':"")
+    +'<h1 id="videos-titre">Les gestes du Niveau 1 en vidéo</h1><p class="sub" id="videos-sub">À regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
+  if(m)h+='<div class="box partage" id="videos-partage"><p>Cette page s\'ouvre sans code et ne montre aucun élève. Donnez son lien à vos élèves.</p><p><code id="videos-lien">'+esc(LIEN_VIDEOS.replace("https://",""))+'</code></p>'
+    +'<div class="actions"><button type="button" class="btn" id="videos-copier" data-action="copier-lien" data-texte="'+esc(LIEN_VIDEOS)+'">Copier le lien</button></div></div>';
+  VIDEO_FAMILLES.forEach(F=>{h+='<h2 id="fam-'+F[0]+'">'+esc(F[1])+'</h2><ul class="vids">'+VIDEOS.filter(v=>v.fam===F[0]).map(vignetteVideo).join("")+'</ul>';});
+  h+='<p class="hint mt16" id="videos-suite">D\'autres gestes arrivent.</p>';
+  if(!m)h+='<p class="center mt16"><a class="link" id="videos-moniteur" href="#soir" data-go="soir">Vous êtes moniteur ? Ouvrir Monibulle</a></p>';
+  return h;
+}
+function viewVideo(id){
+  const v=videoDe(id),retour='<a class="back" href="#videos" data-go="videos">Les gestes en vidéo</a>';
+  if(!v)return retour+'<p class="empty" id="video-absente">Cette vidéo n\'existe pas ou a changé de nom.</p>';
+  const sv=VIDEOS[VIDEOS.indexOf(v)+1];
+  return retour+'<h1 id="video-titre">'+esc(v.t)+'</h1><p class="sub" id="video-sub">'+esc((v.st?v.st+". ":"")+v.s+" secondes, sans son.")+'</p>'
+    +'<video class="film" id="film" controls playsinline preload="metadata" poster="videos/'+v.f+'.jpg" src="videos/'+v.f+'.mp4"></video>'
+    +'<h2>Les temps du geste</h2><ol class="temps" id="video-temps">'+v.temps.map((e,k)=>'<li><span class="num">'+(k+1)+'</span><div><h3>'+esc(e[0])+'</h3><p>'+esc(e[1])+'</p></div></li>').join("")+'</ol>'
+    +'<p class="box ok" id="video-fin">'+esc(v.fin[0]+". "+v.fin[1])+'</p>'
+    +'<p class="hint" id="video-rappel">La vidéo prépare la séance. Le geste se travaille dans l\'eau, avec le moniteur.</p>'
+    +(sv?'<h2>Geste suivant</h2><ul class="vids un">'+vignetteVideo(sv)+'</ul>':'<p class="mt16"><a class="link" id="video-tous" href="#videos" data-go="videos">Revenir à tous les gestes</a></p>');
+}
+/* Copier un lien : le presse-papiers s'il répond, sinon on dit de le recopier. */
+function copierLien(t){
+  const non=()=>toast("Copie impossible ici. Recopiez le lien affiché.","err");
+  try{navigator.clipboard.writeText(t).then(()=>toast("Lien copié"),non);}catch(e){non();}
+}
 /* ===== Saisies ===== */
 function saved(p,quiet){return p.then(ok=>{if(ok&&!quiet)toast(S.mode!=="live"?"Noté (démonstration, rien n'est enregistré)":ok==="tard"?"Gardé sur cet appareil. L'envoi se fera au retour du réseau.":"Enregistré");return ok;});}
 function withActor(fn,opts){
@@ -1410,6 +1496,9 @@ function outilsMot(cible,dictee){
 const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
 function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
 function parse1(h){
+  // Les gestes en vidéo : la page des élèves, ouverte sans code.
+  if(h==="videos")return {name:"videos"};
+  if(h.indexOf("v-")===0&&h.length>2)return {name:"video",id:h.slice(2)};
   if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
@@ -1489,7 +1578,7 @@ function chrome(){
   $("#tabs").hidden=S.mode==="loading"||porte()
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"||n==="videos"||n==="video"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -1518,12 +1607,14 @@ function chrome(){
   else if(S.mode==="demo")b='<div class="banner"><div class="wrap">'+(SITE?"Démonstration. Les élèves sont des exemples et rien n'est enregistré.":S.hors?"Démonstration. Rien n'est enregistré hors de la page publiée.":"Démonstration. Pour enregistrer, ouvrez cette page en étant connecté à Claude.")+'</div></div>';
   else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
   else if(S.slow)b='<div class="banner"><div class="wrap">Les données tardent à répondre. Ce qui s\'affiche peut ne pas être à jour.</div></div>';
+  // La page des élèves ne porte aucun bandeau : rien de ce qu'ils disent ne la concerne.
+  if(n==="videos"||n==="video")b="";
   const bn=$("#banner");if(bn.innerHTML!==b)bn.innerHTML=b;
 }
 /* Tant qu'un doigt ou la souris appuie sur un bouton, on ne redessine pas l'écran : le bouton serait remplacé sous le doigt
    et l'appui perdu. C'est ce qui arrivait en touchant « Terminer la séance » juste après avoir écrit un mot : quitter le champ
    enregistre le mot, ce qui redessinait la page avant la fin de l'appui. Le dessin attend donc la fin de l'appui, 0,7 s au plus. */
-let appui=0,renduDu=false,tAppui=0;
+let appui=0,renduDu=false,tAppui=0,vuVideo="";
 const enAppui=()=>appui>0&&Date.now()-appui<700;
 function debutAppui(ev){const t=ev.target;if(t&&t.closest&&t.closest("button,a,[data-action],[data-go]"))appui=Date.now();}
 function finAppui(){if(!appui)return;appui=0;if(renduDu)setTimeout(renduAttendu,0);}
@@ -1541,11 +1632,18 @@ function render(){
   if(keep&&keep.txt){try{keep.s=act.selectionStart;keep.e=act.selectionEnd;}catch(x){keep.txt=false;}}
   const vals={};
   if(act&&main.contains(act)&&act.closest&&act.closest("form.inline"))main.querySelectorAll("form.inline input[id],form.inline select[id]").forEach(i=>{vals[i.id]=i.value;});
-  main.innerHTML=view();
+  // Une vidéo en cours de lecture n'est pas redessinée tant que sa page ne change pas.
+  const html=view();
+  if(S.route.name==="video"&&vuVideo===html)return;
+  vuVideo=S.route.name==="video"?html:"";
+  main.innerHTML=html;
   Object.keys(vals).forEach(k=>{const i=document.getElementById(k);if(i)i.value=vals[k];});
   if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
 }
 function view(){
+  // La page des élèves passe avant tout le reste : elle ne demande ni code ni moniteur, et ne lit rien dans la base.
+  if(S.route.name==="videos")return viewVideos();
+  if(S.route.name==="video")return viewVideo(S.route.id);
   if(S.fatal)return viewPanne();
   if(S.depart)return '<p class="empty" id="depart">Déconnexion…</p>';
   if(S.mode==="login")return viewConnexion();
@@ -2064,7 +2162,8 @@ function viewClub(){
   let h='<h1>Club</h1>'
     +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
-    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
+    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>'
+    +'<a class="card lien" id="go-videos" href="#videos" data-go="videos"><span class="nm">Espace élèves</span><span class="info">Les gestes du Niveau 1 en vidéo. Une page sans code, à donner à vos élèves.</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
@@ -2328,6 +2427,7 @@ const FAQ=[
   ["Comment passer à la saison suivante ?","Dans l'onglet Club, touchez « Passer à la saison suivante ». Les élèves qui ont tout acquis ou dont le délai est dépassé sont proposés à l'archivage. Les autres restent en formation et gardent l'étiquette de leur saison d'inscription. Réservé à l'administrateur."],
   ["Où retrouver les anciens élèves ?","Dans l'onglet Club, ouvrez « Élèves archivés ». Ils sont rangés par saison, avec leur issue, et leur fiche reste téléchargeable."],
   ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."],
+  ["Comment montrer les gestes en vidéo aux élèves ?","Dans l'onglet Club, ouvrez « Espace élèves ». La page s'ouvre sans code et ne montre aucun élève. Copiez son lien et donnez-le à vos élèves."],
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
@@ -3746,7 +3846,8 @@ function viewConnexion(){
     +'<label class="check" for="k-voir"><input type="checkbox" id="k-voir"'+(L.voir?" checked":"")+'>Afficher le code</label>'
     +'<button type="submit" class="btn primary wide" id="k-go"'+(L.busy?" disabled":"")+'>'+(L.busy?"Connexion…":"Se connecter")+'</button>'
     +(CLUB===PF?"":'<p class="hint center mt16">Pas de code ? Demandez-le au responsable de la formation Niveau 1.</p>')
-    +(CLUB?'<p class="center mt8"><button type="button" class="link" id="k-autre" data-action="autre-club">Ce n\'est pas votre club ?</button></p>':"")+'</form>';
+    +(CLUB?'<p class="center mt8"><button type="button" class="link" id="k-autre" data-action="autre-club">Ce n\'est pas votre club ?</button></p>':"")
+    +(CLUB===PF?"":'<p class="center mt16"><a class="link" id="k-videos" href="#videos" data-go="videos">Élève du Niveau 1 ? Voir les gestes en vidéo</a></p>')+'</form>';
 }
 /* Quand la base ou l'appli elle-même ne répond pas : on dit quoi faire, sans laisser un écran vide. */
 function viewPanne(){
@@ -3890,6 +3991,7 @@ function deconnecter(){
 /* ===== Actions ===== */
 const A={
   "choisir-moniteur"(){S.after=null;openChooser();},
+  "copier-lien"(b){copierLien(b.dataset.texte||"");},
   /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
   "soir-etape"(b){const Z=soir(),e=+b.dataset.e;if(e>1&&!palIds().length)return;if(Z.etape===3&&e!==3)soirNotes({keep:true});Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}},
   "soir-geste"(b){const Z=soir(),t=b.dataset.t,i=Z.gestes.indexOf(t);if(i>=0){Z.gestes.splice(i,1);delete Z.stades[t];}else Z.gestes.push(t);soirGarder();render();},

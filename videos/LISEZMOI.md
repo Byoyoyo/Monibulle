@@ -18,6 +18,14 @@ Carré de 1080 px, 30 images par seconde, sans son.
 
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
 
+## La page des élèves
+
+Depuis le 5 décembre 2026, la maquette porte une page « Les gestes du Niveau 1 en vidéo », à l'adresse `#videos`. Elle s'ouvre sans code et ne montre aucun élève. Un moniteur y arrive par la carte « Espace élèves » de l'onglet Club et y trouve le lien à donner. Un élève y arrive par ce lien, ou par l'écran de connexion. Rien n'est en ligne tant que Seb ne l'a pas demandé.
+
+- `src/videos.js` porte la liste des vidéos, leurs temps et les deux écrans. La liste est tirée des scènes par `sources/extraire.cjs`, on ne la retouche pas à la main.
+- Chaque vidéo a sa vignette, un `.jpg` du même nom, découpée dans une image de la vidéo.
+- `python3 build.py` vérifie que chaque fichier nommé existe et écrit `build/fichiers-maquette.txt`, la liste des fichiers à publier à côté de la maquette.
+
 ## Ce qui reste
 
 Seb a demandé toutes les vidéos des gestes du Niveau 1, par séries qu'il valide en les regardant.
