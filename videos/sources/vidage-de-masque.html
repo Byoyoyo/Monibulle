@@ -1,139 +1,36 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>Vidage de masque</title>
-<style>
-@font-face{font-family:"Archivo";src:url("file:///home/claude/suivi-n1/tests/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%}
-html,body{margin:0;background:#0A1820}
-#stage{position:relative;width:1080px;height:1080px;overflow:hidden;font-family:"Archivo",Arial,sans-serif;color:#E3EDF0}
-svg#dessin{position:absolute;left:0;top:0}
-#haut{position:absolute;left:56px;right:56px;top:44px;display:flex;justify-content:space-between;align-items:flex-start}
-#marque{font-stretch:68%;font-weight:800;font-size:28px;line-height:1;color:#B3A9FF}
-#titre{font-stretch:82%;font-weight:760;font-size:48px;line-height:1.1;margin-top:8px}
-#temps{display:flex;gap:10px;margin-top:10px}
-#temps i{display:block;width:62px;height:12px;border-radius:6px;background:#2D4955}
-#voile{position:absolute;left:0;right:0;top:0;height:230px;background:linear-gradient(to bottom,rgba(10,24,32,.8) 0,rgba(10,24,32,.62) 100px,rgba(10,24,32,0) 100%)}
-#socle{position:absolute;left:0;right:0;top:822px;bottom:0;background:linear-gradient(to bottom,rgba(10,24,32,0) 0,#0A1820 36px,#0A1820 100%)}
-#panneau{position:absolute;left:40px;right:40px;bottom:40px;height:184px;background:#12252D;border:2px solid #2D4955;border-radius:28px;display:flex;align-items:center;gap:30px;padding:0 38px;box-sizing:border-box}
-#pastille{flex:none;width:92px;height:92px;border-radius:50%;background:#B3A9FF;color:#17123D;display:grid;place-items:center;font-stretch:88%;font-weight:800;font-size:50px;line-height:1}
-#pastille svg{width:50px;height:50px}
-#textes{position:relative;flex:1;height:100%}
-.cap{position:absolute;left:0;right:0;top:50%;opacity:0}
-.cap h2{margin:0;font-stretch:84%;font-weight:760;font-size:48px;line-height:1.1}
-.cap p{margin:10px 0 0;font-weight:500;font-size:31px;line-height:1.25;color:#9DB1BA}
-</style></head>
-<body><div id="stage">
-<svg id="dessin" width="1080" height="1080" viewBox="0 0 1080 1080">
-  <defs>
-    <linearGradient id="fond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6A80"/><stop offset=".5" stop-color="#11394A"/><stop offset="1" stop-color="#0A1820"/></linearGradient>
-    <linearGradient id="peau" gradientUnits="userSpaceOnUse" x1="40" y1="-220" x2="120" y2="240"><stop offset="0" stop-color="#F4CBAA"/><stop offset="1" stop-color="#D99D76"/></linearGradient>
-    <linearGradient id="bon" gradientUnits="userSpaceOnUse" x1="-60" y1="-270" x2="-120" y2="140"><stop offset="0" stop-color="#8E84F2"/><stop offset="1" stop-color="#4A3FB0"/></linearGradient>
-    <linearGradient id="eauM" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#7AD6F7"/><stop offset="1" stop-color="#2A8FC4"/></linearGradient>
-    <radialGradient id="det" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#4B626D"/><stop offset="1" stop-color="#141F25"/></radialGradient>
-    <linearGradient id="neo" gradientUnits="userSpaceOnUse" x1="230" y1="0" x2="330" y2="-20"><stop offset="0" stop-color="#11191D"/><stop offset=".5" stop-color="#2A383F"/><stop offset="1" stop-color="#0E1518"/></linearGradient>
-    <linearGradient id="vit" gradientUnits="userSpaceOnUse" x1="244" y1="0" x2="268" y2="0"><stop offset="0" stop-color="#C98A1F"/><stop offset=".55" stop-color="#FFD98C"/><stop offset="1" stop-color="#D99A2B"/></linearGradient>
-    <radialGradient id="bul" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#CFEFF7" stop-opacity=".2"/><stop offset="1" stop-color="#CFEFF7" stop-opacity=".45"/></radialGradient>
-    <clipPath id="cm" clipPathUnits="userSpaceOnUse"><path id="jupeClip" d=""/></clipPath>
-    <clipPath id="ct"><path id="teteClip" d=""/></clipPath>
-    <filter id="f3"><feGaussianBlur stdDeviation="3"/></filter><filter id="f8"><feGaussianBlur stdDeviation="8"/></filter>
-    <filter id="omb" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#04141B" flood-opacity=".45"/></filter>
-  </defs>
-  <rect width="1080" height="1080" fill="url(#fond)"/>
-  <g id="rayons" fill="#BFF1FF" filter="url(#f8)"></g>
-  <g id="lointain" filter="url(#f3)"></g>
-  <g id="camera">
-    <g id="tete">
-      <path id="tetePath" fill="url(#peau)"/>
-      <g clip-path="url(#ct)">
-        <path d="M 150,196 C 110,200 96,196 78,204 L 70,330 L -128,330 L -110,170 C -40,196 70,160 150,196 Z" fill="#A9684A" opacity=".38"/>
-        <path d="M 60,140 C 110,170 150,170 190,150 L 200,200 L 60,210 Z" fill="#A9684A" opacity=".16" filter="url(#f3)"/>
-        <path id="bonnet" fill="url(#bon)"/><path id="bonnetBord" fill="none" stroke="#352B8C" stroke-width="5" opacity=".7"/>
-        <path d="M 60,-232 C -30,-240 -124,-200 -166,-120" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".22" filter="url(#f3)"/>
-        <path d="M 112,-52 C 40,-66 -120,-56 -262,-14" fill="none" stroke="#0D1418" stroke-width="25"/><path d="M 112,-58 C 40,-72 -120,-62 -262,-20" fill="none" stroke="#3A4950" stroke-width="2.5" opacity=".9"/>
-      </g>
-      <path d="M -58,-6 C -34,-26 -4,-8 -8,26 C -11,52 -32,68 -48,58 C -64,46 -50,26 -58,-6 Z" fill="#E6AF8B"/><path d="M -44,6 C -30,0 -20,14 -24,30 C -27,42 -36,48 -42,44" fill="none" stroke="#B97C58" stroke-width="3" stroke-linecap="round"/>
-      <path d="M 134,-42 Q 150,-56 168,-44 Q 152,-33 134,-42 Z" fill="#fff"/><circle cx="154" cy="-44" r="6.6" fill="#3B2A20"/><circle cx="156.4" cy="-46.4" r="1.9" fill="#fff"/>
-      <path id="paupiere" d="M 131,-43 Q 150,-59 171,-45 Q 152,-30 131,-43 Z" fill="#EDBE9C" opacity="0"/>
-      <path d="M 132,-43 Q 150,-58 170,-45" fill="none" stroke="#5A3A2A" stroke-width="3" stroke-linecap="round"/><path d="M 128,-72 Q 152,-84 177,-74" fill="none" stroke="#6B4530" stroke-width="6" stroke-linecap="round"/>
-      <path d="M 199,84 C 208,88 207,96 198,100 C 206,104 206,118 199,124 C 191,116 191,96 199,84 Z" fill="#C7786A" opacity=".85"/><path d="M 222,50 L 199,57" fill="none" stroke="#B97C58" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
-      <g filter="url(#omb)"><rect x="188" y="98" width="40" height="30" rx="7" fill="#1A2329"/><rect x="234" y="180" width="60" height="26" rx="12" fill="#1A262C"/><circle cx="262" cy="142" r="48" fill="url(#det)"/><circle cx="262" cy="142" r="47" fill="none" stroke="#5C7480" stroke-width="2"/><circle cx="262" cy="142" r="30" fill="none" stroke="#B3A9FF" stroke-width="4"/><circle cx="262" cy="142" r="22" fill="#0F181D" opacity=".5"/><path d="M 236,116 Q 252,100 276,104" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".28"/></g>
-      <path class="jupe" fill="#EAF6FA" fill-opacity=".2"/>
-    </g>
-    <g clip-path="url(#cm)"><path id="eauMasque" fill="url(#eauM)" fill-opacity=".66"/><path id="eauLigne" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/><g id="bullesNez"></g></g>
-    <g id="tete2">
-      <path class="jupe" fill="none" stroke="#F2FAFC" stroke-width="5" stroke-linejoin="round" opacity=".9"/><path d="M 124,-98 L 240,-90" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>
-      <path d="M 242,-98 L 261,-97 L 267,23 L 248,24 Z" fill="url(#vit)"/><path d="M 247,-90 L 252,16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
-      <rect x="100" y="-72" width="22" height="40" rx="6" fill="#0D1418"/><rect x="104" y="-66" width="5" height="28" rx="2.5" fill="#3A4950"/>
-    </g>
-    <path id="tuyau" fill="none" stroke="#10191E" stroke-width="27" stroke-linecap="round"/><path id="tuyau2" fill="none" stroke="#3A4B54" stroke-width="3" stroke-linecap="round" transform="translate(-6 -5)"/>
-    <g id="souffle" opacity="0">
-      <path id="flux" d="M 228,58 C 246,64 246,40 242,10 C 239,-25 236,-50 227,-70" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="13 10"/>
-      <path d="M 214,-62 L 225,-82 L 240,-65" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="226" cy="46" r="24" fill="#B3A9FF" fill-opacity=".2"/>
-    </g>
-    <g id="ondes" fill="none" stroke="#B3A9FF" stroke-width="4.5"></g>
-    <g id="bulles"></g>
-    <circle id="appui" fill="none" stroke="#B3A9FF" stroke-width="6" opacity="0"/>
-    <g id="main" opacity="0">
-      <ellipse cx="70" cy="14" rx="96" ry="12" fill="#04141B" opacity=".4" filter="url(#f3)"/>
-      <g filter="url(#omb)"><path d="M 259,7 L 540,1290" fill="none" stroke="url(#neo)" stroke-width="70" stroke-linecap="round"/><path d="M 262,6 L 268,36" stroke="#8E84F2" stroke-width="70" fill="none"/>
-        <path d="M 24,-38 L 98,-48 C 110,-55 124,-55 136,-49 L 96,-44 L 16,-35 Z" fill="#C98E69"/>
-        <path d="M -6,-16 C -6,-28 4,-34 16,-35 L 96,-44 C 112,-50 126,-50 138,-44 C 180,-56 222,-46 246,-30 L 262,-22 L 256,36 C 226,34 196,30 170,22 C 150,16 140,8 128,6 L 16,2 C 2,2 -6,-4 -6,-16 Z" fill="url(#peau)"/>
-        <path d="M 178,16 C 160,8 132,20 112,32 C 99,41 104,56 118,54 C 140,50 168,44 190,32 Z" fill="#E2A985"/></g>
-      <path d="M 30,-19 L 118,-27" fill="none" stroke="#C0865F" stroke-width="2.4" stroke-linecap="round" opacity=".7"/><path d="M -3,-22 C -2,-30 6,-33 14,-33.5 L 34,-36 L 35,-28 L 8,-24 Z" fill="#FBE3D2" opacity=".9"/>
-    </g>
-    <g id="premierPlan" filter="url(#f8)"></g>
-  </g>
-  <g id="etiq" opacity="0"><path id="etiqTrait" fill="none" stroke="#B3A9FF" stroke-width="4" stroke-linecap="round"/><rect id="etiqFond" height="56" rx="14" fill="#0B1A20" fill-opacity=".9" stroke="#B3A9FF" stroke-width="2.5"/><text id="etiqTexte" font-family="Archivo" font-size="35" font-weight="720" font-stretch="84%" fill="#E3EDF0">par le nez</text></g>
-</svg>
-<div id="voile"></div>
-<div id="haut"><div><div id="marque">Monibulle</div><div id="titre">Vidage de masque</div></div><div id="temps"><i></i><i></i><i></i><i></i></div></div>
-<div id="socle"></div>
-<div id="panneau"><div id="pastille"></div><div id="textes"></div></div>
-</div>
-<script>
-const TETE="M 118,-206 C 158,-178 182,-128 180,-88 C 181,-76 176,-66 172,-54 L 226,26 Q 236,42 222,50 L 197,57 C 201,68 208,80 205,92 L 196,100 C 204,106 206,116 199,124 C 190,132 192,142 197,152 C 201,172 184,192 158,196 C 120,200 96,196 78,204 L 70,330 L -128,330 L -110,170 C -236,118 -262,-82 -182,-192 C -120,-272 40,-262 118,-206 Z";
-const BONNET_BORD="M 178,-150 C 100,-112 -42,-84 -108,14 Q -136,78 -205,150",BONNET=BONNET_BORD+" L -330,160 L -330,-350 L 230,-350 Z";
-const JUPE="M 118,-108 L 258,-96 L 264,22 Q 278,52 252,68 L 200,76 C 170,74 140,60 120,30 C 104,4 102,-60 118,-108 Z",JPTS=[[118,-108],[258,-96],[264,22],[268,46],[252,68],[200,76],[150,60],[112,10],[105,-50]];
-const $=id=>document.getElementById(id);
-$("tetePath").setAttribute("d",TETE);$("teteClip").setAttribute("d",TETE);$("bonnet").setAttribute("d",BONNET);$("bonnetBord").setAttribute("d",BONNET_BORD);$("jupeClip").setAttribute("d",JUPE);document.querySelectorAll(".jupe").forEach(e=>e.setAttribute("d",JUPE));
-const OX=350,OY=530,SC=1.38,HS=1.15,PIV=[-40,225];
-const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x);},mix=(a,b,k)=>a+(b-a)*k;
+<html lang="fr"><head><meta charset="utf-8"><title>Vidage de masque</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
+<body><script>
+const OX=350,OY=530,SC=1.38,HS=1.15,PIV=[-40,225],DUREE=24;
 function W(lx,ly,th){const r=th*Math.PI/180,dx=lx-PIV[0],dy=ly-PIV[1],c=Math.cos(r),s=Math.sin(r);return [OX+SC*(PIV[0]+dx*c-dy*s),OY+SC*(PIV[1]+dx*s+dy*c)];}
-// Le déroulé, en secondes.
-const DUREE=24,ETAPES=[
+const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
+CH.monter({titre:"Vidage de masque",duree:DUREE,defs:'<linearGradient id="eauM" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#8ADCF8"/><stop offset="1" stop-color="#2E92C6"/></linearGradient><clipPath id="cm" clipPathUnits="userSpaceOnUse"><path id="jupeClip" d="'+CH.JUPE+'"/></clipPath>',etapes:[
   {s:0,e:2.2,n:"N1",h:"Vidage de masque",p:"Le geste en quatre temps"},
   {s:2.2,e:6.2,n:"1",h:"Rester calme",p:"On continue à respirer par la bouche, sur le détendeur."},
   {s:6.2,e:9.8,n:"2",h:"Appuyer sur le haut du masque",p:"La main plaque le haut du masque contre le front."},
   {s:9.8,e:13,n:"3",h:"Lever légèrement la tête",p:"L'eau se rassemble dans le bas du masque."},
   {s:13,e:20.5,n:"4",h:"Souffler par le nez",p:"L'air chasse l'eau par le bas du masque."},
-  {s:20.5,e:24,n:"ok",h:"Masque vide",p:"S'il reste de l'eau, on recommence."}];
-$("textes").innerHTML=ETAPES.map((E,i)=>'<div class="cap" id="cap'+i+'"><h2>'+E.h+'</h2><p>'+E.p+'</p></div>').join("");
-const COCHE='<svg viewBox="0 0 24 24" fill="none" stroke="#062019" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const angle=t=>-18*(ease((t-9.9)/1.2)-ease((t-20.7)/1.2));
-const mainLa=t=>ease((t-6.4)/1)-ease((t-20.8)/.8);
-const eauF=t=>.56*(1-ease((t-14.5)/3.9));
-const zoomK=t=>ease((t-13.3)/1)-ease((t-19.3)/1),souffleK=t=>ease((t-14.3)/.4)-ease((t-18.5)/.5),FOC=[560,430],CIB=[470,490],ZMAX=.42;
-const CLINS=[3.1,8.4,12.1,21.6];
-function alea(g){let s=g>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+  {s:20.5,e:24,n:"ok",h:"Masque vide",p:"S'il reste de l'eau, on recommence."}]});
+$("camera").innerHTML='<g id="tete">'+CH.tete()+'<g transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g>'+CH.masqueFond()+'</g>'
+ +'<g clip-path="url(#cm)"><path id="eauMasque" fill="url(#eauM)" fill-opacity=".6"/><path id="eauLigne" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/><g id="bullesNez"></g></g>'
+ +'<g id="tete2">'+CH.masqueContour()+'</g><g id="tuyauG"></g>'
+ +'<g id="souffle" opacity="0"><path id="flux" d="M 228,58 C 246,64 246,40 242,10 C 239,-25 236,-50 227,-70" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="13 10"/><path d="M 214,-62 L 225,-82 L 240,-65" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="226" cy="46" r="24" fill="#C9C2FF" fill-opacity=".22"/></g>'
+ +'<g id="ondes" fill="none" stroke="#C9C2FF" stroke-width="4.5"></g><g id="bulles"></g><circle id="appui" fill="none" stroke="#C9C2FF" stroke-width="6" opacity="0"/><g id="brasG"></g><g id="main" opacity="0">'+CH.mainPlat()+'</g><g id="premierPlan" filter="url(#f8)"></g>';
+$("ecran").innerHTML=CH.etiquette("etiqNez","par le nez");
+const angle=t=>-18*(ease((t-9.9)/1.2)-ease((t-20.7)/1.2)),mainLa=t=>ease((t-6.4)/1)-ease((t-20.8)/.8),eauF=t=>.56*(1-ease((t-14.5)/3.9));
+const zoomK=t=>ease((t-13.3)/1)-ease((t-19.3)/1),souffleK=t=>ease((t-14.3)/.4)-ease((t-18.5)/.5),FOC=[560,430],CIB=[470,490],ZMAX=.42,CLINS=[3.1,8.4,12.1,21.6];
 const BULLES=[],NEZ=[];
 function salve(L,em,t0,t1,n,r0,r1,g){const R=alea(g);for(let i=0;i<n;i++)L.push({em:em,b:t0+(t1-t0)*R(),r:r0+(r1-r0)*R(),v:150+90*R(),dx:(R()-.3)*30,ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*20,oy:(R()-.5)*10});}
 [[.3,1.5,11],[3.5,4.7,12],[6.7,7.9,12],[10.3,11.3,9],[21.9,23.2,12]].forEach((x,i)=>salve(BULLES,"det",x[0],x[1],x[2],6,15,11+i));
-salve(BULLES,"masque",14.8,18.8,30,5,13,71);
-salve(NEZ,"nez",14.4,18.2,36,3.5,8,91);
+salve(BULLES,"masque",14.8,18.8,30,5,13,71);salve(NEZ,"nez",14.4,18.2,36,3.5,8,91);
 const EMET={det:[304,200],masque:[258,72],nez:[232,58]};
-const rayons=[[60,150,300],[380,110,280],[680,170,360]],loin=[];(()=>{const R=alea(7);for(let i=0;i<7;i++)loin.push([R()*1080,R()*820,10+R()*26,5+R()*9,R()*6.28]);})();
-let LARG=190;
 function render(t){
-  t=clamp(t,0,DUREE);const th=angle(t),TT="translate("+OX+" "+OY+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
+  t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
+  const th=angle(t),TT="translate("+OX+" "+OY+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
   $("tete").setAttribute("transform",TT);$("tete2").setAttribute("transform",TT);$("souffle").setAttribute("transform",TT);$("jupeClip").setAttribute("transform",TT);
-  const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);
-  $("camera").setAttribute("transform","translate("+cx.toFixed(2)+" "+cy.toFixed(2)+") scale("+Z.toFixed(4)+") translate("+(-FOC[0])+" "+(-FOC[1])+")");
-  $("paupiere").setAttribute("opacity",CLINS.some(c=>t>=c&&t<c+.13)?1:0);
-  // lumière et bulles lointaines
-  $("rayons").innerHTML=rayons.map((r,i)=>{const x=r[0]+20*Math.sin(t*.35+i*2);return '<path d="M '+x.toFixed(1)+',0 L '+(x+r[1]).toFixed(1)+',0 L '+(x+r[1]+r[2]).toFixed(1)+',1080 L '+(x+r[2]-40).toFixed(1)+',1080 Z" fill-opacity=".05"/>';}).join("");
-  $("lointain").innerHTML=loin.map(g=>'<circle cx="'+(g[0]+10*Math.sin(t*.4+g[4])).toFixed(1)+'" cy="'+(((g[1]-g[3]*t)%860+860)%860).toFixed(1)+'" r="'+g[2].toFixed(1)+'" fill="url(#bul)" opacity=".3"/>').join("");
-  $("premierPlan").innerHTML='<circle cx="'+(790+12*Math.sin(t*.5)).toFixed(1)+'" cy="'+(((900-26*t)%900+900)%900-20).toFixed(1)+'" r="44" fill="url(#bul)" opacity=".22"/>';
+  const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
   // l'eau dans le masque
-  const P=JPTS.map(p=>W(p[0],p[1],th)),ys=P.map(p=>p[1]),xs=P.map(p=>p[0]),y0=Math.min(...ys),y1=Math.max(...ys),x0=Math.min(...xs)-12,x1=Math.max(...xs)+12,f=eauF(t),niv=y1-f*(y1-y0);
+  const P=CH.JPTS.map(p=>W(p[0],p[1],th)),ys=P.map(p=>p[1]),xs=P.map(p=>p[0]),y0=Math.min(...ys),y1=Math.max(...ys),x0=Math.min(...xs)-12,x1=Math.max(...xs)+12,f=eauF(t),niv=y1-f*(y1-y0);
   const amp=2.5+7*(ease((t-9.9)/.5)-ease((t-11.6)/.9))+4*(ease((t-14.5)/.4)-ease((t-18.4)/.4));
   $("eauM").setAttribute("y1",niv.toFixed(1));$("eauM").setAttribute("y2",(y1+1).toFixed(1));
   if(f>.012){let d="M "+x0.toFixed(1)+","+(y1+14).toFixed(1),l="";for(let x=x0;x<=x1;x+=6){const y=niv+amp*Math.sin(x/19+t*5.2)+amp*.4*Math.sin(x/9-t*3.1);d+=" L "+x.toFixed(1)+","+y.toFixed(1);l+=(l?" L ":"M ")+x.toFixed(1)+","+y.toFixed(1);}
@@ -141,28 +38,19 @@ function render(t){
   else{$("eauMasque").setAttribute("d","");$("eauLigne").setAttribute("d","");}
   $("bullesNez").innerHTML=NEZ.map(b=>{const a=t-b.b;if(a<0)return "";const o=W(EMET.nez[0],EMET.nez[1],th),y=o[1]+b.oy-90*a,x=o[0]+b.ox*.4+3*Math.sin(a*7+b.ph);if(y<niv+5)return "";return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+b.r.toFixed(1)+'" fill="#FFFFFF" fill-opacity=".95"/>';}).join("");
   // le tuyau du détendeur
-  const d0=W(304,150,th),fin=[940,960],dt="M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+95).toFixed(1)+","+(d0[1]+40).toFixed(1)+" "+(fin[0]+30)+","+(fin[1]-240)+" "+fin[0]+","+fin[1];$("tuyau").setAttribute("d",dt);$("tuyau2").setAttribute("d",dt);
+  const d0=W(324,150,th),fin=[940,960];$("tuyauG").innerHTML=CH.tuyau("M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+95).toFixed(1)+","+(d0[1]+40).toFixed(1)+" "+(fin[0]+30)+","+(fin[1]-240)+" "+fin[0]+","+fin[1]);
   // le souffle par le nez
   const sk=souffleK(t),nz=W(226,46,th);$("souffle").setAttribute("opacity",sk.toFixed(3));$("flux").setAttribute("stroke-dashoffset",(-(t*46%23)).toFixed(2));
   $("ondes").innerHTML=sk<=.01?"":[0,.5].map(d=>{const q=(t*.85+d)%1;return '<circle cx="'+nz[0].toFixed(1)+'" cy="'+nz[1].toFixed(1)+'" r="'+(26+38*q).toFixed(1)+'" opacity="'+(sk*(1-q)*.95).toFixed(3)+'"/>';}).join("");
-  const ex=(nz[0]-FOC[0])*Z+cx,ey=(nz[1]-FOC[1])*Z+cy,lx=ex+124,ly=ey-70;$("etiq").setAttribute("opacity",(sk*clamp(zk*1.5)).toFixed(3));
-  $("etiqTrait").setAttribute("d","M "+(ex+38).toFixed(1)+","+(ey-24).toFixed(1)+" L "+lx.toFixed(1)+","+ly.toFixed(1));$("etiqFond").setAttribute("x",lx.toFixed(1));$("etiqFond").setAttribute("y",(ly-28).toFixed(1));$("etiqFond").setAttribute("width",LARG);$("etiqTexte").setAttribute("x",(lx+18).toFixed(1));$("etiqTexte").setAttribute("y",(ly+12).toFixed(1));
+  const ex=(nz[0]-FOC[0])*Z+cx,ey=(nz[1]-FOC[1])*Z+cy;CH.placer("etiqNez",sk*clamp(zk*1.5),ex+38,ey-24,ex+124,ey-70);
   // les bulles
-  $("bulles").innerHTML=BULLES.map(b=>{const a=t-b.b;if(a<0)return "";const o=W(EMET[b.em][0],EMET[b.em][1],angle(b.b)),y=o[1]+b.oy-(b.v*a+34*a*a),x=o[0]+b.ox+b.dx*a+b.w*Math.sin(a*3.2+b.ph);if(y<60)return "";
-    const r=b.r*(1+.14*a),op=clamp(a/.15)*clamp((y-60)/120);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="url(#bul)" stroke="#E8F7FB" stroke-width="1.6" stroke-opacity=".8" opacity="'+op.toFixed(3)+'"/>';}).join("");
-  // la main
-  const m=mainLa(t),c=W(258,-96,th);$("main").setAttribute("opacity",clamp(m*1.6).toFixed(3));
-  $("main").setAttribute("transform","translate("+(c[0]+(1-m)*150).toFixed(1)+" "+(c[1]-8+(1-m)*190).toFixed(1)+") rotate("+(th*.85-2).toFixed(2)+") scale("+HS+") translate(-84 -6)");
+  $("bulles").innerHTML=BULLES.map(b=>{const a=t-b.b;if(a<0)return "";const o=W(EMET[b.em][0],EMET[b.em][1],angle(b.b)),y=o[1]+b.oy-(b.v*a+34*a*a),x=o[0]+b.ox+b.dx*a+b.w*Math.sin(a*3.2+b.ph);if(y<60)return "";return CH.bulle(x,y,b.r*(1+.14*a),clamp(a/.15)*clamp((y-60)/120));}).join("");
+  // la main et l'avant-bras
+  const m=mainLa(t),c=W(258,-96,th),hx=c[0]+(1-m)*150,hy=c[1]-8+(1-m)*190,ah=th*.85-2,op=clamp(m*1.6).toFixed(3);
+  $("main").setAttribute("opacity",op);$("brasG").setAttribute("opacity",op);$("main").setAttribute("transform","translate("+hx.toFixed(1)+" "+hy.toFixed(1)+") rotate("+ah.toFixed(2)+") scale("+HS+") translate(-84 -6)");
+  const w0=tourne([(259-84)*HS,(7-6)*HS],ah),w1=tourne([(540-84)*HS,(1290-6)*HS],ah);$("brasG").innerHTML=CH.bras(hx+w0[0],hy+w0[1],hx+w1[0],hy+w1[1],78);
   const k=clamp((t-7.3)/1);$("appui").setAttribute("cx",c[0].toFixed(1));$("appui").setAttribute("cy",(c[1]-26).toFixed(1));$("appui").setAttribute("r",(12+46*k).toFixed(1));$("appui").setAttribute("opacity",t<7.3||k>=1?0:(.85*(1-k)).toFixed(3));
-  // les textes
-  let cur=0;ETAPES.forEach((E,i)=>{if(t>=E.s)cur=i;});
-  ETAPES.forEach((E,i)=>{const ein=i===0?clamp(t/.4):ease((t-E.s-.1)/.35),out=i===ETAPES.length-1?1:clamp((E.e-t)/.18),o=t<E.s||t>E.e?0:Math.min(ein,out),el=$("cap"+i);el.style.opacity=o.toFixed(3);el.style.transform="translateY(calc(-50% + "+((1-ein)*14).toFixed(1)+"px))";});
-  const E=ETAPES[cur],pa=$("pastille"),pop=cur===0?1:mix(.8,1,ease((t-E.s)/.3));
-  if(pa.dataset.n!==E.n){pa.dataset.n=E.n;pa.innerHTML=E.n==="ok"?COCHE:E.n;pa.style.background=E.n==="ok"?"#5DD3B6":"#B3A9FF";pa.style.fontSize=E.n==="N1"?"40px":"50px";}
-  pa.style.transform="scale("+pop.toFixed(3)+")";
-  $("titre").style.opacity=ease((t-2.2)/.4).toFixed(3);
-  [...$("temps").children].forEach((el,i)=>{const n=cur-1;el.style.background=cur===5?"#5DD3B6":i<n?"#6F66B8":i===n?"#B3A9FF":"#2D4955";});
+  $("premierPlan").innerHTML=CH.premierPlan(t);
 }
-document.fonts.ready.then(()=>{LARG=Math.ceil($('etiqTexte').getComputedTextLength())+36;render(0);});
-render(0);
+document.fonts.ready.then(()=>render(0));render(0);
 </script></body></html>

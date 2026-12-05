@@ -1,22 +1,28 @@
 # Les gestes en vidéo
 
-Schémas animés du Niveau 1, dans le style « illustration en volume » retenu par Seb le 5 décembre 2026.
-Rien ici n'est encore branché au site.
+Schémas animés du Niveau 1. Rien ici n'est encore branché au site.
 
 ## Les vidéos
 
 Carré de 1080 px, 30 images par seconde, sans son.
 
 - `vidage-de-masque.mp4`, 24 secondes.
-- `lacher-et-reprise-embout.mp4`, 22 secondes. Temps validés par Seb le 5 décembre 2026.
+- `lre-en-soufflant.mp4`, 20 secondes. Lâcher et reprise d'embout quand il reste de l'air dans les poumons. On souffle dans l'embout pour chasser l'eau.
+- `lre-au-bouton.mp4`, 20 secondes. Lâcher et reprise d'embout quand les poumons sont vides. On appuie légèrement sur le bouton de surpression pendant que l'embout arrive en bouche.
+
+Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
+
+## Le style
+
+Seb a d'abord retenu une illustration en volume, puis l'a trouvée trop enfantine. La charte actuelle, du 5 décembre 2026, vise un dessin plus réaliste, avec un visage aux proportions d'adulte, un œil de profil, des ombres, un matériel plus fidèle et un décor de piscine carrelée. Le premier style est gardé dans `sources/premier-style`.
 
 ## Les sources
 
-- `sources/charte.css` et `sources/charte.js` portent la charte commune. Le personnage, ses couleurs, le décor, le titre, les temps et le panneau du bas y sont définis une fois.
+- `sources/charte.css` et `sources/charte.js` portent la charte commune. Le personnage, son matériel, les mains, le décor, le titre, les temps et le panneau du bas y sont définis une fois. Retoucher la charte change toutes les vidéos, il suffit de les refilmer.
 - Une scène par geste. Elle donne son titre et ses temps à `CH.monter`, puis dessine le geste dans `render(t)`, qui pose l'image de la seconde `t`.
-- `sources/vidage-de-masque.html` a été écrite avant la charte commune et la contient en entier. Elle est à porter sur `charte.js` à la prochaine retouche.
+- `sources/lacher-et-reprise-embout.html` sert aux deux techniques, avec `?v=souffle` ou `?v=bouton`.
 - `sources/film.cjs` filme une scène, une vidéo par temps du geste, puis ffmpeg les assemble sans réencoder.
-- `sources/styles.html` garde les trois directions de style proposées (A au trait, B en silhouette, C en volume).
+- `sources/styles.html` garde les trois directions de style proposées au départ (A au trait, B en silhouette, C en volume).
 
 ## La règle
 

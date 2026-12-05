@@ -1,56 +1,62 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Lâcher et reprise d'embout</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
 <body><script>
-const OX=330,OY=500,SC=1.3,W=(x,y)=>[OX+SC*x,OY+SC*y],DUREE=22;
-CH.monter({titre:"Lâcher et reprise d'embout",duree:DUREE,etapes:[
-  {s:0,e:2.2,n:"N1",h:"Lâcher et reprise d'embout",p:"Le geste en quatre temps"},
+// Deux techniques, deux vidéos : ?v=souffle (poumons pleins) ou ?v=bouton (poumons vides).
+const V=new URLSearchParams(location.search).get("v")==="bouton"?"bouton":"souffle",BOUTON=V==="bouton";
+const OX=330,OY=500,SC=1.3,W=(x,y)=>[OX+SC*x,OY+SC*y],DUREE=20;
+CH.monter({titre:"Lâcher et reprise d'embout",sousTitre:BOUTON?"Au bouton de surpression":"En soufflant",duree:DUREE,etapes:BOUTON?[
+  {s:0,e:2.2,n:"N1",h:"Lâcher et reprise d'embout",p:"Au bouton, quand les poumons sont vides"},
+  {s:2.2,e:6.4,n:"1",h:"Expirer, puis retirer l'embout",p:"Les poumons sont vides, on ne peut plus souffler."},
+  {s:6.4,e:9.4,n:"2",h:"Ramener l'embout vers la bouche",p:"On le garde tourné vers le bas."},
+  {s:9.4,e:13.4,n:"3",h:"Appuyer légèrement sur le bouton",p:"L'air chasse l'eau pendant que l'embout arrive."},
+  {s:13.4,e:16.4,n:"4",h:"Inspirer doucement",p:"L'embout arrive en bouche prêt à donner de l'air."},
+  {s:16.4,e:20,n:"ok",h:"Embout repris",p:"On respire à nouveau normalement."}]:[
+  {s:0,e:2.2,n:"N1",h:"Lâcher et reprise d'embout",p:"En soufflant, quand il reste de l'air"},
   {s:2.2,e:6.2,n:"1",h:"Inspirer, puis retirer l'embout",p:"On le garde en main, tourné vers le bas."},
   {s:6.2,e:11,n:"2",h:"Souffler un filet de bulles",p:"En continu. On ne bloque jamais sa respiration."},
-  {s:11,e:13.2,n:"3",h:"Remettre l'embout en bouche",p:"Sans cesser de souffler."},
-  {s:13.2,e:18.6,n:"4",h:"Chasser l'eau de l'embout",p:"En soufflant, ou avec le bouton de surpression."},
-  {s:18.6,e:22,n:"ok",h:"Embout repris",p:"On respire à nouveau normalement."}]});
-$("camera").innerHTML='<g transform="translate('+OX+' '+OY+') scale('+SC+')">'+CH.tete()+'<ellipse id="bouche" cx="203.5" cy="104" rx="2.8" ry="4.6" fill="#5A2E28" opacity="0"/>'+CH.masque()+'</g>'
- +'<path id="tuyau" fill="none" stroke="#10191E" stroke-width="27" stroke-linecap="round"/><path id="tuyau2" fill="none" stroke="#3A4B54" stroke-width="3" stroke-linecap="round" transform="translate(-6 -5)"/>'
- +'<g id="detG">'+CH.detendeur()+'</g><g id="ondes" fill="none" stroke="#B3A9FF" stroke-width="4.5"></g><g id="bulles"></g>'
- +'<g id="brasG" filter="url(#omb)"><path id="bras" fill="none" stroke="#141C20" stroke-width="92" stroke-linecap="round"/><path id="bras2" fill="none" stroke="#2C3A41" stroke-width="5" stroke-linecap="round"/><path id="poignet" fill="none" stroke="#8E84F2" stroke-width="92"/></g>'
- +'<g id="main" filter="url(#omb)"><g transform="translate(34 2) scale(.94)">'
- +'<path d="M 46,-56 C 84,-66 128,-56 146,-32 C 156,-10 156,14 148,34 C 128,56 88,62 50,56 C 40,30 40,-30 46,-56 Z" fill="url(#peauM)"/>'
- +[[58,27,-6,31,19],[60,6,-18,10,21],[60,-17,-22,-12,22],[60,-40,-14,-35,21]].map(f=>'<path d="M '+f[0]+','+f[1]+' L '+f[2]+','+f[3]+'" stroke="#C68A64" stroke-width="'+(f[4]+3)+'" stroke-linecap="round" fill="none"/><path d="M '+f[0]+','+f[1]+' L '+f[2]+','+f[3]+'" stroke="#EFC09D" stroke-width="'+f[4]+'" stroke-linecap="round" fill="none"/><ellipse cx="'+(f[2]-1)+'" cy="'+f[3]+'" rx="6" ry="'+(f[4]*.3).toFixed(1)+'" fill="#FBE3D2" opacity=".85"/>').join("")
- +'<path d="M 62,-52 C 72,-30 72,30 62,50" fill="none" stroke="#C68A64" stroke-width="2.4" stroke-linecap="round" opacity=".55"/></g></g>'
- +'<g id="purge" fill="none" stroke="#B3A9FF" stroke-width="4.5"></g><g id="premierPlan" filter="url(#f8)"></g>';
-$("ecran").innerHTML=CH.etiquette("etiqPurge","ou le bouton de surpression");
+  {s:11,e:13.2,n:"3",h:"Remettre l'embout en bouche",p:"Il reste de l'air dans les poumons."},
+  {s:13.2,e:16.6,n:"4",h:"Souffler pour chasser l'eau",p:"L'air qui reste vide l'embout, puis on inspire."},
+  {s:16.6,e:20,n:"ok",h:"Embout repris",p:"On respire à nouveau normalement."}]});
+$("camera").innerHTML='<g transform="translate('+OX+' '+OY+') scale('+SC+')">'+CH.tete()+'<ellipse id="bouche" cx="200.5" cy="103.5" rx="2.6" ry="4.4" fill="#4A241F" opacity="0"/>'+CH.masque()+'</g>'
+ +'<g id="tuyauG"></g><g id="embout">'+CH.detendeur()+'</g><g id="ondes" fill="none" stroke="#C9C2FF" stroke-width="4.5"></g><g id="bulles"></g><g id="brasG"></g><g id="main" filter="url(#omb)">'+CH.mainPrise()+'</g>'
+ +'<g id="purge" fill="none" stroke="#C9C2FF" stroke-width="4.5"></g><g id="premierPlan" filter="url(#f8)"></g>';
+$("ecran").innerHTML=CH.etiquette("etiqPurge","bouton de surpression");
 // Les mouvements, en secondes.
-const sorti=t=>ease((t-4)/1.2)-ease((t-11.3)/1.2),mainLa=t=>ease((t-2.6)/.9)-ease((t-17.4)/.8),zoomK=t=>ease((t-6.3)/1)-ease((t-17.6)/1);
-const souffle=t=>ease((t-6.5)/.3)-ease((t-12.4)/.3),purgeK=t=>ease((t-15.2)/.3)-ease((t-17.2)/.3);
-const FOC=W(205,112),CIB=[430,560],ZMAX=.4,CLINS=[2.9,9.2,15,20.2],COUDE=[1090,1230];
+const sorti=BOUTON?t=>ease((t-4.2)/1.2)-.7*ease((t-7.6)/1.6)-.3*ease((t-10.9)/.9):t=>ease((t-4)/1.2)-ease((t-11.3)/1.2);
+const mainLa=BOUTON?t=>ease((t-2.8)/.9)-ease((t-13.9)/.8):t=>ease((t-2.6)/.9)-ease((t-15.2)/.8);
+const zoomK=BOUTON?t=>ease((t-6.5)/1)-ease((t-14.4)/1):t=>ease((t-6.3)/1)-ease((t-15.6)/1);
+const souffle=BOUTON?t=>0:t=>ease((t-6.5)/.3)-ease((t-12.4)/.3),purgeK=BOUTON?t=>ease((t-9.6)/.3)-ease((t-12.1)/.3):t=>0;
+const FOC=W(205,112),CIB=[430,560],ZMAX=.4,CLINS=BOUTON?[2.4,8.3,13.9,18.2]:[2.9,9.2,14.3,18.6],COUDE=[1090,1230];
 const centre=t=>{const u=sorti(t),c=W(CH.DET_BOUCHE[0],CH.DET_BOUCHE[1]);return [c[0]+112*u,c[1]+64*u-22*Math.sin(Math.PI*u)];};
 const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
-// Les bulles : la respiration au détendeur, le filet soufflé par la bouche, puis l'eau chassée.
+// Les bulles : la respiration au détendeur, le filet soufflé par la bouche, l'air envoyé par le bouton.
 const B=[];
 function salve(em,t0,t1,n,r0,r1,g,regulier){const R=alea(g);for(let i=0;i<n;i++)B.push({em:em,b:regulier?t0+(t1-t0)*(i+R()*.8)/n:t0+(t1-t0)*R(),r:r0+(r1-r0)*R(),v:150+90*R(),dx:(R()-.3)*30,ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*20,oy:(R()-.5)*10,cote:R()<.5?-1:1});}
-salve("det",.3,1.4,11,6,15,11);salve("bouche",6.6,12.45,52,3,7.5,31,true);salve("det",12.5,13.3,6,4,8,41);salve("det",13.3,14.6,24,6,15,42);salve("det",15.5,16.4,13,5,12,43);salve("det",19.6,20.8,12,6,15,44);
+salve("det",.3,1.4,11,6,15,11);
+if(BOUTON){salve("det",2.5,3.8,24,6,15,21);salve("embout",9.8,11.9,34,4,11,31,true);salve("det",17.4,18.6,12,6,15,44);}
+else{salve("bouche",6.6,12.45,52,3,7.5,31,true);salve("det",12.5,13.3,6,4,8,41);salve("det",13.3,14.6,26,6,15,42);salve("det",17.6,18.8,12,6,15,44);}
 function render(t){
   t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
   const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
   const ecran=p=>[(p[0]-FOC[0])*Z+cx,(p[1]-FOC[1])*Z+cy];
   // le détendeur et son tuyau
-  const u=sorti(t),a=-62*u,c=centre(t);$("detG").setAttribute("transform","translate("+c[0].toFixed(1)+" "+c[1].toFixed(1)+") rotate("+a.toFixed(2)+") scale("+SC+")");
-  const pt=tourne([CH.DET_TUYAU[0]*SC,CH.DET_TUYAU[1]*SC],a),d0=[c[0]+pt[0],c[1]+pt[1]],dir=tourne([110,30],a),fin=[965,990],dt="M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+dir[0]).toFixed(1)+","+(d0[1]+dir[1]).toFixed(1)+" "+(fin[0]+40)+","+(fin[1]-260)+" "+fin[0]+","+fin[1];$("tuyau").setAttribute("d",dt);$("tuyau2").setAttribute("d",dt);
+  const u=sorti(t),a=-62*u,c=centre(t);$("embout").setAttribute("transform","translate("+c[0].toFixed(1)+" "+c[1].toFixed(1)+") rotate("+a.toFixed(2)+") scale("+SC+")");
+  const pt=tourne([(CH.DET_TUYAU[0]+20)*SC,CH.DET_TUYAU[1]*SC],a),d0=[c[0]+pt[0],c[1]+pt[1]],dir=tourne([110,30],a),fin=[965,990];
+  $("tuyauG").innerHTML=CH.tuyau("M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+dir[0]).toFixed(1)+","+(d0[1]+dir[1]).toFixed(1)+" "+(fin[0]+40)+","+(fin[1]-260)+" "+fin[0]+","+fin[1]);
   // la main et l'avant-bras
   const m=mainLa(t),ah=-24*u+8*(1-m),hc=[c[0]+(1-m)*170,c[1]+(1-m)*210],op=clamp(m*1.6).toFixed(3);
   $("main").setAttribute("transform","translate("+hc[0].toFixed(1)+" "+hc[1].toFixed(1)+") rotate("+ah.toFixed(2)+") scale("+SC+")");$("main").setAttribute("opacity",op);$("brasG").setAttribute("opacity",op);
-  const pw=tourne([172*SC,4*SC],ah),w0=[hc[0]+pw[0],hc[1]+pw[1]],dx=COUDE[0]-w0[0],dy=COUDE[1]-w0[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
-  $("bras").setAttribute("d","M "+w0[0].toFixed(1)+","+w0[1].toFixed(1)+" L "+COUDE[0]+","+COUDE[1]);$("bras2").setAttribute("d","M "+(w0[0]-uy*-30).toFixed(1)+","+(w0[1]+ux*-30).toFixed(1)+" L "+(COUDE[0]-uy*-30).toFixed(1)+","+(COUDE[1]+ux*-30).toFixed(1));
-  $("poignet").setAttribute("d","M "+(w0[0]+ux*6).toFixed(1)+","+(w0[1]+uy*6).toFixed(1)+" L "+(w0[0]+ux*44).toFixed(1)+","+(w0[1]+uy*44).toFixed(1));
+  const pw=tourne([172*SC,4*SC],ah);$("brasG").innerHTML=CH.bras(hc[0]+pw[0],hc[1]+pw[1],COUDE[0],COUDE[1]);
   // la bouche qui souffle
-  const sk=souffle(t),bo=W(207,104);$("bouche").setAttribute("opacity",sk.toFixed(3));
+  const sk=souffle(t),bo=W(204,103.5);$("bouche").setAttribute("opacity",sk.toFixed(3));
   $("ondes").innerHTML=sk<=.01||t>11.2?"":[0,.5].map(d=>{const q=(t*.8+d)%1;return '<circle cx="'+bo[0].toFixed(1)+'" cy="'+bo[1].toFixed(1)+'" r="'+(14+30*q).toFixed(1)+'" opacity="'+(sk*(1-q)*.9).toFixed(3)+'"/>';}).join("");
   // le bouton de surpression
   const pk=purgeK(t);$("purge").innerHTML=pk<=.01?"":[0,.5].map(d=>{const q=(t*1.1+d)%1;return '<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="'+(18+40*q).toFixed(1)+'" opacity="'+(pk*(1-q)).toFixed(3)+'"/>';}).join("");
-  const se=ecran(c);CH.placer("etiqPurge",pk,se[0]+16,se[1]-30,se[0]+70,se[1]-196);
+  const se=ecran(c);CH.placer("etiqPurge",pk,se[0]+18,se[1]-34,se[0]+60,se[1]-200);
   // les bulles
   $("bulles").innerHTML=B.map(b=>{const g=t-b.b;if(g<0)return "";let x,y;
-    if(b.em==="bouche"){x=bo[0]+2+100*(1-Math.exp(-3.2*g))+b.ox*.25+b.w*.5*Math.sin(g*3.2+b.ph);y=bo[1]+b.oy*.3-(12*g+150*g*g);if(g>1){y=bo[1]+b.oy*.3-(162+312*(g-1)+20*(g-1)*(g-1));}}
+    if(b.em==="bouche"){x=bo[0]+2+100*(1-Math.exp(-3.2*g))+b.ox*.25+b.w*.5*Math.sin(g*3.2+b.ph);y=g>1?bo[1]+b.oy*.3-(162+312*(g-1)+20*(g-1)*(g-1)):bo[1]+b.oy*.3-(12*g+150*g*g);}
+    else if(b.em==="embout"){const ub=sorti(b.b),cb=centre(b.b),e=tourne([CH.DET_EMBOUT[0]*SC,CH.DET_EMBOUT[1]*SC],-62*ub);x=cb[0]+e[0]+b.ox*.5+92*(1-Math.exp(-3*g))+b.w*.6*Math.sin(g*3.2+b.ph);y=g>1?cb[1]+e[1]+b.oy*.5-(190+330*(g-1)+20*(g-1)*(g-1)):cb[1]+e[1]+b.oy*.5-(20*g+170*g*g);}
     else{const cb=centre(b.b);x=cb[0]+34+b.ox*1.4+(30+b.cote*14)*(1-Math.exp(-2*g))+b.w*Math.sin(g*3.2+b.ph);y=cb[1]+58+b.oy-(b.v*g+34*g*g);}
     if(y<60)return "";return CH.bulle(x,y,b.r*(1+.14*g),clamp(g/.15)*clamp((y-60)/120));}).join("");
   $("premierPlan").innerHTML=CH.premierPlan(t);
