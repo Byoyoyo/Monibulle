@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Dissociation bucco-nasale au tuba</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
+<body><script>
+// Fiche 13 du livre. La dissociation bucco-nasale en surface, au tuba, sans masque, là où l'on a pied.
+const OX=250,OY=348,SC=.98,PIV=[-40,225],YS=450,TH=58,DUREE=25;
+function W(lx,ly,th,dy){const r=th*Math.PI/180,dx=lx-PIV[0],dz=ly-PIV[1],c=Math.cos(r),s=Math.sin(r);return [OX+SC*(PIV[0]+dx*c-dz*s),OY+dy+SC*(PIV[1]+dx*s+dz*c)];}
+const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
+const bump=(t,a,b,d)=>ease((t-a)/(d||.25))-ease((t-b)/(d||.25));
+CH.monter({titre:"Dissociation bucco-nasale",sousTitre:"Au tuba, en surface",duree:DUREE,etapes:[
+  {s:0,e:2.2,n:"N1",h:"Dissociation bucco-nasale",p:"Au tuba, le nez dans l'eau"},
+  {s:2.2,e:6.6,n:"1",h:"Visage dans l'eau, sans masque",p:"Là où l'on a pied, sans longue nage. Le tuba reste en bouche."},
+  {s:6.6,e:11,n:"2",h:"Pincer le nez pour commencer",p:"On inspire et on souffle par la bouche, dans le tuba."},
+  {s:11,e:15.6,n:"3",h:"Lâcher le nez",p:"L'eau le touche. On continue à respirer par la bouche."},
+  {s:15.6,e:21.4,n:"4",h:"Souffler par le nez",p:"On inspire par la bouche. De petites bulles sortent du nez."},
+  {s:21.4,e:25,n:"ok",h:"Bouche et nez dissociés",p:"Objectif, tenir dix à vingt secondes sans se pincer le nez."}]});
+$("camera").innerHTML='<g id="airG"></g><g id="tubeG">'+CH.tubaTube()+'</g><g id="tete">'+CH.tete()+CH.buste()+'</g><g id="emboutG">'+CH.tubaEmbout()+'</g>'
+ +'<g id="brasG"></g><g id="main" opacity="0" filter="url(#omb)">'+CH.mainPrise()+'</g><g id="eauDevantG"></g><g id="ondes" fill="none" stroke="#C9C2FF" stroke-width="4.5"></g>'
+ +'<g id="fluxG" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"></g><g id="bulles"></g>';
+$("sangleG").setAttribute("opacity",0);
+$("ecran").innerHTML=CH.etiquette("etiqBouche","par la bouche")+CH.etiquette("etiqNezNon","rien par le nez")+CH.etiquette("etiqNez","par le nez");
+// Les mouvements, en secondes.
+const entre=t=>ease((t-2.8)/1.8),mainLa=t=>bump(t,6.9,11.3,.8);
+const inspi=t=>bump(t,4.9,5.6)+bump(t,8,9.1)+bump(t,12.5,13.6)+bump(t,16.1,17.2)+bump(t,21.8,22.8),expi=t=>bump(t,.6,1.8)+bump(t,5.8,6.5)+bump(t,9.4,10.6)+bump(t,13.9,15.1);
+const boucheK=t=>bump(t,8,10.6)+bump(t,12.5,15.1),nezNonK=t=>bump(t,12.2,15.2),nezK=t=>bump(t,18.1,20.8)+bump(t,23,24.5);
+const z0=t=>1-ease((t-2.6)/2.2),z1=t=>ease((t-17.2)/.9)-ease((t-20.9)/.6),CLINS=[1.2,2.5],NEZ0=W(226,46,TH,0);
+const NB=[];{const R=alea(91);const salve=(t0,t1,n)=>{for(let i=0;i<n;i++)NB.push({b:t0+(t1-t0)*(i+R()*.8)/n,r:3+4.5*R(),ph:R()*6.28,w:4+7*R(),ox:(R()-.5)*14,oy:(R()-.5)*8});};salve(18,20.6,34);salve(23,24.4,18);}
+const ondes=(p,k,t,r0)=>k<=.01?"":[0,.5].map(d=>{const q=(t*.85+d)%1;return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(r0+38*q).toFixed(1)+'" opacity="'+(k*(1-q)*.95).toFixed(3)+'"/>';}).join("");
+function render(t){
+  t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
+  const e1=entre(t),th=30+28*e1+1.1*Math.sin(t*.9)*e1,dy=-150*(1-e1)+3*Math.sin(t*1.3),P=(x,y)=>W(x,y,th,dy);
+  if(t>3.7)$("paupiere").setAttribute("opacity",ease((t-3.7)/.25).toFixed(2));
+  const TT="translate("+OX+" "+(OY+dy).toFixed(1)+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
+  ["tubeG","tete","emboutG"].forEach(id=>$(id).setAttribute("transform",TT));
+  // la caméra : un plan large au départ, puis le nez de près quand il souffle
+  let Z,F,c;if(t<8){const k=z0(t);Z=1-.28*k;F=[540,YS];c=[540,YS+70*k];}else{const k=z1(t);Z=1+.24*k;F=NEZ0;c=[mix(NEZ0[0],470,k),mix(NEZ0[1],590,k)];}
+  CH.camera(Z,c[0],c[1],F);const ecran=p=>[(p[0]-F[0])*Z+c[0],(p[1]-F[1])*Z+c[1]];
+  $("airG").innerHTML=CH.air(t,YS);$("eauDevantG").innerHTML=CH.eauDevant(t,YS);
+  // l'air qui entre et qui sort par le haut du tube
+  const haut=P(CH.TUBA_HAUT[0],CH.TUBA_HAUT[1]),dir=tourne(CH.TUBA_DIR,th),pt=k=>[haut[0]+dir[0]*k,haut[1]+dir[1]*k],n=[-dir[1],dir[0]],ki=inspi(t),ke=expi(t),A=pt(16),B=pt(100);
+  const fleche=(q,s)=>{const b=[q[0]-s*dir[0]*20,q[1]-s*dir[1]*20];return "M "+(b[0]+n[0]*13).toFixed(1)+","+(b[1]+n[1]*13).toFixed(1)+" L "+q[0].toFixed(1)+","+q[1].toFixed(1)+" L "+(b[0]-n[0]*13).toFixed(1)+","+(b[1]-n[1]*13).toFixed(1);};
+  const trait='M '+A[0].toFixed(1)+','+A[1].toFixed(1)+' L '+B[0].toFixed(1)+','+B[1].toFixed(1);
+  $("fluxG").innerHTML=(ke>.01?'<g opacity="'+ke.toFixed(3)+'" stroke-width="6"><path d="'+trait+'" stroke-dasharray="13 10" stroke-dashoffset="'+(-(t*46%23)).toFixed(2)+'"/><path d="'+fleche(pt(114),1)+'"/></g>':"")
+   +(ki>.01?'<g opacity="'+ki.toFixed(3)+'" stroke-width="6"><path d="'+trait+'" stroke-dasharray="13 10" stroke-dashoffset="'+((t*46%23)).toFixed(2)+'"/><path d="'+fleche(pt(6),-1)+'"/></g>':"");
+  // la main qui pince le nez, puis le lâche
+  const m=mainLa(t),ah=38,nz=P(216,50),off=tourne([20*SC,-20*SC],ah),hx=nz[0]-off[0]+(1-m)*150,hy=nz[1]-off[1]+(1-m)*190,op=clamp(m*1.6).toFixed(3);
+  $("main").setAttribute("transform","translate("+hx.toFixed(1)+" "+hy.toFixed(1)+") rotate("+ah+") scale("+SC+")");$("main").setAttribute("opacity",op);$("brasG").setAttribute("opacity",op);
+  const pw=tourne([172*SC,4*SC],ah);$("brasG").innerHTML=CH.bras(hx+pw[0],hy+pw[1],1010,1190,78);
+  // les repères : la bouche qui respire, le nez qui ne respire pas, puis le nez qui souffle
+  const bk=boucheK(t),nn=nezNonK(t),nk=nezK(t),bo=P(204,108),tip=P(226,46);
+  $("ondes").innerHTML=ondes(tip,Math.max(nn,nk),t,24);
+  const eb=ecran(bo),en=ecran(tip);
+  CH.placer("etiqBouche",bk,eb[0]-24,eb[1]-2,eb[0]-300,eb[1]-46);
+  CH.placer("etiqNezNon",nn,en[0]+34,en[1]+4,en[0]+110,en[1]+10);
+  CH.placer("etiqNez",nk*clamp(Math.max(z1(t)*1.5,t>21?1:0)),en[0]+34,en[1]+4,en[0]+110,en[1]+10);
+  // les bulles soufflées par le nez, qui remontent le long du visage
+  const o=P(216,52);
+  $("bulles").innerHTML=NB.map(b=>{const s=t-b.b;if(s<0)return "";const rise=s<1?14*s+150*s*s:164+300*(s-1),y=o[1]+b.oy-rise,x=o[0]+b.ox*.3+26*(1-Math.exp(-5*s))+.72*clamp(rise-12,0,160)+.2*Math.max(0,rise-172)+b.w*.5*Math.sin(s*3.2+b.ph);
+    if(y<CH.vague(x,t,YS)+6)return "";return CH.bulle(x,y,b.r*(1+.14*s),clamp(s/.12));}).join("");
+}
+document.fonts.ready.then(()=>render(0));render(0);
+</script></body></html>

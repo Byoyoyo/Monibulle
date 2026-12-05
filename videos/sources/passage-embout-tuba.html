@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Passage embout et tuba</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
+<body><script>
+// Fiche 17 du livre. En surface, passer du détendeur au tuba, puis revenir au détendeur.
+const OX=280,OY=331,SC=.86,PIV=[-40,225],TH=58,YS=420,DUREE=30.5,PIVT=[111,-38];
+function W(lx,ly,th,dy){const r=th*Math.PI/180,dx=lx-PIV[0],dz=ly-PIV[1],c=Math.cos(r),s=Math.sin(r);return [OX+SC*(PIV[0]+dx*c-dz*s),OY+dy+SC*(PIV[1]+dx*s+dz*c)];}
+const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
+const bump=(t,a,b,d)=>ease((t-a)/(d||.25))-ease((t-b)/(d||.25));
+CH.monter({titre:"Passage embout et tuba",sousTitre:"En surface",duree:DUREE,etapes:[
+  {s:0,e:2.2,n:"N1",h:"Passage embout et tuba",p:"En surface, gilet gonflé"},
+  {s:2.2,e:7,n:"1",h:"Inspirer sur le détendeur",p:"Le tuba est déjà prêt à venir en bouche."},
+  {s:7,e:11.5,n:"2",h:"Retirer l'embout, tourné vers le bas",p:"Ainsi le détendeur ne fuse pas."},
+  {s:11.5,e:16.5,n:"3",h:"Tuba en bouche, souffler d'abord",p:"La première expiration chasse l'eau du tube."},
+  {s:16.5,e:20.5,n:"4",h:"Respirer sur le tuba",p:"L'air de la bouteille est gardé pour la plongée."},
+  {s:20.5,e:27,n:"5",h:"Pour revenir à l'embout",p:"On inspire au tuba, on change, puis on souffle dans l'embout."},
+  {s:27,e:30.5,n:"ok",h:"Passage réussi",p:"Dans un sens comme dans l'autre, on souffle avant d'inspirer."}]});
+$("camera").innerHTML='<g id="airG"></g><g id="tubeG">'+CH.tubaTube()+'<g id="emboutD">'+CH.tubaEmbout().replace('id="tubaEauCoude"','id="tubaEauCoudeD"')+'</g></g><g id="tete">'+CH.tete()+CH.buste()+'</g><g id="masqueG">'+CH.masque()+'</g><g id="emboutG" opacity="0">'+CH.tubaEmbout()+'</g>'
+ +'<g id="tuyauG"></g><g id="detG">'+CH.detendeur()+'</g><g id="brasG"></g><g id="main" opacity="0" filter="url(#omb)">'+CH.mainPrise()+'</g><g id="eauDevantG"></g><g id="jet"></g>'
+ +'<g id="fluxG" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"></g><g id="bulles"></g>';
+$("tubaEauCoudeD").setAttribute("stroke-dasharray","100 100");
+$("ecran").innerHTML=CH.etiquette("etiqTuba","le tuba est prêt")+CH.etiquette("etiqBas","embout vers le bas")+CH.etiquette("etiqChasse","l'eau est chassée");
+// Les mouvements, en secondes. sorti : le détendeur hors de la bouche. enBouche : le tuba en bouche.
+const mainLa=t=>bump(t,2.6,26.3,.9),sorti=t=>ease((t-7.4)/1.5)-ease((t-23)/1.4),enBouche=t=>ease((t-11.8)/1.2)-ease((t-22.1)/1);
+const chasse=t=>ease((t-13.5)/.35),fort=t=>bump(t,13.45,14.15,.15),inspi=t=>bump(t,16.9,18)+bump(t,20.9,21.9),expi=t=>bump(t,18.3,19.5);
+const CLINS=[3.2,9.8,15.4,19.2,25.2,28.9],G=1250,GOUTTES=[],BD=[];
+{const R=alea(17);for(let i=0;i<26;i++)GOUTTES.push({b:13.5+.4*R()*R(),v:300+320*R(),a:(R()-.5)*.5,r:3+5.5*R()});
+ const salve=(t0,t1,n,r0,r1)=>{for(let i=0;i<n;i++)BD.push({b:t0+(t1-t0)*R(),r:r0+(r1-r0)*R(),v:150+90*R(),ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*22,oy:(R()-.5)*12,cote:R()<.5?-1:1});};
+ salve(.3,1.4,11,6,14);salve(3,4,11,6,14);salve(24.7,26,26,6,15);salve(28.6,29.8,12,6,14);}
+function render(t){
+  t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
+  const dy=3*Math.sin(t*1.3),th=TH+1.1*Math.sin(t*.9),P=(x,y)=>W(x,y,th,dy);
+  const TT="translate("+OX+" "+(OY+dy).toFixed(1)+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
+  ["tete","masqueG"].forEach(id=>$(id).setAttribute("transform",TT));
+  // le tuba : écarté de la bouche quand le détendeur y est, puis ramené en bouche
+  const kb=enBouche(t),phi=12*(1-kb),TTU=TT+" rotate("+phi.toFixed(2)+" "+PIVT[0]+" "+PIVT[1]+")",RT=p=>{const q=tourne([p[0]-PIVT[0],p[1]-PIVT[1]],phi);return [q[0]+PIVT[0],q[1]+PIVT[1]];};
+  $("tubeG").setAttribute("transform",TTU);$("emboutG").setAttribute("transform",TTU);const devant=clamp((kb-.5)/.3);$("emboutG").setAttribute("opacity",devant.toFixed(3));$("emboutD").setAttribute("opacity",(1-devant).toFixed(3));
+  CH.camera(1,540,540,[540,540]);
+  $("airG").innerHTML=CH.air(t,YS);$("eauDevantG").innerHTML=CH.eauDevant(t,YS);
+  // l'eau au bas du tube, chassée par la première expiration
+  const a=chasse(t),a2=ease((t-13.5)/.5)-ease((t-22.6)/.5);
+  $("tubaEau").setAttribute("stroke-dasharray","0 "+(100*a).toFixed(1)+" 18 100");
+  $("tubaEauCoude").setAttribute("stroke-dasharray","0 "+(44*a2).toFixed(1)+" "+(100-54*a2).toFixed(1)+" 100");
+  // le détendeur, son tuyau et la main qui le tient
+  const u=sorti(t),c0=P(CH.DET_BOUCHE[0],CH.DET_BOUCHE[1]),c=[c0[0]+150*u,c0[1]+26*u-30*Math.sin(Math.PI*u)],ad=mix(th,-58,u);
+  $("detG").setAttribute("transform","translate("+c[0].toFixed(1)+" "+c[1].toFixed(1)+") rotate("+ad.toFixed(2)+") scale("+SC+")");
+  const pp=tourne([(CH.DET_TUYAU[0]+20)*SC,CH.DET_TUYAU[1]*SC],ad),d0=[c[0]+pp[0],c[1]+pp[1]],dd=tourne([110,30],ad);
+  $("tuyauG").innerHTML=CH.tuyau("M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+dd[0]).toFixed(1)+","+(d0[1]+dd[1]).toFixed(1)+" "+mix(380,640,u).toFixed(1)+",930 40,650");
+  const m=mainLa(t),ah=mix(34,-12,u)+8*(1-m),hc=[c[0]+(1-m)*170,c[1]+(1-m)*210],op=clamp(m*1.6).toFixed(3);
+  $("main").setAttribute("transform","translate("+hc[0].toFixed(1)+" "+hc[1].toFixed(1)+") rotate("+ah.toFixed(2)+") scale("+SC+")");$("main").setAttribute("opacity",op);$("brasG").setAttribute("opacity",op);
+  const pw=tourne([172*SC,4*SC],ah);$("brasG").innerHTML=CH.bras(hc[0]+pw[0],hc[1]+pw[1],1060,1180,74);
+  // l'air qui entre et qui sort par le haut du tube
+  const hl=RT(CH.TUBA_HAUT),haut=P(hl[0],hl[1]),dir=tourne(CH.TUBA_DIR,th+phi),pt=k=>[haut[0]+dir[0]*k,haut[1]+dir[1]*k],n=[-dir[1],dir[0]],ki=inspi(t),ke=expi(t),kf=fort(t),ko=Math.max(ke,kf),L=kf>.01?105:80,A=pt(16),B=pt(16+L);
+  const fleche=(q,s)=>{const b=[q[0]-s*dir[0]*20,q[1]-s*dir[1]*20];return "M "+(b[0]+n[0]*13).toFixed(1)+","+(b[1]+n[1]*13).toFixed(1)+" L "+q[0].toFixed(1)+","+q[1].toFixed(1)+" L "+(b[0]-n[0]*13).toFixed(1)+","+(b[1]-n[1]*13).toFixed(1);};
+  const trait='M '+A[0].toFixed(1)+','+A[1].toFixed(1)+' L '+B[0].toFixed(1)+','+B[1].toFixed(1);
+  $("fluxG").innerHTML=(ko>.01?'<g opacity="'+ko.toFixed(3)+'" stroke-width="'+(kf>.01?9:6)+'"><path d="'+trait+'" stroke-dasharray="13 10" stroke-dashoffset="'+(-(t*(kf>.01?120:46)%23)).toFixed(2)+'"/><path d="'+fleche(pt(16+L+14),1)+'"/></g>':"")
+   +(ki>.01?'<g opacity="'+ki.toFixed(3)+'" stroke-width="6"><path d="'+trait+'" stroke-dasharray="13 10" stroke-dashoffset="'+((t*46%23)).toFixed(2)+'"/><path d="'+fleche(pt(6),-1)+'"/></g>':"");
+  // l'eau chassée du tube
+  const gj=t-13.5;let jet="";
+  if(gj>0&&gj<.5){const Lj=120*ease(gj/.12),o=(1-ease((gj-.2)/.25)).toFixed(3),p0=pt(2),p1=pt(2+Lj);jet+='<path d="M '+(p0[0]+n[0]*12).toFixed(1)+','+(p0[1]+n[1]*12).toFixed(1)+' L '+(p1[0]+n[0]*4).toFixed(1)+','+(p1[1]+n[1]*4).toFixed(1)+' L '+(p1[0]-n[0]*4).toFixed(1)+','+(p1[1]-n[1]*4).toFixed(1)+' L '+(p0[0]-n[0]*12).toFixed(1)+','+(p0[1]-n[1]*12).toFixed(1)+' Z" fill="#C9F0FC" opacity="'+o+'"/>';}
+  jet+=GOUTTES.map(q=>{const s=t-q.b;if(s<0)return "";const d=tourne(dir,q.a*57.3),x=haut[0]+d[0]*q.v*s,y=haut[1]+d[1]*q.v*s+.5*G*s*s;if(y>CH.vague(x,t,YS)-2)return "";return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+q.r.toFixed(1)+'" fill="#BDEBFA" fill-opacity=".96" stroke="#fff" stroke-width="1.6"/>';}).join("");
+  $("jet").innerHTML=jet;
+  // les bulles du détendeur, quand on souffle dedans
+  $("bulles").innerHTML=BD.map(b=>{const s=t-b.b;if(s<0)return "";const y=c0[1]+24+b.oy-(b.v*s+34*s*s),x=c0[0]+b.cote*34+b.ox+b.w*Math.sin(s*3.2+b.ph);if(y<CH.vague(x,t,YS)+8)return "";return CH.bulle(x,y,b.r*(1+.14*s),clamp(s/.15));}).join("");
+  // les étiquettes
+  const eh=pt(-40);CH.placer("etiqTuba",bump(t,4.6,6.7),eh[0]+16,eh[1]+10,Math.min(eh[0]+40,800),eh[1]+120);
+  CH.placer("etiqBas",bump(t,9.2,11.2),c[0]+30,c[1]-40,c[0]+60,c[1]-150);
+  const ec=pt(40);CH.placer("etiqChasse",bump(t,13.7,15.6),ec[0]+14,ec[1]+16,Math.min(ec[0]+30,780),ec[1]+150);
+}
+document.fonts.ready.then(()=>render(0));render(0);
+</script></body></html>

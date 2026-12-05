@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Le tuba</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
+<body><script>
+// Fiche 16 du livre. Respirer sur le tuba, puis le vider quand il s'est rempli.
+const OX=250,OY=348,SC=.98,PIV=[-40,225],TH=58,YS=450,DUREE=24;
+function W(lx,ly,th,dy){const r=th*Math.PI/180,dx=lx-PIV[0],dz=ly-PIV[1],c=Math.cos(r),s=Math.sin(r);return [OX+SC*(PIV[0]+dx*c-dz*s),OY+dy+SC*(PIV[1]+dx*s+dz*c)];}
+const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
+const bump=(t,a,b,d)=>ease((t-a)/(d||.25))-ease((t-b)/(d||.25));
+CH.monter({titre:"Le tuba",sousTitre:"Respirer et vider",duree:DUREE,etapes:[
+  {s:0,e:2.2,n:"N1",h:"Le tuba",p:"Respirer en surface, puis vider le tube"},
+  {s:2.2,e:7,n:"1",h:"Respirer par la bouche",p:"Les lèvres serrent doucement l'embout, comme au détendeur."},
+  {s:7,e:11.5,n:"2",h:"Le tube se remplit d'eau",p:"Après une apnée ou une vague. On le vide avant d'inspirer."},
+  {s:11.5,e:16.5,n:"3",h:"Souffler d'un coup sec",p:"Un souffle fort et bref, comme pour dire « tu »."},
+  {s:16.5,e:20.6,n:"4",h:"Puis un souffle léger",p:"Il vérifie que le tube est vide. Sinon, on recommence."},
+  {s:20.6,e:24,n:"ok",h:"Tuba vidé",p:"Avec un tuba à purge, une simple expiration suffit."}]});
+$("camera").innerHTML='<g id="airG"></g><g id="tubeG">'+CH.tubaTube()+'</g><g id="tete">'+CH.tete()+CH.buste()+'</g><g id="masqueG">'+CH.masque()+'</g><g id="emboutG">'+CH.tubaEmbout()+'</g>'
+ +'<g id="eauDevantG"></g><g id="jet"></g><g id="fluxG" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round"></g><g id="bulles"></g>';
+$("ecran").innerHTML=CH.etiquette("etiqAir","l'air passe ici")+CH.etiquette("etiqPlein","plein d'eau")+CH.etiquette("etiqTu","« tu ! »")+CH.etiquette("etiqCoude","un peu d'eau reste ici");
+// Les mouvements, en secondes.
+const plonge=t=>ease((t-7.3)/1.3)-ease((t-9.2)/1.2),rempli=t=>ease((t-8)/.7),chasse=t=>ease((t-12.6)/.35);
+const inspi=t=>bump(t,2.7,4.1)+bump(t,21,22.2),expi=t=>bump(t,4.6,6.3)+bump(t,22.6,23.7),fort=t=>bump(t,12.55,13.25,.15),leger=t=>bump(t,17.2,18.5);
+const zoomK=t=>ease((t-18.3)/.9)-ease((t-20.2)/.5),CIB=[400,580],ZMAX=.4,CLINS=[3.4,6.2,11.1,15.2,19.4,22.5],G=1250;
+const GOUTTES=[],BULLES=[];{const R=alea(5);for(let i=0;i<52;i++)GOUTTES.push({b:12.6+.42*R()*R(),v:430+430*R(),a:(R()-.5)*.44,r:3.5+7*R()});
+  for(let i=0;i<5;i++)GOUTTES.push({b:17.35+.6*R(),v:150+110*R(),a:(R()-.5)*.6,r:2.5+3*R()});
+  for(let i=0;i<14;i++)BULLES.push({b:8+.8*R(),r:5+9*R(),v:120+80*R(),ph:R()*6.28,w:5+8*R(),ox:(R()-.5)*16});}
+function render(t){
+  t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
+  const pk=plonge(t),dy=175*pk+3*Math.sin(t*1.3),th=TH+6*pk+1.1*Math.sin(t*.9),P=(x,y)=>W(x,y,th,dy);
+  const TT="translate("+OX+" "+(OY+dy).toFixed(1)+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
+  ["tubeG","tete","masqueG","emboutG"].forEach(id=>$(id).setAttribute("transform",TT));
+  const FOC=W(262,160,TH,0),zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
+  const ecran=p=>[(p[0]-FOC[0])*Z+cx,(p[1]-FOC[1])*Z+cy];
+  $("airG").innerHTML=CH.air(t,YS);$("eauDevantG").innerHTML=CH.eauDevant(t,YS);
+  // l'eau dans le tube, puis ce qu'il en reste dans le coude
+  const f=rempli(t),a=chasse(t);
+  $("tubaEau").setAttribute("stroke-dasharray",t<12.6?(100*f).toFixed(1)+" 100":"0 "+(100*a).toFixed(1)+" "+(100*(1-a)).toFixed(1)+" 100");
+  const a2=ease((t-12.6)/.5),g1=t<12.6?100*(1-ease((t-8)/.5)):44*a2,g2=t<12.6?100:100-10*a2;$("tubaEauCoude").setAttribute("stroke-dasharray","0 "+g1.toFixed(1)+" "+(g2-g1).toFixed(1)+" 100");
+  // l'air qui entre et qui sort par le haut du tube
+  const haut=P(CH.TUBA_HAUT[0],CH.TUBA_HAUT[1]),dir=tourne(CH.TUBA_DIR,th),pt=k=>[haut[0]+dir[0]*k,haut[1]+dir[1]*k];
+  const ki=inspi(t),ke=expi(t),kf=fort(t),kl=leger(t),ko=Math.max(ke,kf,kl),L=kf>.01?115:kl>.01?60:84,A=pt(16),B=pt(16+L),n=[-dir[1],dir[0]];
+  const fleche=(q,s)=>{const b=[q[0]-s*dir[0]*20,q[1]-s*dir[1]*20];return "M "+(b[0]+n[0]*13).toFixed(1)+","+(b[1]+n[1]*13).toFixed(1)+" L "+q[0].toFixed(1)+","+q[1].toFixed(1)+" L "+(b[0]-n[0]*13).toFixed(1)+","+(b[1]-n[1]*13).toFixed(1);};
+  const trait='M '+A[0].toFixed(1)+','+A[1].toFixed(1)+' L '+B[0].toFixed(1)+','+B[1].toFixed(1);
+  $("fluxG").innerHTML=(ko>.01?'<g opacity="'+ko.toFixed(3)+'" stroke-width="'+(kf>.01?9:6)+'"><path d="'+trait+'" stroke-dasharray="13 10" stroke-dashoffset="'+(-(t*(kf>.01?120:46)%23)).toFixed(2)+'"/><path d="'+fleche(pt(16+L+14),1)+'"/></g>':"")
+   +(ki>.01?'<g opacity="'+ki.toFixed(3)+'" stroke-width="6"><path d="'+trait+'" stroke-dasharray="13 10" stroke-dashoffset="'+((t*46%23)).toFixed(2)+'"/><path d="'+fleche(pt(6),-1)+'"/></g>':"");
+  // le jet d'eau chassé du tube, puis les gouttes
+  const gj=t-12.6;let jet="";
+  if(gj>0&&gj<.5){const Lj=190*ease(gj/.12),o=(1-ease((gj-.2)/.25)).toFixed(3),p0=pt(2),p1=pt(2+Lj);jet+='<path d="M '+(p0[0]+n[0]*13).toFixed(1)+','+(p0[1]+n[1]*13).toFixed(1)+' L '+(p1[0]+n[0]*5).toFixed(1)+','+(p1[1]+n[1]*5).toFixed(1)+' L '+(p1[0]-n[0]*5).toFixed(1)+','+(p1[1]-n[1]*5).toFixed(1)+' L '+(p0[0]-n[0]*13).toFixed(1)+','+(p0[1]-n[1]*13).toFixed(1)+' Z" fill="#C9F0FC" opacity="'+o+'"/>';}
+  jet+=GOUTTES.map(q=>{const s=t-q.b;if(s<0)return "";const d=tourne(dir,q.a*57.3),x=haut[0]+d[0]*q.v*s,y=haut[1]+d[1]*q.v*s+.5*G*s*s;if(y>CH.vague(x,t,YS)-2)return "";return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+q.r.toFixed(1)+'" fill="#BDEBFA" fill-opacity=".96" stroke="#fff" stroke-width="1.6"/>';}).join("");
+  $("jet").innerHTML=jet;
+  // l'air qui s'échappe du tube quand il se remplit sous l'eau
+  $("bulles").innerHTML=BULLES.map(b=>{const s=t-b.b;if(s<0)return "";const o=W(CH.TUBA_HAUT[0],CH.TUBA_HAUT[1],TH+6*plonge(b.b),175*plonge(b.b)),y=o[1]-(b.v*s+40*s*s),x=o[0]+b.ox+b.w*Math.sin(s*3.2+b.ph);if(y<CH.vague(x,t,YS)+8)return "";return CH.bulle(x,y,b.r*(1+.14*s),clamp(s/.15));}).join("");
+  // les étiquettes
+  const eh=ecran(pt(60)),em=ecran(P(196,112)),ec=ecran(P(280,164)),et=ecran(P(40,-290));
+  CH.placer("etiqAir",bump(t,3,6.5),eh[0]+16,eh[1]+14,Math.min(eh[0]+50,826),eh[1]+150);
+  CH.placer("etiqPlein",bump(t,10.3,11.4),et[0]+18,et[1]+10,et[0]+70,et[1]+130);
+  CH.placer("etiqTu",bump(t,12.45,14.4),em[0]-22,em[1]-4,em[0]-250,em[1]-40);
+  CH.placer("etiqCoude",bump(t,18.8,20.2)*clamp(zk*1.5),ec[0]+26,ec[1]-10,ec[0]+90,ec[1]-90);
+}
+document.fonts.ready.then(()=>render(0));render(0);
+</script></body></html>

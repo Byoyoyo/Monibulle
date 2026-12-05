@@ -11,7 +11,10 @@ Carré de 1080 px, 30 images par seconde, sans son.
 - `lre-au-bouton.mp4`, 20 secondes. Lâcher et reprise d'embout quand les poumons sont vides. On appuie légèrement sur le bouton de surpression pendant que l'embout arrive en bouche.
 
 - `eau-dans-le-masque.mp4`, 24 secondes. Respirer avec de l'eau dans le masque. L'eau entre par le haut de la jupe, comme au club de Seb. Le livre conseille plutôt le bas de la jupe et juge l'entrée par le haut délicate, parce que le masque peut se remplir en entier. La vidéo montre donc un haut de masque soulevé un court instant.
-- `dissociation-bucco-nasale-detendeur.mp4`, 25 secondes. Sans masque, sous l'eau, au détendeur. Seb veut aussi la version en surface, au tuba, qui reste à faire.
+- `dissociation-bucco-nasale-detendeur.mp4`, 25 secondes. Sans masque, sous l'eau, au détendeur.
+- `dissociation-bucco-nasale-tuba.mp4`, 25 secondes. En surface, au tuba, sans masque, là où l'on a pied. Fiche 13 du livre.
+- `tuba.mp4`, 24 secondes. Respirer sur le tuba, puis le vider d'un coup sec. Fiche 16 du livre.
+- `passage-embout-tuba.mp4`, 30 secondes. De l'embout au tuba, puis du tuba à l'embout. Fiche 17 du livre.
 
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
 
@@ -19,7 +22,7 @@ Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb l
 
 Seb a demandé toutes les vidéos des gestes du Niveau 1, par séries qu'il valide en les regardant.
 
-- Le gros plan du visage. Dissociation au tuba, respirer au tuba, passage embout et tuba, équilibrage des oreilles, remontée en expirant, surveiller son air, signes.
+- Le gros plan du visage. Équilibrage des oreilles, remontée en expirant, surveiller son air, signes.
 - Le plongeur en entier, à dessiner d'abord. Mises à l'eau, canard, phoque, palmages, gilet, poumon-ballast, stabilisation, remontée, panne d'air.
 
 ## Le style
@@ -31,6 +34,7 @@ Seb a d'abord retenu une illustration en volume, puis l'a trouvée trop enfantin
 - `sources/charte.css` et `sources/charte.js` portent la charte commune. Le personnage, son matériel, les mains, le décor, le titre, les temps et le panneau du bas y sont définis une fois. Retoucher la charte change toutes les vidéos, il suffit de les refilmer.
 - Une scène par geste. Elle donne son titre et ses temps à `CH.monter`, puis dessine le geste dans `render(t)`, qui pose l'image de la seconde `t`.
 - `sources/lacher-et-reprise-embout.html` sert aux deux techniques, avec `?v=souffle` ou `?v=bouton`.
+- Pour les gestes faits en surface, la charte porte aussi la ligne d'eau, le bord du bassin, le buste du plongeur penché et le tuba. Le tuba est porté à gauche, il passe donc derrière la tête vue de profil.
 - `sources/film.cjs` filme une scène, une vidéo par temps du geste, puis ffmpeg les assemble sans réencoder.
 - `sources/styles.html` garde les trois directions de style proposées au départ (A au trait, B en silhouette, C en volume).
 
@@ -52,5 +56,7 @@ Des sources en ligne servent à recouper et à trouver de bons exercices, jamais
 - Les supports du stage initial initiateur du Codep 01. Le vidage de masque découpé en apprentissages, avec une jupe soulevée plus ou moins longtemps pour doser l'eau.
 - Le livret « Apprendre à plonger avec l'UCPA ». Les gestes du premier niveau en images, avec des tutos vidéo.
 - Les fiches pédagogiques du Niveau 1 du site plobo.fr. L'élève y remplit son masque en soulevant le haut de la jupe.
+
+Un point laissé à Seb. Pour vérifier que le tuba est vide, le livre écrit « une expiration légère, dite interrogative ». Beaucoup de clubs disent plutôt une inspiration prudente. La vidéo suit le livre.
 
 Le 5 décembre 2026, quatre vidéos ont été corrigées après relecture de ces sources. La première version du vidage de masque montrait la tête qui s'incline avant le souffle, ce que le livre présente comme une erreur d'enseignement et la fiche du club comme une faute à corriger.

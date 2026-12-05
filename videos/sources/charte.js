@@ -113,3 +113,33 @@ CH.ui=t=>{const E=CH.E,n=E.length;let cur=0;E.forEach((e,i)=>{if(t>=e.s)cur=i;})
 // Une étiquette posée à l'écran, avec son trait. À créer une fois, puis à placer à chaque image.
 CH.etiquette=(id,texte)=>'<g id="'+id+'" opacity="0"><path class="tr" fill="none" stroke="#C9C2FF" stroke-width="4" stroke-linecap="round"/><rect class="fd" height="56" rx="14" fill="#0B1A20" fill-opacity=".92" stroke="#C9C2FF" stroke-width="2.5"/><text class="tx" font-family="Archivo" font-size="33" font-weight="720" font-stretch="84%" fill="#E3EDF0">'+texte+'</text></g>';
 CH.placer=(id,op,ax,ay,lx,ly)=>{const g=$(id),tx=g.querySelector(".tx"),w=Math.ceil(tx.getComputedTextLength())+36;g.setAttribute("opacity",op.toFixed(3));g.querySelector(".tr").setAttribute("d","M "+ax.toFixed(1)+","+ay.toFixed(1)+" L "+(lx+(ax>lx+w/2?w:0)).toFixed(1)+","+ly.toFixed(1));const f=g.querySelector(".fd");f.setAttribute("x",lx.toFixed(1));f.setAttribute("y",(ly-28).toFixed(1));f.setAttribute("width",w);tx.setAttribute("x",(lx+18).toFixed(1));tx.setAttribute("y",(ly+11).toFixed(1));};
+
+/* ── Les gestes faits en surface ─────────────────────────────────────────────
+   La ligne d'eau, le bord du bassin, le buste du plongeur penché et le tuba. */
+CH.DEFS+=`<linearGradient id="airDeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F8496"/><stop offset=".7" stop-color="#9CCBD6"/><stop offset="1" stop-color="#C9E8EE"/></linearGradient>
+<linearGradient id="nappeDeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CCBDD"/><stop offset="1" stop-color="#2E8DB0"/></linearGradient>`;
+// La ligne d'eau à la hauteur y, avec son clapotis.
+CH.vague=(x,t,y)=>y+5*Math.sin(x/95+t*1.5)+2.4*Math.sin(x/38-t*2.2);
+CH.ligneEau=(t,y)=>{let d="";for(let x=-240;x<=1320;x+=16)d+=(d?" L ":"M ")+x+","+CH.vague(x,t,y).toFixed(1);return d;};
+// L'air, le mur carrelé et le bord du bassin. À poser derrière le personnage.
+CH.air=(t,y)=>{const l=CH.ligneEau(t,y);return '<clipPath id="airClip"><path d="'+l+' L 1320,-500 L -240,-500 Z"/></clipPath><g clip-path="url(#airClip)"><rect x="-240" y="-500" width="1560" height="'+(y+520)+'" fill="url(#airDeg)"/>'
+  +'<g filter="url(#f3)"><rect x="-240" y="-500" width="1560" height="'+(y+404)+'" fill="url(#carreaux)"/><rect x="-240" y="'+(y-96)+'" width="1560" height="26" fill="#EDF6F5" opacity=".7"/><rect x="-240" y="'+(y-70)+'" width="1560" height="10" fill="#16485A" opacity=".45"/><rect x="-240" y="'+(y-60)+'" width="1560" height="90" fill="url(#nappeDeg)" opacity=".85"/></g></g>';};
+// L'eau devant le personnage. Elle teinte ce qui est immergé et trace la ligne de surface.
+CH.eauDevant=(t,y)=>{const l=CH.ligneEau(t,y);return '<path d="'+l+' L 1320,1400 L -240,1400 Z" fill="#1E84AB" opacity=".3"/><path d="'+l+'" fill="none" stroke="#fff" stroke-width="16" opacity=".22" filter="url(#f5)"/><path d="'+l+'" fill="none" stroke="#F0FCFF" stroke-width="4" stroke-linecap="round" opacity=".92"/>';};
+// Le buste en combinaison, à poser juste après la tête quand elle se penche. Son bord supérieur fait le col.
+CH.buste=()=>`<path d="M -150,246 C -80,268 10,276 70,258 C 108,300 134,372 142,452 L 190,1500 L -520,1500 C -470,1000 -290,500 -150,246 Z" fill="#0E161A"/><path d="M -150,246 C -290,500 -470,1000 -520,1500" fill="none" stroke="#3B4A52" stroke-width="6" opacity=".8" filter="url(#f2)"/><path d="M 70,258 C 108,300 134,372 142,452 L 190,1500" fill="none" stroke="#27333A" stroke-width="3"/><path d="M -150,246 C -80,268 10,276 70,258" fill="none" stroke="#42525A" stroke-width="4"/><path d="M -146,260 C -78,282 12,290 74,272" fill="none" stroke="#1E2A30" stroke-width="2" stroke-dasharray="5 5"/><path d="M -60,300 C -90,600 -150,1000 -200,1500" fill="none" stroke="#8E84F2" stroke-width="5" opacity=".5"/>`;
+// Le tuba, porté à gauche, donc derrière la tête vue de profil. Le tube se pose avant la tête, l'embout et son coude après.
+// L'eau dans le tube et dans le coude se règle par stroke-dasharray, sur 100.
+CH.TUBA_EMBOUT="M 198,106 L 240,108 C 280,110 292,152 270,180 C 258,196 238,204 216,200";CH.TUBA_TUBE="M 216,200 C 184,196 162,150 150,100 L 0,-430";
+CH.TUBA_HAUT=[0,-430];CH.TUBA_DIR=[-.2723,-.9622];
+CH.tubaTube=()=>`<g filter="url(#omb)"><path d="${CH.TUBA_TUBE}" fill="none" stroke="#0B1114" stroke-width="42"/></g>
+<path d="${CH.TUBA_TUBE}" fill="none" stroke="#A9DCEA" stroke-opacity=".34" stroke-width="31"/>
+<path id="tubaEau" d="${CH.TUBA_TUBE}" pathLength="100" fill="none" stroke="#3FAEDD" stroke-opacity=".94" stroke-width="31" stroke-dasharray="0 100"/>
+<path d="${CH.TUBA_TUBE}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4" transform="translate(-10 -3)"/>
+<path d="M 21.5,-354 L 7.9,-402" fill="none" stroke="#8E84F2" stroke-width="42"/><path d="M 21.5,-354 L 7.9,-402" fill="none" stroke="#fff" stroke-width="4" opacity=".35" transform="translate(-10 -3)"/>
+<ellipse cx="0" cy="-430" rx="21" ry="8" transform="rotate(-15.8 0 -430)" fill="#06090B" stroke="#56666E" stroke-width="2"/>`;
+CH.tubaEmbout=()=>`<g filter="url(#omb)"><path d="${CH.TUBA_EMBOUT}" fill="none" stroke="#0B1114" stroke-width="40"/></g>
+<path d="${CH.TUBA_EMBOUT}" fill="none" stroke="#A9DCEA" stroke-opacity=".3" stroke-width="29"/>
+<path id="tubaEauCoude" d="${CH.TUBA_EMBOUT}" pathLength="100" fill="none" stroke="#3FAEDD" stroke-opacity=".94" stroke-width="27" stroke-dasharray="0 100"/>
+<path d="M 240,96 C 272,98 286,128 280,158" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>
+<rect x="189" y="83" width="17" height="48" rx="7" fill="#11191D" stroke="#2F3C43" stroke-width="2"/>`;
