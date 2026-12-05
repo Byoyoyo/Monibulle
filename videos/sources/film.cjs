@@ -1,14 +1,14 @@
-// Usage : node film.cjs essais 1 4.2 8.6 ...   ou   node film.cjs scene <nom> <debut> <fin>
+// Usage : node film.cjs <scene.html> essais 1 4.2 ...   ou   node film.cjs <scene.html> scene <nom> <debut> <fin>
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const FPS = 30, DIR = path.join(__dirname, 'out');
 (async () => {
+  const [scene, mode, ...a] = process.argv.slice(2);
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1080, height: 1080 }, deviceScaleFactor: 1 });
-  await page.goto('file://' + path.join(__dirname, (process.env.SCENE||'scene.html')));
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() => document.fonts.load('760 48px Archivo'));
-  const [mode, ...a] = process.argv.slice(2);
+  const err = []; page.on('pageerror', e => err.push(String(e)));
+  await page.goto('file://' + path.join(__dirname, scene));
+  await page.evaluate(() => document.fonts.ready); await page.evaluate(() => document.fonts.load('760 48px Archivo')); await page.waitForTimeout(120);
   if (mode === 'essais') {
     for (const t of a) { await page.evaluate(x => render(x), +t); await page.screenshot({ path: path.join(DIR, 'essai-' + t + '.png') }); }
   } else {
@@ -23,5 +23,6 @@ const FPS = 30, DIR = path.join(__dirname, 'out');
     ff.stdin.end(); const code = await fini;
     if (code === 0) { fs.renameSync(tmp, fin); console.log(nom, n, 'images'); } else { console.log(nom, 'échec', code); process.exitCode = 1; }
   }
+  if (err.length) console.log(err.join('\n'));
   await browser.close(); process.exit(process.exitCode || 0);
 })();
