@@ -36,4 +36,12 @@ Seb a d'abord retenu une illustration en volume, puis l'a trouvée trop enfantin
 
 ## La règle
 
-Le MFT cite les gestes sans décrire la technique. Les temps de chaque vidéo sont validés par un moniteur avant d'être animés.
+La technique de chaque geste vient des documents que Seb a fournis, jamais de l'assistant.
+
+- Le livre « Plongée Plaisir, Initiateur » d'Alain Foret. Sa première partie compte 32 fiches de gestes techniques, que la liste des gestes de Monibulle suit de près. Chaque fiche décrit le geste, les erreurs d'enseignement, les préalables et la sécurité.
+- Les fiches pédagogiques du club, dont celle du vidage de masque.
+- Le MFT, qui cite les gestes sans en décrire la technique.
+
+Avant d'animer un geste, on relit sa fiche dans le livre et la fiche du club si elle existe. Les textes des vidéos sont reformulés, le livre n'est pas recopié.
+
+Le 5 décembre 2026, quatre vidéos ont été corrigées après relecture de ces sources. La première version du vidage de masque montrait la tête qui s'incline avant le souffle, ce que le livre présente comme une erreur d'enseignement et la fiche du club comme une faute à corriger.

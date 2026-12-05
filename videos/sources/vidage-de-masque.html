@@ -7,22 +7,22 @@ const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.si
 CH.monter({titre:"Vidage de masque",duree:DUREE,defs:'<linearGradient id="eauM" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#8ADCF8"/><stop offset="1" stop-color="#2E92C6"/></linearGradient><clipPath id="cm" clipPathUnits="userSpaceOnUse"><path id="jupeClip" d="'+CH.JUPE+'"/></clipPath>',etapes:[
   {s:0,e:2.2,n:"N1",h:"Vidage de masque",p:"Le geste en quatre temps"},
   {s:2.2,e:6.2,n:"1",h:"Rester calme",p:"On continue à respirer par la bouche, sur le détendeur."},
-  {s:6.2,e:9.8,n:"2",h:"Appuyer sur le haut du masque",p:"La main plaque le haut du masque contre le front."},
-  {s:9.8,e:13,n:"3",h:"Lever légèrement la tête",p:"L'eau se rassemble dans le bas du masque."},
-  {s:13,e:20.5,n:"4",h:"Souffler par le nez",p:"L'air chasse l'eau par le bas du masque."},
-  {s:20.5,e:24,n:"ok",h:"Masque vide",p:"S'il reste de l'eau, on recommence."}]});
+  {s:6.2,e:9.8,n:"2",h:"Tenir le haut du masque",p:"La paume le plaque contre le front."},
+  {s:9.8,e:17,n:"3",h:"Inspirer, puis souffler par le nez",p:"L'air chasse l'eau vers le bas du masque."},
+  {s:17,e:20.6,n:"4",h:"Incliner la tête en fin de souffle",p:"Seulement à la fin, pour chasser le reste d'eau."},
+  {s:20.6,e:24,n:"ok",h:"Masque vide",p:"S'il reste de l'eau, on recommence calmement."}]});
 $("camera").innerHTML='<g id="tete">'+CH.tete()+'<g transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g>'+CH.masqueFond()+'</g>'
  +'<g clip-path="url(#cm)"><path id="eauMasque" fill="url(#eauM)" fill-opacity=".6"/><path id="eauLigne" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/><g id="bullesNez"></g></g>'
  +'<g id="tete2">'+CH.masqueContour()+'</g><g id="tuyauG"></g>'
  +'<g id="souffle" opacity="0"><path id="flux" d="M 228,58 C 246,64 246,40 242,10 C 239,-25 236,-50 227,-70" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="13 10"/><path d="M 214,-62 L 225,-82 L 240,-65" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="226" cy="46" r="24" fill="#C9C2FF" fill-opacity=".22"/></g>'
  +'<g id="ondes" fill="none" stroke="#C9C2FF" stroke-width="4.5"></g><g id="bulles"></g><circle id="appui" fill="none" stroke="#C9C2FF" stroke-width="6" opacity="0"/><g id="brasG"></g><g id="main" opacity="0">'+CH.mainPlat()+'</g><g id="premierPlan" filter="url(#f8)"></g>';
-$("ecran").innerHTML=CH.etiquette("etiqNez","par le nez");
-const angle=t=>-18*(ease((t-9.9)/1.2)-ease((t-20.7)/1.2)),mainLa=t=>ease((t-6.4)/1)-ease((t-20.8)/.8),eauF=t=>.56*(1-ease((t-14.5)/3.9));
-const zoomK=t=>ease((t-13.3)/1)-ease((t-19.3)/1),souffleK=t=>ease((t-14.3)/.4)-ease((t-18.5)/.5),FOC=[560,430],CIB=[470,490],ZMAX=.42,CLINS=[3.1,8.4,12.1,21.6];
+$("ecran").innerHTML=CH.etiquette("etiqNez","par le nez")+CH.etiquette("etiqBouche","par la bouche");
+const angle=t=>-30*(ease((t-17.1)/1)-ease((t-19.6)/1)),mainLa=t=>ease((t-6.4)/1)-ease((t-18.7)/.8),eauF=t=>Math.max(0,.56*(1-.8*ease((t-11.8)/4.4))-.112*ease((t-17.2)/1.5));
+const zoomK=t=>ease((t-10.2)/1)-ease((t-16.6)/1.2),souffleK=t=>ease((t-11.6)/.4)-ease((t-19)/.5),inspireK=t=>ease((t-10)/.3)-ease((t-11.4)/.3),FOC=[606,480],CIB=[470,490],ZMAX=.42,CLINS=[3.1,8.4,21.6];
 const BULLES=[],NEZ=[];
 function salve(L,em,t0,t1,n,r0,r1,g){const R=alea(g);for(let i=0;i<n;i++)L.push({em:em,b:t0+(t1-t0)*R(),r:r0+(r1-r0)*R(),v:150+90*R(),dx:(R()-.3)*30,ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*20,oy:(R()-.5)*10});}
-[[.3,1.5,11],[3.5,4.7,12],[6.7,7.9,12],[10.3,11.3,9],[21.9,23.2,12]].forEach((x,i)=>salve(BULLES,"det",x[0],x[1],x[2],6,15,11+i));
-salve(BULLES,"masque",14.8,18.8,30,5,13,71);salve(NEZ,"nez",14.4,18.2,36,3.5,8,91);
+[[.3,1.5,11],[3.5,4.7,12],[6.7,7.9,12],[21.7,23,12]].forEach((x,i)=>salve(BULLES,"det",x[0],x[1],x[2],6,15,11+i));
+salve(BULLES,"masque",12.2,18.8,40,5,13,71);salve(NEZ,"nez",11.8,18.6,60,3.5,8,91);
 const EMET={det:[304,200],masque:[258,72],nez:[232,58]};
 function render(t){
   t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
@@ -31,7 +31,7 @@ function render(t){
   const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
   // l'eau dans le masque
   const P=CH.JPTS.map(p=>W(p[0],p[1],th)),ys=P.map(p=>p[1]),xs=P.map(p=>p[0]),y0=Math.min(...ys),y1=Math.max(...ys),x0=Math.min(...xs)-12,x1=Math.max(...xs)+12,f=eauF(t),niv=y1-f*(y1-y0);
-  const amp=2.5+7*(ease((t-9.9)/.5)-ease((t-11.6)/.9))+4*(ease((t-14.5)/.4)-ease((t-18.4)/.4));
+  const amp=2.5+6*(ease((t-17.1)/.4)-ease((t-18.4)/.8))+3.5*(ease((t-11.8)/.4)-ease((t-18.8)/.4));
   $("eauM").setAttribute("y1",niv.toFixed(1));$("eauM").setAttribute("y2",(y1+1).toFixed(1));
   if(f>.012){let d="M "+x0.toFixed(1)+","+(y1+14).toFixed(1),l="";for(let x=x0;x<=x1;x+=6){const y=niv+amp*Math.sin(x/19+t*5.2)+amp*.4*Math.sin(x/9-t*3.1);d+=" L "+x.toFixed(1)+","+y.toFixed(1);l+=(l?" L ":"M ")+x.toFixed(1)+","+y.toFixed(1);}
     $("eauMasque").setAttribute("d",d+" L "+x1.toFixed(1)+","+(y1+14).toFixed(1)+" Z");$("eauLigne").setAttribute("d",l);}
@@ -43,6 +43,8 @@ function render(t){
   const sk=souffleK(t),nz=W(226,46,th);$("souffle").setAttribute("opacity",sk.toFixed(3));$("flux").setAttribute("stroke-dashoffset",(-(t*46%23)).toFixed(2));
   $("ondes").innerHTML=sk<=.01?"":[0,.5].map(d=>{const q=(t*.85+d)%1;return '<circle cx="'+nz[0].toFixed(1)+'" cy="'+nz[1].toFixed(1)+'" r="'+(26+38*q).toFixed(1)+'" opacity="'+(sk*(1-q)*.95).toFixed(3)+'"/>';}).join("");
   const ex=(nz[0]-FOC[0])*Z+cx,ey=(nz[1]-FOC[1])*Z+cy;CH.placer("etiqNez",sk*clamp(zk*1.5),ex+38,ey-24,ex+124,ey-70);
+  const ik=inspireK(t),bo=W(214,114,th),bx=(bo[0]-FOC[0])*Z+cx,by=(bo[1]-FOC[1])*Z+cy;CH.placer("etiqBouche",ik*clamp(zk*3),bx-34,by+26,bx-330,by+96);
+  $("ondes").innerHTML+=ik<=.01?"":[0,.5].map(d=>{const q=(t*.85+d)%1;return '<circle cx="'+bo[0].toFixed(1)+'" cy="'+bo[1].toFixed(1)+'" r="'+(22+38*q).toFixed(1)+'" opacity="'+(ik*(1-q)*.95).toFixed(3)+'"/>';}).join("");
   // les bulles
   $("bulles").innerHTML=BULLES.map(b=>{const a=t-b.b;if(a<0)return "";const o=W(EMET[b.em][0],EMET[b.em][1],angle(b.b)),y=o[1]+b.oy-(b.v*a+34*a*a),x=o[0]+b.ox+b.dx*a+b.w*Math.sin(a*3.2+b.ph);if(y<60)return "";return CH.bulle(x,y,b.r*(1+.14*a),clamp(a/.15)*clamp((y-60)/120));}).join("");
   // la main et l'avant-bras

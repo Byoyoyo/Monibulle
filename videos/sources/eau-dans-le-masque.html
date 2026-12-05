@@ -6,35 +6,37 @@ function W(lx,ly,th){const r=th*Math.PI/180,dx=lx-PIV[0],dy=ly-PIV[1],c=Math.cos
 const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
 CH.monter({titre:"De l'eau dans le masque",sousTitre:"Continuer à respirer",duree:DUREE,defs:'<linearGradient id="eauM" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#8ADCF8"/><stop offset="1" stop-color="#2E92C6"/></linearGradient><clipPath id="cm" clipPathUnits="userSpaceOnUse"><path id="jupeClip" d="'+CH.JUPE+'"/></clipPath>',etapes:[
   {s:0,e:2.2,n:"N1",h:"De l'eau dans le masque",p:"Continuer à respirer calmement"},
-  {s:2.2,e:6,n:"1",h:"Laisser entrer un peu d'eau",p:"Le masque se remplit en partie."},
+  {s:2.2,e:6,n:"1",h:"Soulever le bas du masque",p:"Délicatement, pour doser l'eau qui entre."},
   {s:6,e:11,n:"2",h:"Respirer lentement par la bouche",p:"Sur le détendeur, sans se presser."},
   {s:11,e:15,n:"3",h:"Ne rien inspirer par le nez",p:"Le nez est dans l'eau, l'air arrive par la bouche."},
-  {s:15,e:20.6,n:"4",h:"Tenir, puis vider le masque",p:"Quelques respirations, puis on souffle par le nez."},
+  {s:15,e:20.6,n:"4",h:"Tenir, puis vider le masque",p:"On souffle par le nez, la tête s'incline à la fin."},
   {s:20.6,e:24,n:"ok",h:"Masque vidé",p:"On sait respirer avec de l'eau dans le masque."}]});
-$("camera").innerHTML='<g id="tete">'+CH.tete()+'<g transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g>'+CH.masqueFond()+'</g>'
+$("camera").innerHTML='<g id="tete">'+CH.tete()+'<g transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g></g><g id="masqueA">'+CH.masqueFond()+'</g>'
  +'<g clip-path="url(#cm)"><path id="eauMasque" fill="url(#eauM)" fill-opacity=".6"/><path id="eauLigne" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/><g id="bullesNez"></g></g>'
- +'<g id="tete2">'+CH.masqueContour()+'</g><g id="tuyauG"></g>'
+ +'<g id="masqueB">'+CH.masqueContour()+'</g><g id="tuyauG"></g>'
  +'<g id="souffle" opacity="0"><path id="flux" d="M 228,58 C 246,64 246,40 242,10 C 239,-25 236,-50 227,-70" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="13 10"/><path d="M 214,-62 L 225,-82 L 240,-65" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>'
  +'<g id="ondes" fill="none" stroke="#C9C2FF" stroke-width="4.5"></g><g id="bulles"></g><g id="brasG"></g><g id="main" opacity="0">'+CH.mainPlat()+'</g><g id="premierPlan" filter="url(#f8)"></g>';
 $("ecran").innerHTML=CH.etiquette("etiqBouche","par la bouche")+CH.etiquette("etiqNez","pas par le nez")+CH.etiquette("etiqVide","par le nez");
-const angle=t=>-18*(ease((t-16.1)/1.1)-ease((t-19.7)/1)),mainLa=t=>ease((t-15.3)/.9)-ease((t-19.8)/.8),eauF=t=>.5*ease((t-2.8)/2.4)*(1-ease((t-17.3)/2.2));
-const zoomK=t=>ease((t-6.2)/1)-ease((t-15)/1),boucheK=t=>ease((t-7.2)/.3)-ease((t-10.7)/.3),nezK=t=>ease((t-11.4)/.3)-ease((t-14.7)/.3),videK=t=>ease((t-17.2)/.3)-ease((t-19.4)/.4);
+const angle=t=>-28*(ease((t-18.2)/.8)-ease((t-19.8)/.8)),mainLa=t=>ease((t-15.3)/.9)-ease((t-19.2)/.8),eauF=t=>Math.max(0,.5*ease((t-3.4)/1.8)-.4*ease((t-16.6)/1.6)-.1*ease((t-18.3)/1.1));
+const mainBas=t=>ease((t-2.5)/.8)-ease((t-5.3)/.6),leve=t=>ease((t-3.3)/.4)-ease((t-5.2)/.4);
+const zoomK=t=>ease((t-6.2)/1)-ease((t-15)/1),boucheK=t=>ease((t-7.2)/.3)-ease((t-10.7)/.3),nezK=t=>ease((t-11.4)/.3)-ease((t-14.7)/.3),videK=t=>ease((t-16.4)/.3)-ease((t-19.2)/.4);
 const FOC=[640,600],CIB=[470,520],ZMAX=.42,CLINS=[3.3,8.9,13.6,21.9];
 const BULLES=[],NEZ=[];
 function salve(L,em,t0,t1,n,r0,r1,g){const R=alea(g);for(let i=0;i<n;i++)L.push({em:em,b:t0+(t1-t0)*R(),r:r0+(r1-r0)*R(),v:150+90*R(),dx:(R()-.3)*30,ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*20,oy:(R()-.5)*10});}
 [[.3,1.4,11],[6.8,7.9,12],[9.4,10.5,12],[12.2,13.3,12],[21.6,22.8,12]].forEach((x,i)=>salve(BULLES,"det",x[0],x[1],x[2],6,15,11+i));
-salve(BULLES,"masque",3,5,9,3,7,61);salve(BULLES,"masque",17.4,19.4,24,5,13,71);salve(NEZ,"nez",17.3,19.1,26,3.5,8,91);
+salve(BULLES,"masque",3.5,5.1,9,3,7,61);salve(BULLES,"masque",16.8,19.3,26,5,13,71);salve(NEZ,"nez",16.5,19,30,3.5,8,91);
 const EMET={det:[304,200],masque:[258,72],nez:[232,58]};
 const ondes=(p,k,t,r0)=>k<=.01?"":[0,.5].map(d=>{const q=(t*.85+d)%1;return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(r0+38*q).toFixed(1)+'" opacity="'+(k*(1-q)*.95).toFixed(3)+'"/>';}).join("");
 function render(t){
   t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
   const th=angle(t),TT="translate("+OX+" "+OY+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
-  $("tete").setAttribute("transform",TT);$("tete2").setAttribute("transform",TT);$("souffle").setAttribute("transform",TT);$("jupeClip").setAttribute("transform",TT);
+  const lv=leve(t),MT=TT+" rotate("+(-4.5*lv).toFixed(2)+" 190 -104)";
+  $("tete").setAttribute("transform",TT);$("masqueA").setAttribute("transform",MT);$("masqueB").setAttribute("transform",MT);$("souffle").setAttribute("transform",TT);$("jupeClip").setAttribute("transform",TT);
   const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
   const ecran=p=>[(p[0]-FOC[0])*Z+cx,(p[1]-FOC[1])*Z+cy];
   // l'eau dans le masque
   const P=CH.JPTS.map(p=>W(p[0],p[1],th)),ys=P.map(p=>p[1]),xs=P.map(p=>p[0]),y0=Math.min(...ys),y1=Math.max(...ys),x0=Math.min(...xs)-12,x1=Math.max(...xs)+12,f=eauF(t),niv=y1-f*(y1-y0);
-  const amp=2.5+5*(ease((t-2.8)/.4)-ease((t-5.6)/.6))+7*(ease((t-16.1)/.5)-ease((t-17.6)/.9))+4*(ease((t-17.3)/.4)-ease((t-19.4)/.4));
+  const amp=2.5+5*(ease((t-3.4)/.4)-ease((t-5.6)/.6))+6*(ease((t-18.2)/.4)-ease((t-19.2)/.8))+3.5*(ease((t-16.6)/.4)-ease((t-19.2)/.4));
   $("eauM").setAttribute("y1",niv.toFixed(1));$("eauM").setAttribute("y2",(y1+1).toFixed(1));
   if(f>.012){let d="M "+x0.toFixed(1)+","+(y1+14).toFixed(1),l="";for(let x=x0;x<=x1;x+=6){const y=niv+amp*Math.sin(x/19+t*5.2)+amp*.4*Math.sin(x/9-t*3.1);d+=" L "+x.toFixed(1)+","+y.toFixed(1);l+=(l?" L ":"M ")+x.toFixed(1)+","+y.toFixed(1);}
     $("eauMasque").setAttribute("d",d+" L "+x1.toFixed(1)+","+(y1+14).toFixed(1)+" Z");$("eauLigne").setAttribute("d",l);}
@@ -47,10 +49,12 @@ function render(t){
   $("ondes").innerHTML=ondes(bo,bk,t,22)+ondes(nz,Math.max(nk,vk),t,26);
   const eb=ecran(bo),en=ecran(nz);CH.placer("etiqBouche",bk*clamp(zk*1.5),eb[0]-34,eb[1]+26,eb[0]-330,eb[1]+96);CH.placer("etiqNez",nk*clamp(zk*1.5),en[0]+38,en[1]-24,en[0]+124,en[1]-70);CH.placer("etiqVide",vk,en[0]+34,en[1]-22,en[0]+110,en[1]-64);
   $("bulles").innerHTML=BULLES.map(b=>{const a=t-b.b;if(a<0)return "";const o=W(EMET[b.em][0],EMET[b.em][1],angle(b.b)),y=o[1]+b.oy-(b.v*a+34*a*a),x=o[0]+b.ox+b.dx*a+b.w*Math.sin(a*3.2+b.ph);if(y<60)return "";return CH.bulle(x,y,b.r*(1+.14*a),clamp(a/.15)*clamp((y-60)/120));}).join("");
-  // la main qui vient vider le masque
-  const m=mainLa(t),c=W(258,-96,th),hx=c[0]+(1-m)*150,hy=c[1]-8+(1-m)*190,ah=th*.85-2,op=clamp(m*1.6).toFixed(3);
-  $("main").setAttribute("opacity",op);$("brasG").setAttribute("opacity",op);$("main").setAttribute("transform","translate("+hx.toFixed(1)+" "+hy.toFixed(1)+") rotate("+ah.toFixed(2)+") scale("+HS+") translate(-84 -6)");
-  const w0=tourne([(259-84)*HS,(7-6)*HS],ah),w1=tourne([(540-84)*HS,(1290-6)*HS],ah);$("brasG").innerHTML=CH.bras(hx+w0[0],hy+w0[1],hx+w1[0],hy+w1[1],78);
+  // la main : d'abord sous le masque pour laisser entrer l'eau, plus tard sur le haut pour le vider
+  const mb=mainBas(t),m=mainLa(t);let hx,hy,ah,op,tr;
+  if(t<10){const c=W(238,74,th);hx=c[0]+(1-mb)*130+6;hy=c[1]+(1-mb)*170+8-6*lv;ah=40;op=clamp(mb*1.6);tr="translate(4 16)";}
+  else{const c=W(258,-96,th);hx=c[0]+(1-m)*150;hy=c[1]-8+(1-m)*190;ah=th*.85-2;op=clamp(m*1.6);tr="translate(-84 -6)";}
+  $("main").setAttribute("opacity",op.toFixed(3));$("brasG").setAttribute("opacity",op.toFixed(3));$("main").setAttribute("transform","translate("+hx.toFixed(1)+" "+hy.toFixed(1)+") rotate("+ah.toFixed(2)+") scale("+HS+") "+tr);
+  const dxy=t<10?[4,16]:[-84,-6],w0=tourne([(259+dxy[0])*HS,(7+dxy[1])*HS],ah),w1=tourne([(540+dxy[0])*HS,(1290+dxy[1])*HS],ah);$("brasG").innerHTML=CH.bras(hx+w0[0],hy+w0[1],hx+w1[0],hy+w1[1],78);
   $("premierPlan").innerHTML=CH.premierPlan(t);
 }
 document.fonts.ready.then(()=>render(0));render(0);
