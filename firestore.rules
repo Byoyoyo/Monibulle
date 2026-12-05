@@ -1,7 +1,9 @@
 rules_version = '2';
 // Règles d'accès de la base de Monibulle. À coller dans la console Firebase : Firestore, onglet Règles, puis Publier.
 //
-// Chaque club a son espace, clubs/<identifiant>/…, et ses deux comptes, moniteurs.<identifiant>@… et admin.<identifiant>@…
+// Chaque club a son espace, clubs/<identifiant>/…, et ses comptes, moniteurs.<identifiant>@… et admin.<identifiant>@…
+// Un troisième compte, eleves.<identifiant>@…, sert aux élèves : il ouvre leur section du site et n'a aucun droit ici.
+// Il ne lit que la fiche du club, son nom et son logo, comme n'importe qui.
 // Dans un club, le moniteur lit tout et note les séances : sur un élève, il ne change que les compétences et le journal.
 // L'administrateur du club gère en plus les élèves, les moniteurs et les réglages. Personne ne voit le club voisin.
 // Le compte de la plateforme, plateforme@…, est le seul à ouvrir un club, en créant sa fiche clubs/<identifiant>.

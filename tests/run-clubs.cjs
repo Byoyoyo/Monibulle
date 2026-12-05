@@ -13,10 +13,10 @@ const RACINE = path.join(__dirname, '..');
 const FAUX = fs.readFileSync(path.join(__dirname, 'faux-firebase.js'), 'utf8');
 const D = '@monibulle-app.firebaseapp.com';
 // Des codes inventés pour les tests : ils n'ouvrent rien de réel.
-const PF_CODE = 'plateforme-de-test', LPC_ADMIN = 'lpc-admin-de-test', LPC_MON = 'lpc-moniteurs-de-test';
+const PF_CODE = 'plateforme-de-test', LPC_ADMIN = 'lpc-admin-de-test', LPC_MON = 'lpc-moniteurs-de-test', LPC_ELEVES = 'lpc-eleves-de-test';
 const BASE = {
   codePf: PF_CODE, user: null,
-  clubs: { lpc: { code: LPC_ADMIN, codeMon: LPC_MON }, abysse: { code: 'abysse-admin-1', codeMon: 'abysse-moniteurs-1' }, corail: { code: 'corail-admin-1', codeMon: 'corail-moniteurs-1' }, pirate: { code: 'pirate-admin-1', codeMon: 'pirate-moniteurs-1' } },
+  clubs: { lpc: { code: LPC_ADMIN, codeMon: LPC_MON, codeEl: LPC_ELEVES }, abysse: { code: 'abysse-admin-1', codeMon: 'abysse-moniteurs-1', codeEl: 'abysse-eleves-1' }, corail: { code: 'corail-admin-1', codeMon: 'corail-moniteurs-1' }, pirate: { code: 'pirate-admin-1', codeMon: 'pirate-moniteurs-1' } },
   docs: {
     'clubs/lpc': { nom: 'LPC', cree: '2026-11-01T10:00:00.000Z' },
     'clubs/lpc/moniteurs/m1': { nom: 'Seb', niveau: 'E1', num: '', president: false, actif: true, cree: '2026-11-01T10:00:00.000Z' },
@@ -126,6 +126,49 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await deconnexion(page);
   });
 
+  await step('un élève du LPC entre avec le code des élèves : il ne voit que sa section, et la base lui reste fermée', async () => {
+    assert.match(await txt(page, '#k-eleves'), /Entrez ici le code des élèves/);
+    await connexion(page, LPC_ELEVES);
+    await page.waitForSelector('#videos-titre', { timeout: 15000 });
+    assert.strictEqual((await base(page)).user.email, 'eleves.lpc' + D);
+    assert.strictEqual(await txt(page, 'h1'), 'Les gestes du Niveau 1 en vidéo');
+    assert.strictEqual(await page.locator('.vid').count(), 8);
+    assert.strictEqual(await txt(page, '#club-nom'), 'LPC');
+    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+    assert.strictEqual(await page.locator('#btn-moniteur').isHidden(), true);
+    assert.strictEqual(await page.locator('#videos-partage, #videos-moniteur, .back, .card.el, .pick').count(), 0);
+    assert.strictEqual(await page.locator('#banner').innerText(), '');
+    await page.waitForFunction(() => { const i = document.querySelector('#vid-tuba img'); return i && i.complete && i.naturalWidth > 0; });
+    await page.screenshot({ path: path.join(__dirname, 'shots', 'clubs-eleve.png') });
+    // Quelle que soit l'adresse, il reste dans sa section.
+    for (const h of ['#soir', '#promo', '#club', '#e-e1', '#programmes']) {
+      await page.evaluate(h => { location.hash = h; }, h);
+      await page.waitForTimeout(200);
+      assert.strictEqual(await txt(page, 'h1'), 'Les gestes du Niveau 1 en vidéo', h);
+      assert.strictEqual(await page.locator('#tabs').isHidden(), true, h);
+      assert.strictEqual(await page.locator('.card.el, .pick, #go-mon').count(), 0, h);
+    }
+    await page.click('#vid-vidage');
+    await page.waitForSelector('#film');
+    assert.strictEqual(await txt(page, '#video-titre'), 'Vidage de masque');
+    assert.strictEqual(await page.locator('#video-temps li').count(), 4);
+    await page.click('.back');
+    await page.waitForSelector('#videos-titre');
+    // Il lit la fiche de son club, comme tout le monde, et rien d'autre : ni les élèves, ni les moniteurs, ni les réglages.
+    assert.deepStrictEqual(await essais(page, [['saFiche', 'lire', 'clubs/lpc'], ['eleves', 'lister', 'clubs/lpc/eleves'], ['unEleve', 'lire', 'clubs/lpc/eleves/e1'], ['moniteurs', 'lister', 'clubs/lpc/moniteurs'],
+      ['reglages', 'lire', 'clubs/lpc/club/config'], ['noter', 'changer', 'clubs/lpc/eleves/e1', 'maj', 'x'], ['registre', 'lister', 'clubs'], ['voisin', 'lister', 'clubs/abysse/eleves']]),
+      { saFiche: 'ok', eleves: REFUS, unEleve: REFUS, moniteurs: REFUS, reglages: REFUS, noter: REFUS, registre: REFUS, voisin: REFUS });
+    await noOverflow(page);
+    // La page rechargée, il est toujours dans sa section. Puis il se déconnecte.
+    await page.reload();
+    await page.waitForSelector('#videos-titre', { timeout: 15000 });
+    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
+    await page.click('#videos-deco');
+    await page.click('#modal [data-action="confirmer-deconnexion"]');
+    await page.waitForSelector('#k-code', { timeout: 15000 });
+    assert.strictEqual((await base(page)).user, null);
+  });
+
   await step('l\'administrateur du LPC gère son club, mais n\'ouvre pas de club : ce n\'est pas son rôle', async () => {
     await connexion(page, LPC_ADMIN);
     // Se déconnecter a vidé ce que l'appareil retenait : on redit qui on est.
@@ -174,7 +217,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await noOverflow(page);
   });
 
-  await step('la plateforme ouvre un club : le nom, l\'identifiant, les deux comptes à créer, puis l\'ouverture', async () => {
+  await step('la plateforme ouvre un club : le nom, l\'identifiant, les trois comptes à créer, puis l\'ouverture', async () => {
     await page.click('#pf-ouvrir');
     await page.waitForSelector('#oc-nom');
     await page.click('#modal button[type=submit]');
@@ -184,7 +227,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.click('#modal button[type=submit]');
     await toastDit(page, /L'identifiant n'accepte que des lettres minuscules, des chiffres et des tirets, deux caractères au moins\./);
     // L'identifiant d'un club déjà ouvert est pris, celui de l'espace de la plateforme est réservé.
-    for (const pris of ['lpc', 'monibulle', 'plateforme']) {
+    for (const pris of ['lpc', 'monibulle', 'plateforme', 'eleves']) {
       await page.evaluate(() => { document.getElementById('toast').textContent = ''; });
       await page.fill('#oc-id', pris);
       await page.click('#modal button[type=submit]');
@@ -194,18 +237,22 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.click('#modal button[type=submit]');
     await page.waitForSelector('#pf-ouverture');
     assert.strictEqual(await txt(page, '#pf-ouverture h3'), 'Ouvrir « Abysse Plongée »');
-    // On choisit les deux codes ici. L'écran vérifie leur forme avant de rien envoyer.
-    assert.deepStrictEqual([await page.getAttribute('#pf-m', 'type'), await page.getAttribute('#pf-a', 'type')], ['password', 'password']);
-    const essai = async (m, a, re) => { await page.evaluate(() => { document.getElementById('toast').textContent = ''; }); await page.fill('#pf-m', m); await page.fill('#pf-a', a); await page.click('#pf-creer'); await toastDit(page, re); };
-    await essai('court', 'abysse-admin-1', /Un code fait six caractères au moins/);
-    await essai('abysse-admin-1', 'abysse-admin-1', /Les deux comptes d'un club doivent avoir des codes différents\./);
+    // On choisit les trois codes ici. L'écran vérifie leur forme avant de rien envoyer.
+    assert.deepStrictEqual([await page.getAttribute('#pf-m', 'type'), await page.getAttribute('#pf-a', 'type'), await page.getAttribute('#pf-e', 'type')], ['password', 'password', 'password']);
+    const essai = async (m, a, e, re) => { await page.evaluate(() => { document.getElementById('toast').textContent = ''; }); await page.fill('#pf-m', m); await page.fill('#pf-a', a); await page.fill('#pf-e', e); await page.click('#pf-creer'); await toastDit(page, re); };
+    await essai('court', 'abysse-admin-1', 'abysse-eleves-1', /Un code fait six caractères au moins/);
+    await essai('abysse-moniteurs-1', 'abysse-admin-1', 'abc', /Un code fait six caractères au moins/);
+    await essai('abysse-admin-1', 'abysse-admin-1', 'abysse-eleves-1', /Les comptes d'un club doivent avoir des codes différents\./);
+    await essai('abysse-moniteurs-1', 'abysse-admin-1', 'abysse-moniteurs-1', /Les comptes d'un club doivent avoir des codes différents\./);
+    await essai('abysse-moniteurs-1', 'abysse-admin-1', 'abysse-admin-1', /Les comptes d'un club doivent avoir des codes différents\./);
     assert.strictEqual(relais.recu.length, 0);
     // Le relais n'a pas encore sa clé : l'écran le dit et propose la voie de la console, sans rien écrire.
     relais.repondre = () => ({ status: 503, body: { erreur: 'cle' } });
-    await essai('abysse-moniteurs-1', 'abysse-admin-1', /La création des comptes n'est pas encore branchée dans Cloudflare\./);
+    await essai('abysse-moniteurs-1', 'abysse-admin-1', 'abysse-eleves-1', /La création des comptes n'est pas encore branchée dans Cloudflare\./);
     await page.waitForSelector('#pf-c1');
     assert.strictEqual(await txt(page, '#pf-c1'), 'moniteurs.abysse' + D);
     assert.strictEqual(await txt(page, '#pf-c2'), 'admin.abysse' + D);
+    assert.strictEqual(await txt(page, '#pf-c3'), 'eleves.abysse' + D);
     await page.click('#pf-k2');
     await toastDit(page, /Copié/);
     assert.strictEqual(await page.evaluate(() => navigator.clipboard.readText()), 'admin.abysse' + D);
@@ -220,12 +267,13 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.waitForSelector('#pf-m');
     await page.fill('#pf-m', 'abysse-moniteurs-1');
     await page.fill('#pf-a', 'abysse-admin-1');
+    await page.fill('#pf-e', 'abysse-eleves-1');
     await page.check('#pf-voir');
     assert.deepStrictEqual([await page.getAttribute('#pf-m', 'type'), await page.inputValue('#pf-m')], ['text', 'abysse-moniteurs-1']);
     await noOverflow(page);
     await page.click('#pf-creer');
-    await toastDit(page, /Club ouvert\. Envoyez-lui son lien et ses deux codes\./);
-    assert.deepStrictEqual(relais.recu, [{ tache: 'ouvrir', club: 'abysse', moniteurs: 'abysse-moniteurs-1', admin: 'abysse-admin-1' }]);
+    await toastDit(page, /Club ouvert\. Envoyez-lui son lien et ses trois codes\./);
+    assert.deepStrictEqual(relais.recu, [{ tache: 'ouvrir', club: 'abysse', moniteurs: 'abysse-moniteurs-1', admin: 'abysse-admin-1', eleves: 'abysse-eleves-1' }]);
     await page.waitForSelector('#club-abysse');
     assert.strictEqual(await page.locator('#pf-ouverture').count(), 0);
     assert.match(await txt(page, '#club-abysse'), new RegExp('^Abysse Plongée\\s+' + srv.url.replace(/[.:/]/g, '\\$&') + '/\\?club=abysse\\s+Copier le lien\\s+Changer un code\\s+Ajouter un logo$'));
@@ -270,7 +318,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.selectOption('#cc-role', 'admin');
     await page.fill('#cc-code', 'abysse-moniteurs-1');
     await page.click('#cc-go');
-    await toastDit(page, /Les deux comptes d'un club doivent avoir des codes différents\./);
+    await toastDit(page, /Les comptes d'un club doivent avoir des codes différents\./);
     assert.strictEqual(await page.inputValue('#cc-code'), 'abysse-moniteurs-1', 'le code tapé reste dans le champ');
     relais.repondre = () => ({ status: 200, body: { ok: true } });
     await page.fill('#cc-code', 'abysse-admin-1');
@@ -278,6 +326,16 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await toastDit(page, /Code de l'administrateur changé\. Prévenez le club\./);
     assert.strictEqual(await page.locator('#cc-code').count(), 0);
     assert.deepStrictEqual(relais.recu.slice(-2), [{ tache: 'code', club: 'abysse', role: 'admin', nouveau: 'abysse-moniteurs-1' }, { tache: 'code', club: 'abysse', role: 'admin', nouveau: 'abysse-admin-1' }]);
+    // Le code des élèves se pose de la même façon, y compris pour un club ouvert avant son arrivée.
+    await page.click('#code-abysse');
+    await page.waitForSelector('#cc-code');
+    assert.deepStrictEqual(await page.$$eval('#cc-role option', o => o.map(x => x.value)), ['moniteurs', 'admin', 'eleves']);
+    await page.selectOption('#cc-role', 'eleves');
+    await page.fill('#cc-code', 'abysse-eleves-1');
+    await page.click('#cc-go');
+    await toastDit(page, /Code des élèves posé\. Donnez-le au club\./);
+    assert.strictEqual(await page.locator('#cc-code').count(), 0);
+    assert.deepStrictEqual(relais.recu.slice(-1), [{ tache: 'code', club: 'abysse', role: 'eleves', nouveau: 'abysse-eleves-1' }]);
     // La plateforme ouvre les clubs, elle n'entre pas dedans, pas même au LPC, et ne ferme rien d'ici.
     assert.deepStrictEqual(await essais(page, [['lire', 'lister', 'clubs/abysse/eleves'], ['ecrire', 'poser', 'clubs/abysse/eleves/x', { nom: 'X' }], ['fermer', 'supprimer', 'clubs/abysse'],
       ['lpcListe', 'lister', 'clubs/lpc/eleves'], ['lpcEleve', 'lire', 'clubs/lpc/eleves/e1'], ['lpcReglages', 'poser', 'clubs/lpc/club/config', { nom: 'X' }]]),

@@ -94,9 +94,10 @@
         const st = lire();
         // Deux comptes par club, rangés dans « clubs » : { identifiant: { code, codeMon } }, « code » pour l'administrateur et « codeMon »
         // pour les moniteurs. Par commodité, « code » et « codeMon » posés tout en haut sont ceux du LPC. « codePf » est celui de la plateforme.
-        const m = /^(?:(plateforme)|(admin|moniteurs)\.([a-z0-9-]+))@monibulle-app\.firebaseapp\.com$/.exec(mail);
+        const m = /^(?:(plateforme)|(admin|moniteurs|eleves)\.([a-z0-9-]+))@monibulle-app\.firebaseapp\.com$/.exec(mail);
         const k = m && (m[1] ? { code: st.codePf } : (st.clubs || {})[m[3]] || (m[3] === 'lpc' ? st : null));
-        const bon = k && (m[1] || m[2] === 'admin' ? !!k.code && code === k.code : !!k.codeMon && code === k.codeMon);
+        // « codeEl » est le code des élèves du club.
+        const bon = k && (m[1] || m[2] === 'admin' ? !!k.code && code === k.code : m[2] === 'eleves' ? !!k.codeEl && code === k.codeEl : !!k.codeMon && code === k.codeMon);
         if (!bon) return ko(err('auth/invalid-credential'));
         st.user = { uid: 'uid-club', email: mail }; ecrire(st); comptes.forEach(cb => cb(st.user)); ok({ user: st.user });
       }, 60));

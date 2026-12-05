@@ -235,7 +235,7 @@ function chrome(){
   // La barre du bas ne disparaît jamais une fois qu'on sait qui tient l'appareil : on change d'endroit depuis n'importe quel écran.
   $("#tabs").hidden=S.mode==="loading"||porte()
 /*SITE*/
-    ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme
+    ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme||!!S.eleve
 /*FIN-SITE*/
     ;
   [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"||n==="videos"||n==="video"]].forEach(p=>{
@@ -270,7 +270,7 @@ function chrome(){
   else if(readOnly())b='<div class="banner"><div class="wrap">Lecture seule. Vous pouvez consulter les élèves, pas modifier.</div></div>';
   else if(S.slow)b='<div class="banner"><div class="wrap">Les données tardent à répondre. Ce qui s\'affiche peut ne pas être à jour.</div></div>';
   // La page des élèves ne porte aucun bandeau : rien de ce qu'ils disent ne la concerne.
-  if(n==="videos"||n==="video")b="";
+  if(n==="videos"||n==="video"||S.eleve)b="";
   const bn=$("#banner");if(bn.innerHTML!==b)bn.innerHTML=b;
 }
 /* Tant qu'un doigt ou la souris appuie sur un bouton, on ne redessine pas l'écran : le bouton serait remplacé sous le doigt
@@ -303,13 +303,14 @@ function render(){
   if(keep){const el=document.getElementById(keep.id);if(el){try{el.focus({preventScroll:true});if(keep.txt&&keep.s!=null)el.setSelectionRange(keep.s,keep.e);}catch(x){}}}
 }
 function view(){
-  // La page des élèves passe avant tout le reste : elle ne demande ni code ni moniteur, et ne lit rien dans la base.
-  if(S.route.name==="videos")return viewVideos();
-  if(S.route.name==="video")return viewVideo(S.route.id);
+  // La section des élèves ne demande pas de choisir un moniteur et ne lit rien dans la base. Sur le site, il faut être entré avec un code du club.
+  if((S.route.name==="videos"||S.route.name==="video")&&sectionOuverte())return S.route.name==="videos"?viewVideos():viewVideo(S.route.id);
 /*SITE*/
   if(S.fatal)return viewPanne();
   if(S.depart)return '<p class="empty" id="depart">Déconnexion…</p>';
   if(S.mode==="login")return viewConnexion();
+  // Entré avec le code des élèves, on ne voit que leur section, quelle que soit l'adresse.
+  if(S.eleve&&S.mode==="live")return viewVideos();
   if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m)&&S.sync.hors)return '<p class="empty" id="attente-reseau">Pas de réseau pour l\'instant. La liste arrivera dès que la connexion revient.</p>';
 /*FIN-SITE*/
 /*SITE*/
@@ -835,7 +836,7 @@ function viewClub(){
     +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>'
-    +'<a class="card lien" id="go-videos" href="#videos" data-go="videos"><span class="nm">Espace élèves</span><span class="info">Les gestes du Niveau 1 en vidéo. Une page sans code, à donner à vos élèves.</span></a>';
+    +'<a class="card lien" id="go-videos" href="#videos" data-go="videos"><span class="nm">Espace élèves</span><span class="info">Les gestes du Niveau 1 en vidéo. Vos élèves y entrent avec le code des élèves.</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'

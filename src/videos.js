@@ -1,9 +1,24 @@
 /* ===== Les gestes en vidéo, pour les élèves du Niveau 1 =====
-   Une page ouverte à tous, sans code : le club en donne le lien à ses élèves. On n'y voit aucun élève ni aucune donnée du club.
+   Une section à part : les élèves y entrent avec le code des élèves de leur club, qui n'ouvre rien d'autre.
+   On n'y voit aucun élève ni aucune donnée du club. Les moniteurs y passent par l'onglet Club.
    Les titres et les temps sont ceux des vidéos. Ils viennent du livre « Plongée Plaisir, Initiateur » et des fiches du club,
    reformulés. La liste ci-dessous est tirée des scènes par videos/sources/extraire.cjs : on ne la retouche pas à la main.
    f : le nom des fichiers dans videos/ (la vidéo en .mp4, sa vignette en .jpg). s : la durée en secondes. */
-const LIEN_VIDEOS="https://monibulle.fr/#videos";
+/* Le lien à donner aux élèves : celui du club. Dans la maquette, où il n'y a pas de connexion, c'est un exemple. */
+function lienEleves(){
+/*SITE*/
+  return lienClub(CLUB);
+/*FIN-SITE*/
+  return "https://monibulle.fr/?club=lpc";
+}
+/* Dans la maquette, la section s'ouvre telle quelle. Sur le site, il faut être entré avec un code du club :
+   celui des élèves, celui des moniteurs ou celui de l'administrateur. */
+function sectionOuverte(){
+/*SITE*/
+  return S.mode==="live"&&!S.plateforme&&!S.fatal&&!S.depart;
+/*FIN-SITE*/
+  return true;
+}
 const VIDEO_FAMILLES=[["tuba","Le tuba"],["masque","Le masque"],["detendeur","Le détendeur"]];
 const VIDEOS=[
   {id:"tuba",fam:"tuba",f:"tuba",t:"Le tuba",st:"Respirer et vider",s:24,
@@ -32,8 +47,8 @@ const VIDEOS=[
    fin:["Embout repris", "On respire à nouveau normalement."]}
 ];
 const videoDe=id=>VIDEOS.find(v=>v.id===id)||null;
-/* Un moniteur identifié sur cet appareil voit en plus le lien à donner aux élèves. Un élève arrive sans code et ne voit que les vidéos. */
-const moniteurLa=()=>!!actifM()&&S.mode!=="login"&&S.mode!=="loading";
+/* Un moniteur identifié sur cet appareil voit en plus le lien à donner aux élèves. Un élève, entré avec son code, ne voit que les vidéos. */
+const moniteurLa=()=>!S.eleve&&!!actifM()&&S.mode!=="login"&&S.mode!=="loading";
 function vignetteVideo(v){
   return '<li><a class="vid" id="vid-'+v.id+'" href="#v-'+v.id+'" data-go="v-'+v.id+'"><span class="im"><img src="videos/'+v.f+'.jpg" alt="" width="480" height="480" loading="lazy"><span class="jouer" aria-hidden="true"></span></span>'
     +'<span class="nm">'+esc(v.t)+'</span><span class="info">'+esc((v.st?v.st+", ":"")+v.s+" secondes")+'</span></a></li>';
@@ -42,11 +57,12 @@ function viewVideos(){
   const m=moniteurLa();
   let h=(m?'<a class="back" href="#club" data-go="club">Club</a>':"")
     +'<h1 id="videos-titre">Les gestes du Niveau 1 en vidéo</h1><p class="sub" id="videos-sub">À regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
-  if(m)h+='<div class="box partage" id="videos-partage"><p>Cette page s\'ouvre sans code et ne montre aucun élève. Donnez son lien à vos élèves.</p><p><code id="videos-lien">'+esc(LIEN_VIDEOS.replace("https://",""))+'</code></p>'
-    +'<div class="actions"><button type="button" class="btn" id="videos-copier" data-action="copier-lien" data-texte="'+esc(LIEN_VIDEOS)+'">Copier le lien</button></div></div>';
+  if(m){const l=lienEleves();h+='<div class="box partage" id="videos-partage"><p>Vos élèves entrent par le lien du club, avec le code des élèves. Ce code n\'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves.</p><p><code id="videos-lien">'+esc(l.replace(/^https?:\/\//,""))+'</code></p>'
+    +'<div class="actions"><button type="button" class="btn" id="videos-copier" data-action="copier-lien" data-texte="'+esc(l)+'">Copier le lien</button></div></div>';}
   VIDEO_FAMILLES.forEach(F=>{h+='<h2 id="fam-'+F[0]+'">'+esc(F[1])+'</h2><ul class="vids">'+VIDEOS.filter(v=>v.fam===F[0]).map(vignetteVideo).join("")+'</ul>';});
   h+='<p class="hint mt16" id="videos-suite">D\'autres gestes arrivent.</p>';
-  if(!m)h+='<p class="center mt16"><a class="link" id="videos-moniteur" href="#soir" data-go="soir">Vous êtes moniteur ? Ouvrir Monibulle</a></p>';
+  if(S.eleve)h+='<p class="center mt16"><button type="button" class="link" id="videos-deco" data-action="deconnexion">Se déconnecter</button></p>';
+  else if(!m)h+='<p class="center mt16"><a class="link" id="videos-moniteur" href="#soir" data-go="soir">Vous êtes moniteur ? Ouvrir Monibulle</a></p>';
   return h;
 }
 function viewVideo(id){

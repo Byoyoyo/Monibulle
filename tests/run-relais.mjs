@@ -380,6 +380,33 @@ await cas('changer un code : le compte reçoit le nouveau code, le même code po
   assert.strictEqual((await changer({ club: 'abysse', role: 'admin', nouveau: 'abcdefg' }, AVEC, 'admin.abysse' + D)).status, 401);
   assert.strictEqual(google.comptes.get('admin.abysse' + D).code, 'abysse-adm-2');
 });
+await cas('le code des élèves : créé à l\'ouverture ou après coup, différent des deux autres, et sans accès à l\'IA', async () => {
+  // À l'ouverture, avec trois codes, le club a ses trois comptes.
+  google.appels.length = 0;
+  assert.deepStrictEqual((await ouvrir({ club: 'requin', moniteurs: 'requin-mon', admin: 'requin-adm', eleves: 'requin-elv' })).corps, { ok: true });
+  assert.deepStrictEqual(['moniteurs', 'admin', 'eleves'].map(r => (google.comptes.get(r + '.requin' + D) || {}).code), ['requin-mon', 'requin-adm', 'requin-elv']);
+  // Trois codes différents, et un code des élèves bien formé.
+  assert.deepStrictEqual((await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb', eleves: 'aaaaaa' })).corps, { erreur: 'meme' });
+  assert.deepStrictEqual((await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb', eleves: 'bbbbbb' })).corps, { erreur: 'meme' });
+  assert.deepStrictEqual((await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb', eleves: 'abc' })).corps, { erreur: 'code' });
+  assert.ok(!google.comptes.has('eleves.pirate' + D));
+  // Un club ouvert avant l'arrivée de ce code : « changer » crée son compte des élèves.
+  assert.ok(!google.comptes.has('eleves.abysse' + D));
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'eleves', nouveau: 'abysse-elv' })).corps, { ok: true });
+  assert.strictEqual(google.comptes.get('eleves.abysse' + D).code, 'abysse-elv');
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'eleves', nouveau: 'abysse-elv-2' })).corps, { ok: true });
+  assert.strictEqual(google.comptes.get('eleves.abysse' + D).code, 'abysse-elv-2');
+  // Le code des élèves ne peut être ni celui des moniteurs ni celui de l'administrateur, et l'inverse non plus.
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'eleves', nouveau: 'abysse-mon-2' })).corps, { erreur: 'meme' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'eleves', nouveau: 'abysse-adm-2' })).corps, { erreur: 'meme' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'moniteurs', nouveau: 'abysse-elv-2' })).corps, { erreur: 'meme' });
+  assert.deepStrictEqual((await changer({ club: 'abysse', role: 'admin', nouveau: 'abysse-elv-2' })).corps, { erreur: 'meme' });
+  assert.strictEqual(google.comptes.get('eleves.abysse' + D).code, 'abysse-elv-2');
+  // Le compte des élèves n'a droit à rien ici : ni à l'IA, ni aux codes. Et « eleves » ne peut pas être l'identifiant d'un club.
+  assert.strictEqual((await relais.fetch(req({ jeton: await jeton({ email: 'eleves.lpc' + D }) }), AVEC)).status, 401);
+  assert.strictEqual((await changer({ club: 'abysse', role: 'eleves', nouveau: 'abcdefg' }, AVEC, 'eleves.abysse' + D)).status, 401);
+  assert.deepStrictEqual((await ouvrir({ club: 'eleves', moniteurs: 'aaaaaa', admin: 'bbbbbb', eleves: 'cccccc' })).corps, { erreur: 'club' });
+});
 await cas('Google en panne : une erreur claire', async () => {
   google.panne = true;
   const r = await ouvrir({ club: 'pirate', moniteurs: 'aaaaaa', admin: 'bbbbbb' });

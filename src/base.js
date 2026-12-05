@@ -5,15 +5,17 @@
 const FB={apiKey:"AIzaSyBK8tdFYmp5GQKdOib6FJjYJ1ytXKG27oU",authDomain:"monibulle-app.firebaseapp.com",projectId:"monibulle-app",storageBucket:"monibulle-app.firebasestorage.app",messagingSenderId:"152522749330",appId:"1:152522749330:web:5ea1cd1e2233f40489fd4b"};
 /* Deux comptes par club, celui des moniteurs et celui de l'administrateur : moniteurs.<identifiant>@… et admin.<identifiant>@…
    Ce ne sont pas de vraies boîtes mail, seulement des identifiants : les moniteurs ne tapent que le mot de passe, le « code du club ».
-   L'écran de connexion n'a qu'un champ, et le code tapé est essayé comme code moniteur, puis comme code administrateur.
+   L'écran de connexion n'a qu'un champ, et le code tapé est essayé comme code moniteur, puis administrateur, puis élèves.
+   Un troisième compte, eleves.<identifiant>@…, n'ouvre que la section des élèves : il ne lit rien dans la base du club.
    La plateforme a son propre compte, plateforme@…, qui ouvre les clubs et ne voit pas leurs données. */
 const DOMAINE="monibulle-app.firebaseapp.com";
 const compte=(admin,club)=>club===PF?"plateforme@"+DOMAINE:(admin?"admin":"moniteurs")+"."+club+"@"+DOMAINE;
+const compteEleves=club=>"eleves."+club+"@"+DOMAINE;
 function compteDe(mail){
   const s=String(mail||"").toLowerCase(),fin="@"+DOMAINE;
   if(s==="plateforme"+fin)return {admin:false,club:PF,plateforme:true};
-  const m=/^(admin|moniteurs)\.([a-z0-9-]+)@/.exec(s);
-  return m&&s.slice(m[0].length-1)===fin&&formeClub(m[2])&&m[2]!==PF?{admin:m[1]==="admin",club:m[2],plateforme:false}:null;
+  const m=/^(admin|moniteurs|eleves)\.([a-z0-9-]+)@/.exec(s);
+  return m&&s.slice(m[0].length-1)===fin&&formeClub(m[2])&&m[2]!==PF?{admin:m[1]==="admin",eleve:m[1]==="eleves",club:m[2],plateforme:false}:null;
 }
 /* Où sont les données du club dans la base : chacun a son espace, clubs/<identifiant>/… */
 const base=p=>"clubs/"+CLUB+"/"+p;
@@ -136,10 +138,10 @@ async function relaisComptes(corps){
 }
 function messageComptes(e){
   const c=e&&e.code;
-  return c==="cle"?"La création des comptes n'est pas encore branchée dans Cloudflare. Créez les deux comptes dans la console Firebase."
+  return c==="cle"?"La création des comptes n'est pas encore branchée dans Cloudflare. Créez les comptes dans la console Firebase."
     :c==="deja"?"Ce club est déjà ouvert."
     :c==="ferme"?"Ce club n'est pas ouvert."
-    :c==="meme"?"Les deux comptes d'un club doivent avoir des codes différents."
+    :c==="meme"?"Les comptes d'un club doivent avoir des codes différents."
     :c==="code"?"Un code fait six caractères au moins, sans espace au début ni à la fin."
     :c==="club"?"Cet identifiant n'est pas valable."
     :c==="google"?"Google n'a pas répondu. Réessayez dans un instant."
@@ -238,6 +240,16 @@ function echecBase(path,kind,e){
   }).catch(()=>render());
 }
 
+/* Le nom et le logo du club pour la section des élèves : ils viennent de sa fiche du registre, lisible sans droit particulier. */
+function nomClubEleve(){
+  const g=gardeClub();
+  if(g){S.club.nom=g.nom;S.regLogo=logoOk(g.logo)?g.logo:"";}
+  store.doc("clubs/"+CLUB).get().then(d=>{
+    if(!d.exists||!S.eleve)return;
+    const v=d.data()||{},n=String(v.nom||"").trim().slice(0,60)||"Club",l=logoOk(v.logo)?v.logo:"";
+    S.club.nom=n;S.regLogo=l;garderNom(n,l);render();
+  }).catch(()=>{});
+}
 /* Connexion */
 function ouvrir(u){
   const c=compteDe(u.email);
@@ -248,10 +260,12 @@ function ouvrir(u){
     CLUB=c.club;try{localStorage.setItem(LS_CLUB,CLUB);}catch(e){}
   }
   if(CLUB!==CLUB0){location.reload();return;}
-  S.uid=u.uid;S.admin=c.admin;S.plateforme=c.plateforme;
+  S.uid=u.uid;S.admin=c.admin;S.plateforme=c.plateforme;S.eleve=!!c.eleve;
   if(S.mode==="live")return;
   S.login={code:"",mail:"",voir:false,busy:false,err:""};
   S.mode="live";S.fatal="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  // Entré avec le code des élèves, on n'ouvre que leur section : aucune écoute de la base, seulement le nom et le logo du club.
+  if(S.eleve){S.loaded={e:true,m:true};nomClubEleve();render();return;}
   // Si la base tarde à répondre, l'écran le dit au bout de dix secondes et laisse recharger ou se déconnecter.
   S.debutCharge=Date.now();setTimeout(()=>{if(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))render();},10100);
   // Une base déjà fermée (déconnexion restée en plan) refuse toute écoute : on repart d'une page neuve, une seule fois.
@@ -268,7 +282,9 @@ function fermer(){
   metas.e=metas.m=metas.c=null;clearTimeout(tSync);tSync=0;
   S.sync.hors=false;S.sync.attente=false;
   if(S.modal){closeModal();S.after=null;}
-  S.mode="login";S.fatal="";S.uid="";S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  // On ne reste pas sur la section des élèves une fois sorti : le prochain code tapé arrive à l'accueil de son espace.
+  if(S.route.name==="videos"||S.route.name==="video"){S.route=parse("");try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
+  S.mode="login";S.fatal="";S.uid="";S.eleve=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
   S.login.busy=false;
   chercherClub();
   render();
@@ -311,9 +327,9 @@ function connecter(f){
   if(!CLUB){CLUB=club;try{localStorage.setItem(LS_CLUB,club);}catch(e){}}
   // En cas de succès, c'est onAuthStateChanged qui prend la suite.
   const refuse=e=>/^auth\/(invalid-credential|wrong-password|user-not-found|invalid-login-credentials)$/.test(String((e&&e.code)||""));
-  // L'espace de la plateforme n'a qu'un compte. Un club en a deux : le code est essayé comme code moniteur, puis administrateur.
-  const essai=auth.signInWithEmailAndPassword(compte(false,club),code);
-  (club===PF?essai:essai.catch(e=>refuse(e)?auth.signInWithEmailAndPassword(compte(true,club),code):Promise.reject(e)))
+  // L'espace de la plateforme n'a qu'un compte. Un club en a trois : le code est essayé comme code moniteur, puis administrateur, puis élèves.
+  const essai=auth.signInWithEmailAndPassword(compte(false,club),code),puis=mail=>e=>refuse(e)?auth.signInWithEmailAndPassword(mail,code):Promise.reject(e);
+  (club===PF?essai:essai.catch(puis(compte(true,club))).catch(puis(compteEleves(club))))
     .catch(e=>{
       if(!CLUB0){CLUB="";try{localStorage.removeItem(LS_CLUB);}catch(x){}}
       L.busy=false;L.err=messageConnexion(e,club);render();viser("k-code");
@@ -335,7 +351,7 @@ function viewConnexion(){
     +'<button type="submit" class="btn primary wide" id="k-go"'+(L.busy?" disabled":"")+'>'+(L.busy?"Connexion…":"Se connecter")+'</button>'
     +(CLUB===PF?"":'<p class="hint center mt16">Pas de code ? Demandez-le au responsable de la formation Niveau 1.</p>')
     +(CLUB?'<p class="center mt8"><button type="button" class="link" id="k-autre" data-action="autre-club">Ce n\'est pas votre club ?</button></p>':"")
-    +(CLUB===PF?"":'<p class="center mt16"><a class="link" id="k-videos" href="#videos" data-go="videos">Élève du Niveau 1 ? Voir les gestes en vidéo</a></p>')+'</form>';
+    +(CLUB===PF?"":'<p class="hint center mt8" id="k-eleves">Élève du Niveau 1 ? Entrez ici le code des élèves, donné par votre moniteur.</p>')+'</form>';
 }
 /* Quand la base ou l'appli elle-même ne répond pas : on dit quoi faire, sans laisser un écran vide. */
 function viewPanne(){
@@ -359,7 +375,7 @@ function identifiantDe(nom){
 function viewPlateforme(){
   const O=S.ui.ouverture,cl=Array.from(S.clubs).sort((a,b)=>String(a[1].nom||a[0]).localeCompare(String(b[1].nom||b[0]),"fr"));
   const copier=(t,libelle,id)=>'<button type="button" class="link" id="'+id+'" data-action="copier" data-texte="'+esc(t)+'">'+libelle+'</button>';
-  let h='<h1 id="pf-t">Monibulle, les clubs</h1><p class="sub">Chaque club a son espace, ses deux codes et son lien. Vous seul pouvez en ouvrir un, et vous ne voyez pas ce qu\'il contient.</p>';
+  let h='<h1 id="pf-t">Monibulle, les clubs</h1><p class="sub">Chaque club a son espace, ses codes et son lien. Vous seul pouvez en ouvrir un, et vous ne voyez pas ce qu\'il contient.</p>';
   h+=cl.length?'<ul class="clubs" id="pf-clubs">'+cl.map(p=>'<li id="club-'+esc(p[0])+'"><span class="nm">'+(logoOk(p[1].logo)?'<img class="pf-logo" src="'+esc(p[1].logo)+'" alt="">':"")+esc(p[1].nom||p[0])+'</span><span class="info">'+esc(lienClub(p[0]))+'</span>'
       +'<span class="liens">'+copier(lienClub(p[0]),"Copier le lien","lien-"+esc(p[0]))
       +'<button type="button" class="link" id="code-'+esc(p[0])+'" data-action="club-code" data-id="'+esc(p[0])+'">Changer un code</button>'
@@ -368,20 +384,21 @@ function viewPlateforme(){
   if(O&&!O.manuel){
     const champ=(id,nom,lib)=>'<div class="field"><label for="'+id+'">'+lib+'</label><input id="'+id+'" name="'+nom+'" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"></div>';
     h+='<form data-form="ouvrir-club" class="card ouverture" id="pf-ouverture" novalidate><h3>Ouvrir « '+esc(O.nom)+' »</h3>'
-      +'<p class="sub">Choisissez les deux codes du club. Ses deux comptes sont créés avec, puis le club est ouvert. Notez les codes, vous les enverrez au club avec son lien.</p>'
-      +champ("pf-m","moniteurs","Code des moniteurs")+champ("pf-a","admin","Code de l\'administrateur du club")
-      +'<p class="hint">Six caractères au moins, et deux codes différents.</p>'
+      +'<p class="sub">Choisissez les trois codes du club. Ses trois comptes sont créés avec, puis le club est ouvert. Notez les codes, vous les enverrez au club avec son lien.</p>'
+      +champ("pf-m","moniteurs","Code des moniteurs")+champ("pf-a","admin","Code de l\'administrateur du club")+champ("pf-e","eleves","Code des élèves")
+      +'<p class="hint">Six caractères au moins, et trois codes différents. Le code des élèves n\'ouvre que leur section.</p>'
       +'<label class="check" for="pf-voir"><input type="checkbox" id="pf-voir">Afficher les codes</label>'
       +'<div class="actions"><button type="submit" class="btn primary" id="pf-creer">Ouvrir le club</button>'
       +'<button type="button" class="btn" id="pf-abandon" data-action="club-abandon">Abandonner</button></div>'
       +'<p class="mt8"><button type="button" class="link" id="pf-manuel" data-action="club-manuel">Les comptes sont déjà créés dans la console Firebase ?</button></p></form>';
   }else if(O){
-    const c1=compte(false,O.id),c2=compte(true,O.id);
+    const c1=compte(false,O.id),c2=compte(true,O.id),c3=compteEleves(O.id);
     h+='<div class="card ouverture" id="pf-ouverture"><h3>Ouvrir « '+esc(O.nom)+' »</h3>'
-      +'<p class="sub">Créez d\'abord ses deux comptes dans la console Firebase, rubrique Authentication, « Ajouter un utilisateur ». Le mot de passe de chacun est un code que vous choisissez pour ce club.</p>'
+      +'<p class="sub">Créez d\'abord ses trois comptes dans la console Firebase, rubrique Authentication, « Ajouter un utilisateur ». Le mot de passe de chacun est un code que vous choisissez pour ce club.</p>'
       +'<ul class="comptes"><li>Le compte des moniteurs<code id="pf-c1">'+esc(c1)+'</code>'+copier(c1,"Copier l\'adresse","pf-k1")+'</li>'
-      +'<li>Le compte de l\'administrateur du club<code id="pf-c2">'+esc(c2)+'</code>'+copier(c2,"Copier l\'adresse","pf-k2")+'</li></ul>'
-      +'<div class="actions"><button type="button" class="btn primary" id="pf-ouvrir-manuel" data-action="club-creer">Les deux comptes sont créés, ouvrir le club</button>'
+      +'<li>Le compte de l\'administrateur du club<code id="pf-c2">'+esc(c2)+'</code>'+copier(c2,"Copier l\'adresse","pf-k2")+'</li>'
+      +'<li>Le compte des élèves<code id="pf-c3">'+esc(c3)+'</code>'+copier(c3,"Copier l\'adresse","pf-k3")+'</li></ul>'
+      +'<div class="actions"><button type="button" class="btn primary" id="pf-ouvrir-manuel" data-action="club-creer">Les trois comptes sont créés, ouvrir le club</button>'
       +'<button type="button" class="btn" id="pf-abandon" data-action="club-abandon">Abandonner</button></div></div>';
   }else h+='<div class="actions"><button type="button" class="btn" id="pf-ouvrir" data-action="club-preparer">Ouvrir un club</button></div>';
   return h;
@@ -414,7 +431,7 @@ function preparerClub(f){
   const nom=f.elements.nom.value.trim().slice(0,40),id=(f.elements.id.value.trim().toLowerCase()||identifiantDe(nom));
   if(!nom){f.elements.nom.focus();toast("Écrivez le nom du club.","err");return;}
   if(!formeClub(id)){f.elements.id.focus();toast("L'identifiant n'accepte que des lettres minuscules, des chiffres et des tirets, deux caractères au moins.","err");return;}
-  if([PF,"plateforme","admin","moniteurs"].indexOf(id)>=0||S.clubs.has(id)){f.elements.id.focus();toast("Cet identifiant est déjà pris.","err");return;}
+  if([PF,"plateforme","admin","moniteurs","eleves"].indexOf(id)>=0||S.clubs.has(id)){f.elements.id.focus();toast("Cet identifiant est déjà pris.","err");return;}
   S.ui.ouverture={nom:nom,id:id,logo:S.ui.ocLogo||""};S.ui.ocLogo="";closeModal();render();
   const c=$("#pf-ouverture");if(c){try{c.scrollIntoView({block:"start"});}catch(e){}}
 }
@@ -422,32 +439,35 @@ function preparerClub(f){
 function creerClub(){
   const O=S.ui.ouverture;if(!S.plateforme||!O)return;
   S.ui.ouverture=null;S.clubs.set(O.id,{nom:O.nom,logo:O.logo||""});render();
-  store.doc("clubs/"+O.id).set(Object.assign({nom:O.nom,cree:now()},O.logo?{logo:O.logo}:{})).then(()=>toast("Club ouvert. Envoyez-lui son lien et ses deux codes."),e=>{S.clubs.delete(O.id);S.ui.ouverture=O;render();fail(e);});
+  store.doc("clubs/"+O.id).set(Object.assign({nom:O.nom,cree:now()},O.logo?{logo:O.logo}:{})).then(()=>toast("Club ouvert. Envoyez-lui son lien et ses trois codes."),e=>{S.clubs.delete(O.id);S.ui.ouverture=O;render();fail(e);});
 }
 /* Ouvrir un club d'ici : le relais crée ses deux comptes avec les codes choisis, puis on écrit sa fiche.
    En cas d'échec, l'écran n'est pas redessiné : les codes tapés restent dans les champs. */
 function ouvrirClub(f){
   const O=S.ui.ouverture;if(!S.plateforme||!O||O.busy)return;
-  const m=f.elements.moniteurs.value,a=f.elements.admin.value,b=f.querySelector("#pf-creer");
+  const m=f.elements.moniteurs.value,a=f.elements.admin.value,el=f.elements.eleves.value,b=f.querySelector("#pf-creer");
   const bon=v=>v.length>=6&&v.length<=64&&v===v.trim();
   if(!bon(m)){f.elements.moniteurs.focus();toast(messageComptes({code:"code"}),"err");return;}
   if(!bon(a)){f.elements.admin.focus();toast(messageComptes({code:"code"}),"err");return;}
+  if(!bon(el)){f.elements.eleves.focus();toast(messageComptes({code:"code"}),"err");return;}
   if(m===a){f.elements.admin.focus();toast(messageComptes({code:"meme"}),"err");return;}
+  if(el===m||el===a){f.elements.eleves.focus();toast(messageComptes({code:"meme"}),"err");return;}
   O.busy=true;if(b){b.disabled=true;b.textContent="Ouverture…";}
-  relaisComptes({tache:"ouvrir",club:O.id,moniteurs:m,admin:a}).then(()=>{O.busy=false;creerClub();},e=>{
+  relaisComptes({tache:"ouvrir",club:O.id,moniteurs:m,admin:a,eleves:el}).then(()=>{O.busy=false;creerClub();},e=>{
     O.busy=false;if(b){b.disabled=false;b.textContent="Ouvrir le club";}
     toast(messageComptes(e),"err");
     // Sans la clé dans Cloudflare, on propose la voie de la console.
     if(e&&e.code==="cle"){O.manuel=true;render();}
   });
 }
-/* Changer le code des moniteurs ou de l'administrateur d'un club. */
+/* Changer le code des moniteurs, de l'administrateur ou des élèves d'un club. Pour un club ouvert avant l'arrivée du code des élèves,
+   c'est aussi ce qui crée son compte des élèves. */
 function openCodeClub(id){
   if(!S.plateforme||!S.clubs.has(id))return;
   const nom=(S.clubs.get(id)||{}).nom||id;
   openModal('<form data-form="code-club" data-id="'+esc(id)+'" novalidate><h2 id="mt">Changer un code de « '+esc(nom)+' »</h2>'
-    +'<div class="field"><label for="cc-role">Quel code</label><select id="cc-role" name="role"><option value="moniteurs">Le code des moniteurs</option><option value="admin">Le code de l\'administrateur</option></select></div>'
-    +'<div class="field"><label for="cc-code">Nouveau code</label><input id="cc-code" name="code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"><p class="hint">Six caractères au moins, différent de l\'autre code du club. Les appareils déjà connectés le restent.</p></div>'
+    +'<div class="field"><label for="cc-role">Quel code</label><select id="cc-role" name="role"><option value="moniteurs">Le code des moniteurs</option><option value="admin">Le code de l\'administrateur</option><option value="eleves">Le code des élèves</option></select></div>'
+    +'<div class="field"><label for="cc-code">Nouveau code</label><input id="cc-code" name="code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64"><p class="hint">Six caractères au moins, différent des autres codes du club. Les appareils déjà connectés le restent.</p></div>'
     +'<label class="check" for="cc-voir"><input type="checkbox" id="cc-voir">Afficher le code</label>'
     +'<div class="actions"><button type="submit" class="btn primary" id="cc-go">Changer le code</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
 }
@@ -456,7 +476,7 @@ function changerCode(f){
   const id=f.dataset.id,role=f.elements.role.value,code=f.elements.code.value,b=f.querySelector("#cc-go");
   if(!(code.length>=6&&code.length<=64&&code===code.trim())){f.elements.code.focus();toast(messageComptes({code:"code"}),"err");return;}
   if(b){if(b.disabled)return;b.disabled=true;b.textContent="Changement…";}
-  relaisComptes({tache:"code",club:id,role:role,nouveau:code}).then(()=>{closeModal();toast(role==="admin"?"Code de l'administrateur changé. Prévenez le club.":"Code des moniteurs changé. Prévenez le club.");},
+  relaisComptes({tache:"code",club:id,role:role,nouveau:code}).then(()=>{closeModal();toast(role==="admin"?"Code de l'administrateur changé. Prévenez le club.":role==="eleves"?"Code des élèves posé. Donnez-le au club.":"Code des moniteurs changé. Prévenez le club.");},
     e=>{if(b){b.disabled=false;b.textContent="Changer le code";}toast(messageComptes(e),"err");});
 }
 function copierTexte(t){

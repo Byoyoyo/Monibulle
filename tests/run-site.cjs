@@ -120,26 +120,17 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await noOverflow(page);
     await page.screenshot({ path: path.join(SHOTS, 'site-0-connexion.png') });
   });
-  await step('élèves : les gestes en vidéo s\'ouvrent sans code, depuis l\'écran de connexion', async () => {
-    assert.strictEqual((await txt(page, '#k-videos')).trim(), 'Élève du Niveau 1 ? Voir les gestes en vidéo');
-    await page.click('#k-videos');
-    await page.waitForSelector('#videos-titre');
-    assert.strictEqual(await page.locator('.vid').count(), 8);
-    assert.strictEqual(await page.locator('#k-code').count(), 0);
-    assert.strictEqual(await page.locator('#videos-partage').count(), 0, 'le lien à copier est réservé aux moniteurs');
-    assert.strictEqual(await page.locator('#tabs').isHidden(), true);
-    assert.strictEqual(await page.locator('#banner').innerText(), '');
-    await page.waitForFunction(() => { const i = document.querySelector('#vid-tuba img'); return i && i.complete && i.naturalWidth === 480; });
+  await step('élèves : sans code, la section des vidéos reste fermée, et l\'écran dit par où entrer', async () => {
+    assert.strictEqual((await txt(page, '#k-eleves')).trim(), 'Élève du Niveau 1 ? Entrez ici le code des élèves, donné par votre moniteur.');
+    for (const h of ['#videos', '#v-vidage']) {
+      await page.evaluate(h => { location.hash = h; }, h);
+      await settle(page);
+      assert.strictEqual(await txt(page, 'h1'), 'Connexion', h);
+      assert.strictEqual(await page.locator('.vid, #film').count(), 0, h);
+    }
+    await page.evaluate(() => { location.hash = ''; });
+    await settle(page);
     await noOverflow(page);
-    await page.screenshot({ path: path.join(SHOTS, 'site-0b-videos.png') });
-    await page.click('#vid-tuba');
-    await page.waitForSelector('#film');
-    assert.strictEqual((await page.request.get(srv.url + '/videos/tuba.mp4')).status(), 200);
-    assert.strictEqual(await page.locator('#video-temps li').count(), 4);
-    await page.click('.back');
-    await page.click('#videos-moniteur');
-    await page.waitForSelector('#k-code');
-    assert.strictEqual(await txt(page, 'h1'), 'Connexion');
   });
   await step('l\'en-tête porte ce qu\'il faut pour l\'écran d\'accueil, et les fichiers du site répondent', async () => {
     const m0 = JSON.parse(fs.readFileSync(path.join(RACINE, 'manifest.webmanifest'), 'utf8'));
@@ -169,7 +160,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
     assert.strictEqual(await page.locator('#k-go').isEnabled(), true);
     assert.strictEqual((await txt(page, '#k-go')).trim(), 'Se connecter');
-    assert.deepStrictEqual(essais, [{ email: IDENT, bon: false }, { email: IDENT_ADMIN, bon: false }], 'un code est essayé comme code moniteur, puis comme code administrateur');
+    assert.deepStrictEqual(essais, [{ email: IDENT, bon: false }, { email: IDENT_ADMIN, bon: false }, { email: IDENT.replace(/^moniteurs\./, 'eleves.'), bon: false }], 'un code est essayé comme code moniteur, puis administrateur, puis élèves');
     await page.check('#k-voir');
     assert.strictEqual(await page.getAttribute('#k-code', 'type'), 'text');
     assert.strictEqual(await page.inputValue('#k-code'), 'pas-le-bon');
@@ -177,7 +168,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await page.fill('#k-code', '');
     await page.click('#k-go');
     await page.waitForFunction(() => /Écrivez le code du club\./.test((document.getElementById('k-err') || {}).textContent || ''));
-    assert.strictEqual(essais.length, 2, 'un code vide ne part pas chez Google');
+    assert.strictEqual(essais.length, 3, 'un code vide ne part pas chez Google');
   });
   await step('le bon code ouvre l\'appli, qui propose de s\'ajouter comme premier moniteur', async () => {
     await connexion(page, CODE);

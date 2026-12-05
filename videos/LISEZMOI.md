@@ -20,7 +20,18 @@ Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb l
 
 ## La page des élèves
 
-Depuis le 5 décembre 2026, la maquette porte une page « Les gestes du Niveau 1 en vidéo », à l'adresse `#videos`. Elle s'ouvre sans code et ne montre aucun élève. Un moniteur y arrive par la carte « Espace élèves » de l'onglet Club et y trouve le lien à donner. Un élève y arrive par ce lien, ou par l'écran de connexion. Rien n'est en ligne tant que Seb ne l'a pas demandé.
+Depuis le 5 décembre 2026, l'appli porte une section « Les gestes du Niveau 1 en vidéo », à l'adresse `#videos`. Elle ne montre aucun élève ni aucune donnée du club. Rien n'est en ligne tant que Seb ne l'a pas demandé.
+
+Seb a voulu une section à part, avec un code dédié aux élèves, un par club. Chaque club a donc un troisième compte, `eleves.<identifiant>@…`, à côté de ceux des moniteurs et de l'administrateur.
+
+- L'élève tape le code des élèves sur l'écran de connexion du club. Il arrive dans sa section et ne voit rien d'autre, quelle que soit l'adresse.
+- Ce compte n'a aucun droit dans la base. Il ne lit que la fiche du club, son nom et son logo, comme n'importe qui. Les règles de la base n'ont pas changé.
+- Le relais lui refuse l'IA.
+- La plateforme pose ce code à l'ouverture d'un club, ou après coup par « Changer un code ». C'est aussi ce qui crée le compte pour un club ouvert avant.
+- Un moniteur ou un administrateur voit la section par la carte « Espace élèves » de l'onglet Club, avec le lien du club à donner.
+- Sans code, la section reste fermée sur le site. Dans la maquette, où il n'y a pas de connexion, elle s'ouvre telle quelle.
+
+Une limite. Le code ouvre la section, il ne protège pas les fichiers. Une vidéo reste un fichier du site, lisible par qui en connaît l'adresse exacte.
 
 - `src/videos.js` porte la liste des vidéos, leurs temps et les deux écrans. La liste est tirée des scènes par `sources/extraire.cjs`, on ne la retouche pas à la main.
 - Chaque vidéo a sa vignette, un `.jpg` du même nom, découpée dans une image de la vidéo.

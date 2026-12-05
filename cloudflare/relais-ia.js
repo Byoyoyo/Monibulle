@@ -1,7 +1,7 @@
 // Relais IA de Monibulle, le site https://monibulle.fr
 // Il fait deux choses avec Workers AI, sur le plan gratuit de Cloudflare : corriger le mot d'une séance,
 // et proposer un déroulé de séance à partir du MFT Niveau 1 de la FFESSM.
-// Pour le seul compte de la plateforme, il crée aussi les deux comptes d'un club qu'on ouvre, et change leurs codes.
+// Pour le seul compte de la plateforme, il crée aussi les comptes d'un club qu'on ouvre (moniteurs, administrateur, élèves), et change leurs codes.
 // Il le fait avec une clé de compte de service Google, rangée comme secret du Worker sous le nom COMPTE_GOOGLE.
 // Sans ce secret, tout le reste marche, et la création des comptes répond qu'elle n'est pas branchée.
 //
@@ -13,12 +13,13 @@
 // Les deux consignes ci-dessous sont recopiées depuis src/logic.js par build.py : les modifier là-bas, pas ici.
 
 const PROJET = "monibulle-app";
-// Les deux comptes d'un club : moniteurs.<identifiant>@… pour les moniteurs, admin.<identifiant>@… pour son administrateur.
+// Les deux comptes d'un club qui ont droit à l'IA : moniteurs.<identifiant>@… pour les moniteurs, admin.<identifiant>@… pour son administrateur.
+// Le compte des élèves, eleves.<identifiant>@…, n'ouvre que leur section sur le site. Il n'a pas ce format : l'IA lui est refusée.
 const COMPTE = /^(moniteurs|admin)\.([a-z0-9][a-z0-9-]{0,28}[a-z0-9])@monibulle-app\.firebaseapp\.com$/;
 // Le compte de la plateforme n'a pas accès à l'IA. Il ne sert ici qu'à créer les comptes des clubs et à changer leurs codes.
 const PLATEFORME = "plateforme@monibulle-app.firebaseapp.com";
 const DOMAINE = "@monibulle-app.firebaseapp.com";
-const RESERVES = ["monibulle", "plateforme", "admin", "moniteurs"];
+const RESERVES = ["monibulle", "plateforme", "admin", "moniteurs", "eleves"];
 const FORME_CLUB = /^[a-z0-9][a-z0-9-]{0,28}[a-z0-9]$/;
 // La clé d'API du site, publique comme lui : elle sert à vérifier que deux codes d'un même club ne sont pas identiques.
 const CLE_API = "AIzaSyBK8tdFYmp5GQKdOib6FJjYJ1ytXKG27oU";
@@ -330,9 +331,10 @@ async function jetonValide(jeton) {
 }
 
 // ===== Les comptes des clubs, pour la plateforme =====
-// « ouvrir » crée les deux comptes d'un club qui n'est pas encore ouvert. Un compte qui existe déjà (créé à la main dans la
+// « ouvrir » crée les comptes d'un club qui n'est pas encore ouvert : moniteurs, administrateur, et élèves si son code est donné. Un compte qui existe déjà (créé à la main dans la
 // console, par exemple) reçoit le code donné. Le site écrit ensuite la fiche du club dans le registre.
-// « code » change le code des moniteurs ou de l'administrateur d'un club déjà ouvert.
+// « code » change le code des moniteurs, de l'administrateur ou des élèves d'un club déjà ouvert. Pour un club ouvert avant
+// l'arrivée du code des élèves, c'est aussi ce qui crée son compte des élèves.
 // Les codes ne sont ni gardés ni renvoyés : ils vont du navigateur à Google, en passant seulement par ici.
 const formeCode = v => typeof v === "string" && v.length >= 6 && v.length <= 64 && v === v.trim();
 
@@ -347,11 +349,13 @@ async function comptes(b, jeton, env, json) {
 
   if (b.tache === "ouvrir") {
     if (fiche === "oui") return json({ erreur: "deja" }, 409);
-    if (!formeCode(b.moniteurs) || !formeCode(b.admin)) return json({ erreur: "code" }, 400);
-    if (b.moniteurs === b.admin) return json({ erreur: "meme" }, 400);
+    // Le code des élèves est facultatif ici : un site resté à l'ancienne version n'en envoie pas.
+    const roles = [["moniteurs", b.moniteurs], ["admin", b.admin]].concat(b.eleves === undefined ? [] : [["eleves", b.eleves]]);
+    if (!roles.every(r => formeCode(r[1]))) return json({ erreur: "code" }, 400);
+    if (new Set(roles.map(r => r[1])).size !== roles.length) return json({ erreur: "meme" }, 400);
     const acces = await accesGoogle(cleGoogle);
     if (!acces) return json({ erreur: "google" }, 502);
-    for (const [role, code] of [["moniteurs", b.moniteurs], ["admin", b.admin]]) {
+    for (const [role, code] of roles) {
       if (!(await poserCode(acces, role + "." + club + DOMAINE, code))) return json({ erreur: "google" }, 502);
     }
     return json({ ok: true }, 200);
@@ -359,13 +363,16 @@ async function comptes(b, jeton, env, json) {
 
   // Changer un code.
   if (fiche !== "oui") return json({ erreur: "ferme" }, 409);
-  const role = b.role === "admin" ? "admin" : b.role === "moniteurs" ? "moniteurs" : "";
+  const ROLES = ["moniteurs", "admin", "eleves"];
+  const role = ROLES.includes(b.role) ? b.role : "";
   if (!role || !formeCode(b.nouveau)) return json({ erreur: "code" }, 400);
-  // Le même code pour les deux comptes ferait de l'administrateur un simple moniteur : l'écran essaie d'abord le code moniteur.
-  const autre = (role === "admin" ? "moniteurs" : "admin") + "." + club + DOMAINE;
-  const meme = await codeOuvre(autre, b.nouveau);
-  if (meme === null) return json({ erreur: "google" }, 502);
-  if (meme) return json({ erreur: "meme" }, 400);
+  // Deux comptes d'un club avec le même code se confondraient : l'écran essaie le code tapé comme code moniteur, puis administrateur,
+  // puis élèves. Un administrateur deviendrait simple moniteur, un moniteur n'ouvrirait plus que la section des élèves.
+  for (const autre of ROLES.filter(r => r !== role)) {
+    const meme = await codeOuvre(autre + "." + club + DOMAINE, b.nouveau);
+    if (meme === null) return json({ erreur: "google" }, 502);
+    if (meme) return json({ erreur: "meme" }, 400);
+  }
   const acces = await accesGoogle(cleGoogle);
   if (!acces) return json({ erreur: "google" }, 502);
   if (!(await poserCode(acces, role + "." + club + DOMAINE, b.nouveau))) return json({ erreur: "google" }, 502);
