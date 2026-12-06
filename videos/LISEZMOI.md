@@ -1,6 +1,6 @@
 # Les gestes en vidéo
 
-Schémas animés du Niveau 1. Rien ici n'est encore branché au site.
+Schémas animés du Niveau 1. Ils sont rangés dans la section Leçons de l'appli, qui n'est pas encore en ligne.
 
 ## Les vidéos
 
@@ -15,12 +15,14 @@ Carré de 1080 px, 30 images par seconde, sans son.
 - `dissociation-bucco-nasale-tuba.mp4`, 25 secondes. En surface, au tuba, sans masque, là où l'on a pied. Fiche 13 du livre.
 - `tuba.mp4`, 24 secondes. Respirer sur le tuba, puis le vider d'un coup sec. Fiche 16 du livre.
 - `passage-embout-tuba.mp4`, 30 secondes. De l'embout au tuba, puis du tuba à l'embout. Fiche 17 du livre.
+- `equilibrer-ses-oreilles.mp4`, 27 secondes. Pincer le nez et souffler doucement, tout au long de la descente. Si ça ne passe pas, on fait signe, on montre l'oreille, on remonte un peu et on réessaie. Fiche 41 du livre, pages 157, 161 et 163.
+- `remonter-en-expirant.mp4`, 26 secondes. La remontée en expiration contrôlée du Niveau 1, embout en bouche. Fiche 29 du livre. La vidéo ne parle jamais de panne d'air, le livre demande de ne pas justifier l'exercice ainsi.
 
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
 
 ## La page des élèves
 
-Depuis le 5 décembre 2026, l'appli porte une section « Les gestes du Niveau 1 en vidéo », à l'adresse `#videos`. Elle ne montre aucun élève ni aucune donnée du club. Rien n'est en ligne tant que Seb ne l'a pas demandé.
+Depuis le 5 décembre 2026, l'appli porte une section pour les élèves. Seb a demandé le 6 décembre un nom plus parlant, elle s'appelle « Leçons » et se trouve à l'adresse `#lecons` (`#videos` marche toujours). Elle ne montre aucun élève ni aucune donnée du club. Rien n'est en ligne tant que Seb ne l'a pas demandé.
 
 Seb a voulu une section à part, avec un code dédié aux élèves, un par club. Chaque club a donc un troisième compte, `eleves.<identifiant>@…`, à côté de ceux des moniteurs et de l'administrateur.
 
@@ -28,12 +30,13 @@ Seb a voulu une section à part, avec un code dédié aux élèves, un par club.
 - Ce compte n'a aucun droit dans la base. Il ne lit que la fiche du club, son nom et son logo, comme n'importe qui. Les règles de la base n'ont pas changé.
 - Le relais lui refuse l'IA.
 - La plateforme pose ce code à l'ouverture d'un club, ou après coup par « Changer un code ». C'est aussi ce qui crée le compte pour un club ouvert avant.
-- Un moniteur ou un administrateur voit la section par la carte « Espace élèves » de l'onglet Club, avec le lien du club à donner.
+- Un moniteur ou un administrateur voit la section par l'onglet Leçons, entre Programmes et Club, avec le lien du club à donner.
 - Sans code, la section reste fermée sur le site. Dans la maquette, où il n'y a pas de connexion, elle s'ouvre telle quelle.
 
 Une limite. Le code ouvre la section, il ne protège pas les fichiers. Une vidéo reste un fichier du site, lisible par qui en connaît l'adresse exacte.
 
-- `src/videos.js` porte la liste des vidéos, leurs temps et les deux écrans. La liste est tirée des scènes par `sources/extraire.cjs`, on ne la retouche pas à la main.
+- `src/videos.js` porte la liste des vidéos, leurs temps et les deux écrans. Les titres et les temps sont tirés des scènes par `sources/extraire.cjs`, on ne les retouche pas à la main. Une nouvelle vidéo s'ajoute à la fin de la liste, avec sa famille.
+- Quatre familles, « Le tuba », « Le masque », « Le détendeur » et « Descendre et remonter ».
 - Chaque vidéo a sa vignette, un `.jpg` du même nom, découpée dans une image de la vidéo.
 - `python3 build.py` vérifie que chaque fichier nommé existe et écrit `build/fichiers-maquette.txt`, la liste des fichiers à publier à côté de la maquette.
 
@@ -41,7 +44,7 @@ Une limite. Le code ouvre la section, il ne protège pas les fichiers. Une vidé
 
 Seb a demandé toutes les vidéos des gestes du Niveau 1, par séries qu'il valide en les regardant.
 
-- Le gros plan du visage. Équilibrage des oreilles, remontée en expirant, surveiller son air, signes.
+- Le gros plan du visage. Le masque (fiche 12), surveiller son air. Les signes demandent un personnage vu de face et les photos de la fiche 28.
 - Le plongeur en entier, à dessiner d'abord. Mises à l'eau, canard, phoque, palmages, gilet, poumon-ballast, stabilisation, remontée, panne d'air.
 
 ## Le style
@@ -54,6 +57,7 @@ Seb a d'abord retenu une illustration en volume, puis l'a trouvée trop enfantin
 - Une scène par geste. Elle donne son titre et ses temps à `CH.monter`, puis dessine le geste dans `render(t)`, qui pose l'image de la seconde `t`.
 - `sources/lacher-et-reprise-embout.html` sert aux deux techniques, avec `?v=souffle` ou `?v=bouton`.
 - Pour les gestes faits en surface, la charte porte aussi la ligne d'eau, le bord du bassin, le buste du plongeur penché et le tuba. Le tuba est porté à gauche, il passe donc derrière la tête vue de profil.
+- Pour descendre et remonter, la charte porte un décor qui défile, un repère de profondeur à droite de l'image, la main du signe OK et une main qui montre du doigt.
 - `sources/film.cjs` filme une scène, une vidéo par temps du geste, puis ffmpeg les assemble sans réencoder.
 - `sources/styles.html` garde les trois directions de style proposées au départ (A au trait, B en silhouette, C en volume).
 
@@ -75,6 +79,12 @@ Des sources en ligne servent à recouper et à trouver de bons exercices, jamais
 - Les supports du stage initial initiateur du Codep 01. Le vidage de masque découpé en apprentissages, avec une jupe soulevée plus ou moins longtemps pour doser l'eau.
 - Le livret « Apprendre à plonger avec l'UCPA ». Les gestes du premier niveau en images, avec des tutos vidéo.
 - Les fiches pédagogiques du Niveau 1 du site plobo.fr. L'élève y remplit son masque en soulevant le haut de la jupe.
+
+Sources lues le 6 décembre 2026, pour les oreilles et la remontée.
+
+- La page d'Allo Docteurs sur la manœuvre de Valsalva. On se pince le nez et on souffle doucement, comme pour se moucher.
+- L'article du Figaro Nautisme sur la compensation. La manœuvre reste brève et légère. Si elle ne passe pas, on arrête la descente, on remonte un peu et on recommence sans forcer.
+- La fiche « La remontée » du Niveau 1 du club CPSMA. Toujours lentement, avec un tour d'horizon près de la surface.
 
 Un point laissé à Seb. Pour vérifier que le tuba est vide, le livre écrit « une expiration légère, dite interrogative ». Beaucoup de clubs disent plutôt une inspiration prudente. La vidéo suit le livre.
 

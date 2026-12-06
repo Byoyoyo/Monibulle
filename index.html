@@ -1297,7 +1297,7 @@ function sectionOuverte(){
   return S.mode==="live"&&!S.plateforme&&!S.fatal&&!S.depart;
   return true;
 }
-const VIDEO_FAMILLES=[["tuba","Le tuba"],["masque","Le masque"],["detendeur","Le détendeur"]];
+const VIDEO_FAMILLES=[["tuba","Le tuba"],["masque","Le masque"],["detendeur","Le détendeur"],["profondeur","Descendre et remonter"]];
 const VIDEOS=[
   {id:"tuba",fam:"tuba",f:"tuba",t:"Le tuba",st:"Respirer et vider",s:24,
    temps:[["Respirer par la bouche", "Les lèvres serrent doucement l'embout, comme au détendeur."], ["Le tube se remplit d'eau", "Après une apnée ou une vague. On le vide avant d'inspirer."], ["Souffler d'un coup sec", "Un souffle fort et bref, comme pour dire « tu »."], ["Puis un souffle léger", "Il vérifie que le tube est vide. Sinon, on recommence."]],
@@ -1322,7 +1322,13 @@ const VIDEOS=[
    fin:["Embout repris", "On respire à nouveau normalement."]},
   {id:"lre-bouton",fam:"detendeur",f:"lre-au-bouton",t:"Lâcher et reprise d'embout",st:"Au bouton de surpression",s:20,
    temps:[["Retirer l'embout, tourné vers le bas", "Un doigt se place sur le bouton de surpression."], ["Souffler par la bouche", "Les poumons se vident, on ne pourra pas chasser l'eau."], ["Remettre l'embout en le faisant fuser", "Une légère pression sur le bouton, juste avant la bouche."], ["Inspirer légèrement", "S'il reste un peu d'eau, on souffle pour la chasser."]],
-   fin:["Embout repris", "On respire à nouveau normalement."]}
+   fin:["Embout repris", "On respire à nouveau normalement."]},
+  {id:"oreilles",fam:"profondeur",f:"equilibrer-ses-oreilles",t:"Équilibrer ses oreilles",st:"À la descente",s:27,
+   temps:[["Dès que l'on descend", "La pression de l'eau se sent vite dans les oreilles, comme en avion."], ["Pincer le nez et souffler doucement", "Entre le pouce et l'index, comme pour se moucher, sans à-coup."], ["Recommencer tout au long de la descente", "Sans attendre la gêne, ou dès qu'elle apparaît."], ["Ça ne passe pas ? Remonter un peu", "On fait signe, on montre l'oreille, puis on réessaie en douceur."]],
+   fin:["Oreilles équilibrées", "De temps en temps, on souffle aussi un peu d'air dans le masque."]},
+  {id:"remontee",fam:"profondeur",f:"remonter-en-expirant",t:"Remonter en expirant",st:"Embout en bouche",s:26,
+   temps:[["Inspirer, puis quitter le fond", "Une bonne impulsion, gilet vide. L'embout reste en bouche."], ["Expirer sans jamais s'arrêter", "Un souffle continu jusqu'en haut. Dire « aaa » aide à ne pas s'interrompre."], ["Remonter lentement", "Le regard vers le haut, vers le moniteur."], ["Près de la surface, un tour d'horizon", "On vérifie que la voie est libre, puis on sort sur le signe OK."]],
+   fin:["Un réflexe à garder", "À chaque remontée, on expire. On ne bloque jamais sa respiration."]}
 ];
 const videoDe=id=>VIDEOS.find(v=>v.id===id)||null;
 /* Un moniteur identifié sur cet appareil voit en plus le lien à donner aux élèves. Un élève, entré avec son code, ne voit que les vidéos. */

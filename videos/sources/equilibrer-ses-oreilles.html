@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Équilibrer ses oreilles</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
+<body><script>
+// D'après la fiche 41 du livre (le baptême, la manœuvre de Valsalva expliquée au débutant) et les fiches 18 et 28.
+const OX=330,OY=540,SC=1.3,HS=1.08,PIV=[-40,225],DUREE=27;
+function W(lx,ly,th){const r=th*Math.PI/180,dx=lx-PIV[0],dy=ly-PIV[1],c=Math.cos(r),s=Math.sin(r);return [OX+SC*(PIV[0]+dx*c-dy*s),OY+SC*(PIV[1]+dx*s+dy*c)];}
+const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
+const bump=(t,a,b,d)=>ease((t-a)/(d||.25))-ease((t-b)/(d||.25));
+CH.monter({titre:"Équilibrer ses oreilles",sousTitre:"À la descente",duree:DUREE,etapes:[
+  {s:0,e:2.2,n:"N1",h:"Équilibrer ses oreilles",p:"À la descente, sans attendre la gêne"},
+  {s:2.2,e:7,n:"1",h:"Dès que l'on descend",p:"La pression de l'eau se sent vite dans les oreilles, comme en avion."},
+  {s:7,e:12,n:"2",h:"Pincer le nez et souffler doucement",p:"Entre le pouce et l'index, comme pour se moucher, sans à-coup."},
+  {s:12,e:17,n:"3",h:"Recommencer tout au long de la descente",p:"Sans attendre la gêne, ou dès qu'elle apparaît."},
+  {s:17,e:23.5,n:"4",h:"Ça ne passe pas ? Remonter un peu",p:"On fait signe, on montre l'oreille, puis on réessaie en douceur."},
+  {s:23.5,e:27,n:"ok",h:"Oreilles équilibrées",p:"De temps en temps, on souffle aussi un peu d'air dans le masque."}]});
+$("camera").innerHTML='<g id="tete">'+CH.tete()+'<g transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g>'+CH.masque()+'</g><g id="tuyauG"></g>'
+ +'<g id="ondes" fill="none" stroke-width="5"></g><g id="bulles"></g><g id="brasG"></g><g id="main" opacity="0" filter="url(#omb)">'+CH.mainPrise()+'</g><g id="brasS"></g><g id="signe" opacity="0">'+CH.mainPlat()+'</g><g id="brasM"></g><g id="montre" opacity="0">'+CH.mainIndex()+'</g>';
+$("ecran").innerHTML=CH.jaugeSvg()+CH.etiquette("etiqGene","la pression appuie")+CH.etiquette("etiqPasse","ça passe")+CH.etiquette("etiqEncore","encore")+CH.etiquette("etiqBloque","ça bloque")+CH.etiquette("etiqSigne","ça ne va pas")+CH.etiquette("etiqOreille","on montre l'oreille")+CH.etiquette("etiqMasque","un peu d'air dans le masque");
+// La profondeur, de 0 à la surface à 1 au fond. On descend par étapes, et on remonte un peu quand l'oreille bloque.
+const prof=t=>.12+.22*ease((t-2.6)/3.8)+.28*ease((t-12.2)/4.4)+.1*ease((t-17.2)/1)-.13*ease((t-20.6)/1.2)+.2*ease((t-23.2)/3.4);
+const sens=t=>{const d=prof(t+.05)-prof(t-.05);return d>.002?1:d<-.002?-1:0;};
+// La main au nez : présente, puis qui pince. Les équilibrages réussis, et la gêne qui monte entre deux.
+const mainLa=t=>bump(t,7.5,11.4,.8)+bump(t,12.8,16.6,.6)+bump(t,17.8,19,.5)+bump(t,21.6,23.2,.5);
+const REUSSIS=[9.8,13.9,15.7,22.6],pince=t=>bump(t,8.6,10.6,.3)+bump(t,13.5,14.3,.2)+bump(t,15.3,16.1,.2)+bump(t,18.2,18.9,.2)+bump(t,22.2,23,.2);
+const gene=t=>.75*bump(t,4.2,9.7,.9)+.55*bump(t,12.9,13.8,.5)+.5*bump(t,14.8,15.6,.4)+bump(t,17.5,21.6,.6);
+const signeK=t=>bump(t,19.1,20.5,.35),zoomK=t=>bump(t,7.6,11.2,.9),FOC=W(110,40,0),CIB=[470,500],ZMAX=.22,CLINS=[3.3,6.4,11.5,16.8,21,25.6];
+const BULLES=[];{const R=alea(23);const salve=(t0,t1,n)=>{for(let i=0;i<n;i++)BULLES.push({b:t0+(t1-t0)*R(),r:6+9*R(),v:150+90*R(),dx:(R()-.3)*30,ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*20,oy:(R()-.5)*10});};
+  [[.3,1.4,11],[4.8,5.9,11],[10.8,11.8,12],[16.3,17.2,10],[23.6,24.5,11]].forEach(x=>salve(x[0],x[1],x[2]));
+  const m=(t0,t1,n)=>{for(let i=0;i<n;i++)BULLES.push({nez:1,b:t0+(t1-t0)*R(),r:3+4*R(),v:110+60*R(),dx:0,ph:R()*6.28,w:4+5*R(),ox:(R()-.5)*14,oy:(R()-.5)*6});};m(24.9,25.9,12);}
+function render(t){
+  t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
+  const k=prof(t);CH.defile(-760*k);CH.jauge(ease((t-2.3)/.5),k,sens(t));
+  const th=1.2*Math.sin(t*.8),TT="translate("+OX+" "+(OY+4*Math.sin(t*1.1)).toFixed(1)+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
+  $("tete").setAttribute("transform",TT);
+  const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
+  const ecran=p=>[(p[0]-FOC[0])*Z+cx,(p[1]-FOC[1])*Z+cy];
+  const d0=W(324,150,th),fin=[900,1000];$("tuyauG").innerHTML=CH.tuyau("M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+95).toFixed(1)+","+(d0[1]+40).toFixed(1)+" "+(fin[0]+30)+","+(fin[1]-240)+" "+fin[0]+","+fin[1]);
+  // l'oreille : la pression qui appuie, en orange, puis l'équilibre retrouvé, en clair
+  const or=W(-29,14,th),g=gene(t);let o="";
+  if(g>.01)o+=[0,.5].map(d=>{const q=(t*.9+d)%1;return '<circle cx="'+or[0].toFixed(1)+'" cy="'+or[1].toFixed(1)+'" r="'+(74-48*q).toFixed(1)+'" stroke="#FFB45E" opacity="'+(g*(.25+.75*q)*.95).toFixed(3)+'"/>';}).join("");
+  REUSSIS.forEach(r=>{const a=t-r;if(a>0&&a<1.1){const q=a/1.1;o+='<circle cx="'+or[0].toFixed(1)+'" cy="'+or[1].toFixed(1)+'" r="'+(24+70*q).toFixed(1)+'" stroke="#DCD7FF" stroke-width="7" opacity="'+(1-q).toFixed(3)+'"/><circle cx="'+or[0].toFixed(1)+'" cy="'+or[1].toFixed(1)+'" r="'+(14+44*q).toFixed(1)+'" stroke="#FFFFFF" opacity="'+(.8*(1-q)).toFixed(3)+'"/>';}});
+  $("ondes").innerHTML=o;
+  // la main qui pince le nez à travers le masque
+  const m=mainLa(t),pk=pince(t),ah=14,s=SC*.92,cible=W(266,50,th),off=tourne([20*s,-20*s],ah),hx=cible[0]-off[0]+(1-m)*150+10*(1-pk),hy=cible[1]-off[1]+(1-m)*200+4*(1-pk),op=clamp(m*1.6).toFixed(3);
+  $("main").setAttribute("transform","translate("+hx.toFixed(1)+" "+hy.toFixed(1)+") rotate("+ah+") scale("+s.toFixed(3)+")");$("main").setAttribute("opacity",op);$("brasG").setAttribute("opacity",op);
+  const pw=tourne([172*s,4*s],ah);$("brasG").innerHTML=CH.bras(hx+pw[0],hy+pw[1],1050,1190,78);
+  // le signe « ça ne va pas » : la main à plat qui oscille
+  const sk=signeK(t),sa=17*Math.sin(t*9.5)*sk,sx=mix(1000,772,sk),sy=mix(760,455,sk);
+  $("signe").setAttribute("opacity",clamp(sk*1.6).toFixed(3));$("brasS").setAttribute("opacity",clamp(sk*1.6).toFixed(3));
+  $("signe").setAttribute("transform","translate("+sx.toFixed(1)+" "+sy.toFixed(1)+") rotate("+sa.toFixed(2)+") scale("+HS+") translate(-128 8)");
+  const w0=tourne([(259-128)*HS,(7+8)*HS],sa);$("brasS").innerHTML=CH.bras(sx+w0[0],sy+w0[1],1120,1010,74);
+  // puis l'index qui montre l'oreille
+  const mk=bump(t,20.5,21.5,.3),ma=60,mu=tourne([1,0],ma),mt=[or[0]+mu[0]*(60+5*Math.sin(t*9))+(1-mk)*90,or[1]+mu[1]*(60+5*Math.sin(t*9))+(1-mk)*160],mw=tourne([259*HS,8*HS],ma);
+  $("montre").setAttribute("opacity",clamp(mk*1.6).toFixed(3));$("brasM").setAttribute("opacity",clamp(mk*1.6).toFixed(3));
+  $("montre").setAttribute("transform","translate("+mt[0].toFixed(1)+" "+mt[1].toFixed(1)+") rotate("+ma+") scale("+HS+")");
+  $("brasM").innerHTML=CH.bras(mt[0]+mw[0],mt[1]+mw[1],mt[0]+mw[0]+170,mt[1]+mw[1]+330,74);
+  // les bulles du détendeur, et le peu d'air soufflé dans le masque
+  $("bulles").innerHTML=BULLES.map(b=>{const a=t-b.b;if(a<0)return "";const e=b.nez?W(262,72,th):W(304,200,th),y=e[1]+b.oy-(b.v*a+34*a*a),x=e[0]+b.ox+b.dx*a+b.w*Math.sin(a*3.2+b.ph);if(y<60)return "";return CH.bulle(x,y,b.r*(1+.14*a),clamp(a/.15)*clamp((y-60)/120));}).join("");
+  // les étiquettes
+  const eo=ecran(or),en=ecran(W(264,60,th));
+  CH.placer("etiqGene",bump(t,4.6,6.8),eo[0]-8,eo[1]-62,eo[0]-150,eo[1]-170);
+  CH.placer("etiqPasse",bump(t,9.9,11.5)+bump(t,22.7,23.4),eo[0]-8,eo[1]-62,eo[0]-110,eo[1]-170);
+  CH.placer("etiqEncore",bump(t,13.95,14.8)+bump(t,15.75,16.6),eo[0]-8,eo[1]-62,eo[0]-100,eo[1]-170);
+  CH.placer("etiqBloque",bump(t,17.9,19.2),eo[0]-8,eo[1]-62,eo[0]-120,eo[1]-170);
+  CH.placer("etiqSigne",bump(t,19.3,20.5),sx-10,sy-52,sx-190,sy-150);
+  CH.placer("etiqOreille",bump(t,20.5,21.8),eo[0]-8,eo[1]-62,eo[0]-190,eo[1]-170);
+  CH.placer("etiqMasque",bump(t,24.8,26.5),en[0]+16,en[1]+6,en[0]-330,en[1]+178);
+}
+document.fonts.ready.then(()=>render(0));render(0);
+</script></body></html>

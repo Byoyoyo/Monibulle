@@ -132,7 +132,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.waitForSelector('#videos-titre', { timeout: 15000 });
     assert.strictEqual((await base(page)).user.email, 'eleves.lpc' + D);
     assert.strictEqual(await txt(page, 'h1'), 'Leçons du Niveau 1');
-    assert.strictEqual(await page.locator('.vid').count(), 8);
+    assert.strictEqual(await page.locator('.vid').count(), 10);
     assert.strictEqual(await txt(page, '#club-nom'), 'LPC');
     assert.strictEqual(await page.locator('#tabs').isHidden(), true);
     assert.strictEqual(await page.locator('#btn-moniteur').isHidden(), true);

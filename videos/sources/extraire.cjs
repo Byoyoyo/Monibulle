@@ -2,7 +2,8 @@
 const fs=require('fs'),vm=require('vm');
 const charte=fs.readFileSync(__dirname+'/charte.js','utf8');
 const SCENES=[["tuba","tuba.html","",13.0],["passage-embout-tuba","passage.html","",13.75],["dissociation-bucco-nasale-tuba","dbn-tuba.html","",19.0],["dissociation-bucco-nasale-detendeur","dbn.html","",13.6],
- ["eau-dans-le-masque","eau.html","",4.8],["vidage-de-masque","vidage.html","",13.4],["lre-en-soufflant","lre.html","?v=souffle",8.6],["lre-au-bouton","lre.html","?v=bouton",11.5]];
+ ["eau-dans-le-masque","eau.html","",4.8],["vidage-de-masque","vidage.html","",13.4],["lre-en-soufflant","lre.html","?v=souffle",8.6],["lre-au-bouton","lre.html","?v=bouton",11.5],
+ ["equilibrer-ses-oreilles","oreilles.html","",9.9],["remonter-en-expirant","remontee.html","",10.0]];
 const out=SCENES.map(([f,page,q,vignette])=>{
   const html=fs.readFileSync(__dirname+'/'+page,'utf8'),js=html.split('<script>')[1].split('</script>')[0],i=js.indexOf('$("camera").innerHTML');
   const ctx={location:{search:q},URLSearchParams,document:{},Math,console};vm.createContext(ctx);

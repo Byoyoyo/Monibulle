@@ -2662,8 +2662,8 @@ const LONGWAIT = { timeout: 12000 };
     await step('élèves : la page des vidéos s\'ouvre sans choisir de moniteur et ne montre aucun élève', async () => {
       await d.page.waitForSelector('#videos-titre');
       assert.strictEqual(await txt(d.page, 'h1'), 'Leçons du Niveau 1');
-      assert.strictEqual(await d.page.locator('.vid').count(), 8);
-      assert.deepStrictEqual(await d.page.locator('#main h2').allInnerTexts(), ['Le tuba', 'Le masque', 'Le détendeur']);
+      assert.strictEqual(await d.page.locator('.vid').count(), 10);
+      assert.deepStrictEqual(await d.page.locator('#main h2').allInnerTexts(), ['Le tuba', 'Le masque', 'Le détendeur', 'Descendre et remonter']);
       assert.strictEqual(await d.page.locator('#videos-partage').count(), 0, 'le lien à copier est réservé aux moniteurs');
       assert.strictEqual(await d.page.locator('.card.el, .pick').count(), 0);
       assert.strictEqual(await d.page.locator('#tabs').isHidden(), true);

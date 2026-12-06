@@ -80,6 +80,15 @@ CH.mainPlat=()=>`<ellipse cx="74" cy="14" rx="100" ry="12" fill="#04141B" opacit
 <path d="M 30,-19 L 118,-27" fill="none" stroke="#B37A56" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M 118,-46 C 126,-42 130,-34 128,-26" fill="none" stroke="#A8694C" stroke-width="2" stroke-linecap="round" opacity=".5"/>
 <path d="M 116,36 C 130,30 150,26 172,22" fill="none" stroke="#FFF2E6" stroke-width="3" stroke-linecap="round" opacity=".28" filter="url(#f2)"/>
 <path d="M -3,-22 C -2,-30 6,-33 14,-33.5 L 34,-36 L 35,-28 L 8,-24 Z" fill="#F6DDCC" opacity=".92"/>`;
+CH.mainIndex=()=>`<g filter="url(#omb)">
+<path d="M 112,-46 C 150,-60 214,-52 246,-30 L 262,-22 L 256,38 C 226,42 190,44 160,43 C 132,42 112,32 108,10 C 105,-10 106,-34 112,-46 Z" fill="url(#peauM)"/>
+<path d="M -6,-18 C -6,-29 3,-34 15,-34 L 126,-42 L 130,-8 L 15,-3 C 3,-3 -6,-8 -6,-18 Z" fill="url(#peauM)"/>
+<path d="M 196,22 C 172,10 142,6 124,11 C 111,15 112,30 125,32 C 148,35 174,38 198,36 Z" fill="#D69C76"/></g>
+<path d="M 20,-5 L 122,-10" fill="none" stroke="#7A4632" stroke-width="5" stroke-linecap="round" opacity=".28" filter="url(#f2)"/><path d="M 20,-30 L 120,-38" fill="none" stroke="#FFF2E6" stroke-width="4" stroke-linecap="round" opacity=".35" filter="url(#f2)"/>
+<path d="M 128,-44 C 150,-52 190,-50 222,-38" fill="none" stroke="#FFF2E6" stroke-width="4" stroke-linecap="round" opacity=".28" filter="url(#f2)"/>
+<path d="M 126,-6 C 118,-2 114,4 115,10" fill="none" stroke="#A8694C" stroke-width="2.2" stroke-linecap="round" opacity=".55"/><path d="M 132,-40 C 138,-30 138,-16 132,-6" fill="none" stroke="#A8694C" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+<path d="M 130,34 C 150,37 172,39 194,37" fill="none" stroke="#A8694C" stroke-width="2" stroke-linecap="round" opacity=".4"/><path d="M 128,13 C 146,10 166,14 184,22" fill="none" stroke="#FFF2E6" stroke-width="3" stroke-linecap="round" opacity=".28" filter="url(#f2)"/>
+<path d="M -3,-22 C -2,-30 6,-32.5 14,-33 L 34,-34.5 L 35,-26.5 L 8,-23 Z" fill="#F6DDCC" opacity=".92"/>`;
 CH.mainPrise=()=>`<g transform="translate(34 2) scale(.94)"><path d="M 46,-56 C 84,-66 128,-56 146,-32 C 156,-10 156,14 148,34 C 128,56 88,62 50,56 C 40,30 40,-30 46,-56 Z" fill="url(#peauM)"/>
 <ellipse cx="112" cy="-30" rx="34" ry="16" fill="#FFF2E6" opacity=".2" filter="url(#f5)"/><ellipse cx="100" cy="42" rx="44" ry="12" fill="#7A4632" opacity=".28" filter="url(#f5)"/>
 ${[[58,27,-6,31,19],[60,6,-18,10,21],[60,-17,-22,-12,22],[60,-40,-14,-35,21]].map(f=>`<path d="M ${f[0]},${f[1]} L ${f[2]},${f[3]}" stroke="#B37A56" stroke-width="${f[4]+2.6}" stroke-linecap="round" fill="none"/><path d="M ${f[0]},${f[1]} L ${f[2]},${f[3]}" stroke="#E6B691" stroke-width="${f[4]}" stroke-linecap="round" fill="none"/><path d="M ${f[0]-6},${f[1]-f[4]*.28} L ${f[2]+6},${f[3]-f[4]*.28}" stroke="#FFF2E6" stroke-width="3" stroke-linecap="round" fill="none" opacity=".3"/><ellipse cx="${f[2]-1}" cy="${f[3]}" rx="6" ry="${(f[4]*.3).toFixed(1)}" fill="#F6DDCC" opacity=".9"/>`).join("")}
@@ -92,7 +101,7 @@ CH.COCHE='<svg viewBox="0 0 24 24" fill="none" stroke="#062019" stroke-width="3.
 // Monte la page. etapes : la première est l'ouverture (n:"N1"), la dernière la conclusion (n:"ok").
 CH.monter=o=>{CH.E=o.etapes;CH.D=o.duree;
   document.body.innerHTML='<div id="stage"><svg id="dessin" width="1080" height="1080" viewBox="0 0 1080 1080"><defs>'+CH.DEFS+(o.defs||"")+'</defs><rect width="1080" height="1080" fill="url(#fond)"/>'
-   +'<g filter="url(#f3)"><rect width="1080" height="1080" fill="url(#carreaux)"/><rect y="580" width="1080" height="58" fill="#0A2A3A" opacity=".2"/></g><ellipse cx="600" cy="-60" rx="760" ry="300" fill="#DDF8FF" opacity=".3" filter="url(#f30)"/>'
+   +'<g filter="url(#f3)"><rect width="1080" height="1080" fill="url(#carreaux)"/><rect id="bandeFond" y="580" width="1080" height="58" fill="#0A2A3A" opacity=".2"/></g><ellipse cx="600" cy="-60" rx="760" ry="300" fill="#DDF8FF" opacity=".3" filter="url(#f30)"/>'
    +'<g id="rayons" fill="#DDF8FF" filter="url(#f8)"></g><g id="caust" fill="#DDF8FF" filter="url(#f30)"></g><g id="lointain" filter="url(#f3)"></g><g id="camera"></g><rect width="1080" height="1080" fill="url(#vign)"/><g id="ecran"></g></svg>'
    +'<div id="voile"></div><div id="haut"><div><div id="marque">Monibulle</div><div id="titre"></div><div id="sousTitre"></div></div><div id="temps">'+CH.E.slice(1,-1).map(()=>"<i></i>").join("")+'</div></div><div id="socle"></div><div id="panneau"><div id="pastille"></div><div id="textes"></div></div></div>';
   $("titre").textContent=o.titre;$("sousTitre").textContent=o.sousTitre||"";$("textes").innerHTML=CH.E.map((E,i)=>'<div class="cap" id="cap'+i+'"><h2>'+E.h+'</h2><p>'+E.p+'</p></div>').join("");
@@ -143,3 +152,21 @@ CH.tubaEmbout=()=>`<g filter="url(#omb)"><path d="${CH.TUBA_EMBOUT}" fill="none"
 <path id="tubaEauCoude" d="${CH.TUBA_EMBOUT}" pathLength="100" fill="none" stroke="#3FAEDD" stroke-opacity=".94" stroke-width="27" stroke-dasharray="0 100"/>
 <path d="M 240,96 C 272,98 286,128 280,158" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>
 <rect x="189" y="83" width="17" height="48" rx="7" fill="#11191D" stroke="#2F3C43" stroke-width="2"/>`;
+
+/* ── Descendre et remonter ──────────────────────────────────────────────────
+   Le décor qui défile, le repère de profondeur, et la main du signe « OK ». */
+// Le mur carrelé défile de d pixels : positif quand on remonte, négatif quand on descend.
+CH.defile=d=>{$("carreaux").setAttribute("patternTransform","translate(0 "+d.toFixed(1)+")");$("bandeFond").setAttribute("y",((((580+d)%1400)+1400)%1400-160).toFixed(1));};
+// Le repère de profondeur, à poser dans #ecran : la surface en haut, le fond en bas, et le plongeur entre les deux.
+CH.jaugeSvg=()=>'<g id="jauge" opacity="0" font-family="Archivo" font-size="27" font-weight="720" font-stretch="84%" fill="#E3EDF0" text-anchor="middle"><rect x="962" y="246" width="96" height="592" rx="22" fill="#0B1A20" fill-opacity=".5"/>'
+  +'<text x="1010" y="284">surface</text><text x="1010" y="820">fond</text><line x1="1010" y1="306" x2="1010" y2="776" stroke="#C9E4EC" stroke-width="5" stroke-linecap="round" opacity=".6"/>'
+  +[0,1,2,3,4].map(i=>'<line x1="996" y1="'+(306+117.5*i)+'" x2="1024" y2="'+(306+117.5*i)+'" stroke="#C9E4EC" stroke-width="4" stroke-linecap="round" opacity=".6"/>').join("")
+  +'<g id="jaugeP"><circle r="17" fill="#8E84F2" stroke="#FFFFFF" stroke-width="3.5"/><path id="jaugeF" d="M -7,-3 L 0,5 L 7,-3" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g></g>';
+// k va de 0, la surface, à 1, le fond. sens : 1 on descend, -1 on remonte, 0 on reste.
+CH.jauge=(op,k,sens)=>{$("jauge").setAttribute("opacity",op.toFixed(3));$("jaugeP").setAttribute("transform","translate(1010 "+(306+470*clamp(k)).toFixed(1)+")");$("jaugeF").setAttribute("transform","scale(1 "+(sens<0?-1:1)+")");$("jaugeF").setAttribute("opacity",sens?1:0);};
+// La main qui fait le signe « OK », vue de face : le pouce et l'index en anneau, les trois autres doigts levés. Le poignet est à l'origine.
+CH.mainOK=()=>{const doigt=(x0,y0,x1,y1,w)=>`<path d="M ${x0},${y0} L ${x1},${y1}" stroke="#B37A56" stroke-width="${w+2.6}" stroke-linecap="round" fill="none"/><path d="M ${x0},${y0} L ${x1},${y1}" stroke="#E6B691" stroke-width="${w}" stroke-linecap="round" fill="none"/><path d="M ${x0-w*.22},${y0} L ${x1-w*.22},${y1+4}" stroke="#FFF2E6" stroke-width="3" stroke-linecap="round" fill="none" opacity=".3"/><ellipse cx="${x1}" cy="${y1-2}" rx="${(w*.3).toFixed(1)}" ry="6" fill="#F6DDCC" opacity=".85"/>`;
+  return `<g filter="url(#omb)">${doigt(10,-78,6,-160,21)}${doigt(32,-74,44,-148,20)}${doigt(50,-62,72,-122,18)}
+<path d="M -38,-6 C -46,-40 -40,-70 -20,-86 C 6,-98 46,-92 60,-66 C 66,-40 58,-14 44,2 C 20,10 -16,8 -38,-6 Z" fill="url(#peauM)"/>
+<circle cx="-42" cy="-94" r="26" fill="none" stroke="#B37A56" stroke-width="21.6"/><circle cx="-42" cy="-94" r="26" fill="none" stroke="#E6B691" stroke-width="19"/></g>
+<path d="M -62,-110 A 26 26 0 0 1 -26,-116" fill="none" stroke="#FFF2E6" stroke-width="3" stroke-linecap="round" opacity=".4"/><path d="M -28,-12 C -34,-36 -30,-58 -18,-70" fill="none" stroke="#A8694C" stroke-width="2" stroke-linecap="round" opacity=".45"/><ellipse cx="14" cy="-48" rx="30" ry="22" fill="#FFF2E6" opacity=".14" filter="url(#f5)"/>`;};
