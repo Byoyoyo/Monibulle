@@ -122,7 +122,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   });
   await step('élèves : sans code, la section des vidéos reste fermée, et l\'écran dit par où entrer', async () => {
     assert.strictEqual((await txt(page, '#k-eleves')).trim(), 'Élève du Niveau 1 ? Entrez ici le code des élèves, donné par votre moniteur.');
-    for (const h of ['#videos', '#v-vidage']) {
+    for (const h of ['#lecons', '#videos', '#v-vidage']) {
       await page.evaluate(h => { location.hash = h; }, h);
       await settle(page);
       assert.strictEqual(await txt(page, 'h1'), 'Connexion', h);
@@ -645,7 +645,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pn.waitForSelector('#add-mon');
     await ajouterMoniteur(pn, 'Seb', 'E1');
     await pn.waitForSelector('#tab-promo');
-    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Programmes', 'Club']);
+    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Programmes', 'Leçons', 'Club']);
     assert.strictEqual(await txt(pn, 'h1'), 'Séance');
     assert.match(await txt(pn, '.empty'), /Aucun élève en formation pour l'instant\. Ajoutez-les dans l'onglet Promo\./);
     await pn.click('#tab-promo');

@@ -542,7 +542,9 @@ form.inline{display:grid;gap:4px;margin-top:4px}
   .pal-t .cpt{grid-column:2;grid-row:2}
   .pal-t::after{grid-column:3;grid-row:1/3}}
 @media (prefers-reduced-motion:reduce){.duo button:active{transform:none}}
-/* Les gestes en vidéo, pour les élèves */
+/* Cinq onglets tiennent sur un petit écran en resserrant un peu leurs libellés. */
+@media (max-width:420px){.tabs.cinq .tab{font-size:.8rem;font-stretch:80%;padding-left:1px;padding-right:1px}}
+/* Les leçons : les gestes en vidéo, pour les élèves */
 .vids{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .vids.un{grid-template-columns:minmax(0,230px)}
 @media (min-width:640px){.vids{grid-template-columns:repeat(3,minmax(0,1fr))}.vids.un{grid-template-columns:minmax(0,230px)}}
@@ -577,6 +579,7 @@ form.inline{display:grid;gap:4px;margin-top:4px}
     <a class="tab" id="tab-soir" href="#soir" data-go="soir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.4 20c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6"/><circle cx="4.8" cy="10.2" r="2.1"/><path d="M1.6 18.6c0-2 1.2-3.7 2.9-4.3"/><circle cx="19.2" cy="10.2" r="2.1"/><path d="M22.4 18.6c0-2-1.2-3.7-2.9-4.3"/></svg><span>Séance<span class="sr" id="tab-soir-sr"></span></span><b class="pastille" id="tab-soir-n" aria-hidden="true" hidden></b></a>
     <a class="tab" id="tab-promo" href="#promo" data-go="promo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6.5" r="1.7"/><path d="M10 6.5h10"/><circle cx="5" cy="12" r="1.7"/><path d="M10 12h10"/><circle cx="5" cy="17.5" r="1.7"/><path d="M10 17.5h10"/></svg>Promo</a>
     <a class="tab" id="tab-prog" href="#programmes" data-go="programmes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6"/><path d="M9 12.5h6"/><path d="M9 16.5h3.5"/></svg>Programmes</a>
+    <a class="tab" id="tab-lecons" href="#lecons" data-go="lecons" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10.2 9.3v5.4l4.6-2.7z"/></svg>Leçons</a>
     <a class="tab" id="tab-eleves" href="#eleves" data-go="eleves"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6.5" r="1.7"/><path d="M10 6.5h10"/><circle cx="5" cy="12" r="1.7"/><path d="M10 12h10"/><circle cx="5" cy="17.5" r="1.7"/><path d="M10 17.5h10"/></svg>Élèves</a>
     <a class="tab" id="tab-palanquee" href="#palanquee" data-go="palanquee"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.4 20c0-3.1 2.5-5.6 5.6-5.6s5.6 2.5 5.6 5.6"/><circle cx="4.8" cy="10.2" r="2.1"/><path d="M1.6 18.6c0-2 1.2-3.7 2.9-4.3"/><circle cx="19.2" cy="10.2" r="2.1"/><path d="M22.4 18.6c0-2-1.2-3.7-2.9-4.3"/></svg><span>Palanquée<span class="sr" id="tab-pal-sr"></span></span><b class="pastille" id="tab-pal-n" aria-hidden="true" hidden></b></a>
     <a class="tab" id="tab-tableau" href="#tableau" data-go="tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.8h17"/><path d="M3.5 14.6h17"/><path d="M9.6 4.5v15"/><path d="M15 4.5v15"/></svg>Tableau</a>
@@ -1277,9 +1280,9 @@ const RAPPELS_SEANCE=[
   "Sachez où sont l'oxygène, le téléphone et la sortie de secours.",
   "Le moniteur se met à l'eau en premier et sort en dernier."
 ];
-/* ===== Les gestes en vidéo, pour les élèves du Niveau 1 =====
+/* ===== Les leçons : les gestes du Niveau 1 en vidéo, pour les élèves =====
    Une section à part : les élèves y entrent avec le code des élèves de leur club, qui n'ouvre rien d'autre.
-   On n'y voit aucun élève ni aucune donnée du club. Les moniteurs y passent par l'onglet Club.
+   On n'y voit aucun élève ni aucune donnée du club. Les moniteurs y passent par l'onglet Leçons.
    Les titres et les temps sont ceux des vidéos. Ils viennent du livre « Plongée Plaisir, Initiateur » et des fiches du club,
    reformulés. La liste ci-dessous est tirée des scènes par videos/sources/extraire.cjs : on ne la retouche pas à la main.
    f : le nom des fichiers dans videos/ (la vidéo en .mp4, sa vignette en .jpg). s : la durée en secondes. */
@@ -1330,8 +1333,7 @@ function vignetteVideo(v){
 }
 function viewVideos(){
   const m=moniteurLa();
-  let h=(m?'<a class="back" href="#club" data-go="club">Club</a>':"")
-    +'<h1 id="videos-titre">Les gestes du Niveau 1 en vidéo</h1><p class="sub" id="videos-sub">À regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
+  let h='<h1 id="videos-titre">Leçons du Niveau 1</h1><p class="sub" id="videos-sub">Les gestes en vidéo, à regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
   if(m){const l=lienEleves();h+='<div class="box partage" id="videos-partage"><p>Vos élèves entrent par le lien du club, avec le code des élèves. Ce code n\'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves.</p><p><code id="videos-lien">'+esc(l.replace(/^https?:\/\//,""))+'</code></p>'
     +'<div class="actions"><button type="button" class="btn" id="videos-copier" data-action="copier-lien" data-texte="'+esc(l)+'">Copier le lien</button></div></div>';}
   VIDEO_FAMILLES.forEach(F=>{h+='<h2 id="fam-'+F[0]+'">'+esc(F[1])+'</h2><ul class="vids">'+VIDEOS.filter(v=>v.fam===F[0]).map(vignetteVideo).join("")+'</ul>';});
@@ -1341,7 +1343,7 @@ function viewVideos(){
   return h;
 }
 function viewVideo(id){
-  const v=videoDe(id),retour='<a class="back" href="#videos" data-go="videos">Les gestes en vidéo</a>';
+  const v=videoDe(id),retour='<a class="back" href="#lecons" data-go="lecons">Leçons</a>';
   if(!v)return retour+'<p class="empty" id="video-absente">Cette vidéo n\'existe pas ou a changé de nom.</p>';
   const sv=VIDEOS[VIDEOS.indexOf(v)+1];
   return retour+'<h1 id="video-titre">'+esc(v.t)+'</h1><p class="sub" id="video-sub">'+esc((v.st?v.st+". ":"")+v.s+" secondes, sans son.")+'</p>'
@@ -1349,7 +1351,7 @@ function viewVideo(id){
     +'<h2>Les temps du geste</h2><ol class="temps" id="video-temps">'+v.temps.map((e,k)=>'<li><span class="num">'+(k+1)+'</span><div><h3>'+esc(e[0])+'</h3><p>'+esc(e[1])+'</p></div></li>').join("")+'</ol>'
     +'<p class="box ok" id="video-fin">'+esc(v.fin[0]+". "+v.fin[1])+'</p>'
     +'<p class="hint" id="video-rappel">La vidéo prépare la séance. Le geste se travaille dans l\'eau, avec le moniteur.</p>'
-    +(sv?'<h2>Geste suivant</h2><ul class="vids un">'+vignetteVideo(sv)+'</ul>':'<p class="mt16"><a class="link" id="video-tous" href="#videos" data-go="videos">Revenir à tous les gestes</a></p>');
+    +(sv?'<h2>Geste suivant</h2><ul class="vids un">'+vignetteVideo(sv)+'</ul>':'<p class="mt16"><a class="link" id="video-tous" href="#lecons" data-go="lecons">Revenir aux leçons</a></p>');
 }
 /* Copier un lien : le presse-papiers s'il répond, sinon on dit de le recopier. */
 function copierLien(t){
@@ -1509,7 +1511,8 @@ const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
 function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
 function parse1(h){
   // Les gestes en vidéo : la page des élèves, ouverte sans code.
-  if(h==="videos")return {name:"videos"};
+  // « Leçons » : la section des gestes en vidéo. L'ancienne adresse #videos y mène aussi.
+  if(h==="lecons"||h==="videos")return {name:"videos"};
   if(h.indexOf("v-")===0&&h.length>2)return {name:"video",id:h.slice(2)};
   if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
@@ -1590,7 +1593,7 @@ function chrome(){
   $("#tabs").hidden=S.mode==="loading"||porte()
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme||!!S.eleve
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"||n==="videos"||n==="video"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -1599,9 +1602,10 @@ function chrome(){
   pn.hidden=!np;pn.textContent=np?String(np):"";
   $("#tab-pal-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
   if(NAV2){
-    // Trois onglets : la séance, la promo, et le club pour les moniteurs, les réglages et les exports.
+    // Cinq onglets : la séance, la promo, les programmes, les leçons en vidéo, et le club pour les moniteurs, les réglages et les exports.
+    $("#tabs").classList.add("cinq");
     ["tab-eleves","tab-palanquee","tab-tableau"].forEach(i=>{document.getElementById(i).hidden=true;});
-    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"]].forEach(p=>{
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"],["tab-lecons",n==="videos"||n==="video"]].forEach(p=>{
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     $("#tab-prog").hidden=ro;
@@ -2175,8 +2179,7 @@ function viewClub(){
   let h='<h1>Club</h1>'
     +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
-    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>'
-    +'<a class="card lien" id="go-videos" href="#videos" data-go="videos"><span class="nm">Espace élèves</span><span class="info">Les gestes du Niveau 1 en vidéo. Vos élèves y entrent avec le code des élèves.</span></a>';
+    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'
@@ -2440,7 +2443,7 @@ const FAQ=[
   ["Comment passer à la saison suivante ?","Dans l'onglet Club, touchez « Passer à la saison suivante ». Les élèves qui ont tout acquis ou dont le délai est dépassé sont proposés à l'archivage. Les autres restent en formation et gardent l'étiquette de leur saison d'inscription. Réservé à l'administrateur."],
   ["Où retrouver les anciens élèves ?","Dans l'onglet Club, ouvrez « Élèves archivés ». Ils sont rangés par saison, avec leur issue, et leur fiche reste téléchargeable."],
   ["Je me suis trompé, comment corriger ?","Touchez simplement la bonne réponse. La nouvelle note remplace la vôtre du même jour, et l'historique garde la trace des autres séances."],
-  ["Comment montrer les gestes en vidéo aux élèves ?","Dans l'onglet Club, ouvrez « Espace élèves ». Vos élèves y entrent par le lien du club, avec le code des élèves. Ce code n'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves."],
+  ["Comment montrer les gestes en vidéo aux élèves ?","L'onglet Leçons réunit les gestes du Niveau 1 en vidéo. Vos élèves y entrent par le lien du club, avec le code des élèves. Ce code n'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves."],
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]

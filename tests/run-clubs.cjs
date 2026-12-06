@@ -131,7 +131,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await connexion(page, LPC_ELEVES);
     await page.waitForSelector('#videos-titre', { timeout: 15000 });
     assert.strictEqual((await base(page)).user.email, 'eleves.lpc' + D);
-    assert.strictEqual(await txt(page, 'h1'), 'Les gestes du Niveau 1 en vidéo');
+    assert.strictEqual(await txt(page, 'h1'), 'Leçons du Niveau 1');
     assert.strictEqual(await page.locator('.vid').count(), 8);
     assert.strictEqual(await txt(page, '#club-nom'), 'LPC');
     assert.strictEqual(await page.locator('#tabs').isHidden(), true);
@@ -144,7 +144,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     for (const h of ['#soir', '#promo', '#club', '#e-e1', '#programmes']) {
       await page.evaluate(h => { location.hash = h; }, h);
       await page.waitForTimeout(200);
-      assert.strictEqual(await txt(page, 'h1'), 'Les gestes du Niveau 1 en vidéo', h);
+      assert.strictEqual(await txt(page, 'h1'), 'Leçons du Niveau 1', h);
       assert.strictEqual(await page.locator('#tabs').isHidden(), true, h);
       assert.strictEqual(await page.locator('.card.el, .pick, #go-mon').count(), 0, h);
     }

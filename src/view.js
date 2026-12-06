@@ -151,7 +151,8 @@ const iaOccupe=cible=>S.ui.ia.cible===cible&&S.ui.ia.etat==="attente";
 function parse(h){const k=String(h||"").replace(/^#/,""),r=parse1(k);return NAV2?routeNav2(r,k):r;}
 function parse1(h){
   // Les gestes en vidéo : la page des élèves, ouverte sans code.
-  if(h==="videos")return {name:"videos"};
+  // « Leçons » : la section des gestes en vidéo. L'ancienne adresse #videos y mène aussi.
+  if(h==="lecons"||h==="videos")return {name:"videos"};
   if(h.indexOf("v-")===0&&h.length>2)return {name:"video",id:h.slice(2)};
   if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
@@ -238,7 +239,7 @@ function chrome(){
     ||S.mode==="login"||!!S.fatal||(S.mode==="live"&&!(S.loaded.e&&S.loaded.m))||S.plateforme||!!S.eleve
 /*FIN-SITE*/
     ;
-  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"||n==="videos"||n==="video"]].forEach(p=>{
+  [["tab-eleves",n==="eleves"||n==="eleve"||n==="comps"||n==="fiche"],["tab-palanquee",n==="palanquee"||n==="seance"],["tab-tableau",n==="tableau"],["tab-club",n==="club"||n==="aide"||n==="moniteurs"||n==="referentiel"]].forEach(p=>{
     const a=document.getElementById(p[0]);if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   });
   // En lecture seule on ne note pas de palanquée : l'onglet s'efface. Sinon, il rappelle combien d'élèves sont choisis ce soir.
@@ -247,9 +248,10 @@ function chrome(){
   pn.hidden=!np;pn.textContent=np?String(np):"";
   $("#tab-pal-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
   if(NAV2){
-    // Trois onglets : la séance, la promo, et le club pour les moniteurs, les réglages et les exports.
+    // Cinq onglets : la séance, la promo, les programmes, les leçons en vidéo, et le club pour les moniteurs, les réglages et les exports.
+    $("#tabs").classList.add("cinq");
     ["tab-eleves","tab-palanquee","tab-tableau"].forEach(i=>{document.getElementById(i).hidden=true;});
-    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"]].forEach(p=>{
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"],["tab-lecons",n==="videos"||n==="video"]].forEach(p=>{
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     $("#tab-prog").hidden=ro;
@@ -835,8 +837,7 @@ function viewClub(){
   let h='<h1>Club</h1>'
     +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
-    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>'
-    +'<a class="card lien" id="go-videos" href="#videos" data-go="videos"><span class="nm">Espace élèves</span><span class="info">Les gestes du Niveau 1 en vidéo. Vos élèves y entrent avec le code des élèves.</span></a>';
+    +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
     h+='<h2>Réglages</h2><form data-form="club" class="inline" novalidate>'
       +'<div class="field"><label for="c-nom">Nom du club</label><input id="c-nom" name="nom" maxlength="40" autocomplete="off" value="'+esc(S.club.nom||"")+'"></div>'

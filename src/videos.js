@@ -1,6 +1,6 @@
-/* ===== Les gestes en vidéo, pour les élèves du Niveau 1 =====
+/* ===== Les leçons : les gestes du Niveau 1 en vidéo, pour les élèves =====
    Une section à part : les élèves y entrent avec le code des élèves de leur club, qui n'ouvre rien d'autre.
-   On n'y voit aucun élève ni aucune donnée du club. Les moniteurs y passent par l'onglet Club.
+   On n'y voit aucun élève ni aucune donnée du club. Les moniteurs y passent par l'onglet Leçons.
    Les titres et les temps sont ceux des vidéos. Ils viennent du livre « Plongée Plaisir, Initiateur » et des fiches du club,
    reformulés. La liste ci-dessous est tirée des scènes par videos/sources/extraire.cjs : on ne la retouche pas à la main.
    f : le nom des fichiers dans videos/ (la vidéo en .mp4, sa vignette en .jpg). s : la durée en secondes. */
@@ -55,8 +55,7 @@ function vignetteVideo(v){
 }
 function viewVideos(){
   const m=moniteurLa();
-  let h=(m?'<a class="back" href="#club" data-go="club">Club</a>':"")
-    +'<h1 id="videos-titre">Les gestes du Niveau 1 en vidéo</h1><p class="sub" id="videos-sub">À regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
+  let h='<h1 id="videos-titre">Leçons du Niveau 1</h1><p class="sub" id="videos-sub">Les gestes en vidéo, à regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
   if(m){const l=lienEleves();h+='<div class="box partage" id="videos-partage"><p>Vos élèves entrent par le lien du club, avec le code des élèves. Ce code n\'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves.</p><p><code id="videos-lien">'+esc(l.replace(/^https?:\/\//,""))+'</code></p>'
     +'<div class="actions"><button type="button" class="btn" id="videos-copier" data-action="copier-lien" data-texte="'+esc(l)+'">Copier le lien</button></div></div>';}
   VIDEO_FAMILLES.forEach(F=>{h+='<h2 id="fam-'+F[0]+'">'+esc(F[1])+'</h2><ul class="vids">'+VIDEOS.filter(v=>v.fam===F[0]).map(vignetteVideo).join("")+'</ul>';});
@@ -66,7 +65,7 @@ function viewVideos(){
   return h;
 }
 function viewVideo(id){
-  const v=videoDe(id),retour='<a class="back" href="#videos" data-go="videos">Les gestes en vidéo</a>';
+  const v=videoDe(id),retour='<a class="back" href="#lecons" data-go="lecons">Leçons</a>';
   if(!v)return retour+'<p class="empty" id="video-absente">Cette vidéo n\'existe pas ou a changé de nom.</p>';
   const sv=VIDEOS[VIDEOS.indexOf(v)+1];
   return retour+'<h1 id="video-titre">'+esc(v.t)+'</h1><p class="sub" id="video-sub">'+esc((v.st?v.st+". ":"")+v.s+" secondes, sans son.")+'</p>'
@@ -74,7 +73,7 @@ function viewVideo(id){
     +'<h2>Les temps du geste</h2><ol class="temps" id="video-temps">'+v.temps.map((e,k)=>'<li><span class="num">'+(k+1)+'</span><div><h3>'+esc(e[0])+'</h3><p>'+esc(e[1])+'</p></div></li>').join("")+'</ol>'
     +'<p class="box ok" id="video-fin">'+esc(v.fin[0]+". "+v.fin[1])+'</p>'
     +'<p class="hint" id="video-rappel">La vidéo prépare la séance. Le geste se travaille dans l\'eau, avec le moniteur.</p>'
-    +(sv?'<h2>Geste suivant</h2><ul class="vids un">'+vignetteVideo(sv)+'</ul>':'<p class="mt16"><a class="link" id="video-tous" href="#videos" data-go="videos">Revenir à tous les gestes</a></p>');
+    +(sv?'<h2>Geste suivant</h2><ul class="vids un">'+vignetteVideo(sv)+'</ul>':'<p class="mt16"><a class="link" id="video-tous" href="#lecons" data-go="lecons">Revenir aux leçons</a></p>');
 }
 /* Copier un lien : le presse-papiers s'il répond, sinon on dit de le recopier. */
 function copierLien(t){
