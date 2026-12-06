@@ -2,39 +2,53 @@
 <html lang="fr"><head><meta charset="utf-8"><title>Équilibrer ses oreilles</title><link rel="stylesheet" href="charte.css"><script src="charte.js"></script></head>
 <body><script>
 // D'après la fiche 41 du livre (le baptême, la manœuvre de Valsalva expliquée au débutant) et les fiches 18 et 28.
-const OX=330,OY=540,SC=1.3,HS=1.08,PIV=[-40,225],DUREE=27;
+// La méthode sans les mains (avaler sa salive, bouger la mâchoire) vient de Seb, le 6 décembre 2026. Le livre ne la détaille pas.
+const OX=330,OY=540,SC=1.3,HS=1.08,PIV=[-40,225],DUREE=33;
 function W(lx,ly,th){const r=th*Math.PI/180,dx=lx-PIV[0],dy=ly-PIV[1],c=Math.cos(r),s=Math.sin(r);return [OX+SC*(PIV[0]+dx*c-dy*s),OY+SC*(PIV[1]+dx*s+dy*c)];}
 const tourne=(p,a)=>{const r=a*Math.PI/180;return [p[0]*Math.cos(r)-p[1]*Math.sin(r),p[0]*Math.sin(r)+p[1]*Math.cos(r)];};
 const bump=(t,a,b,d)=>ease((t-a)/(d||.25))-ease((t-b)/(d||.25));
 CH.monter({titre:"Équilibrer ses oreilles",sousTitre:"À la descente",duree:DUREE,etapes:[
-  {s:0,e:2.2,n:"N1",h:"Équilibrer ses oreilles",p:"À la descente, sans attendre la gêne"},
+  {s:0,e:2.2,n:"N1",h:"Équilibrer ses oreilles",p:"Deux méthodes, sans attendre la gêne"},
   {s:2.2,e:7,n:"1",h:"Dès que l'on descend",p:"La pression de l'eau se sent vite dans les oreilles, comme en avion."},
-  {s:7,e:12,n:"2",h:"Pincer le nez et souffler doucement",p:"Entre le pouce et l'index, comme pour se moucher, sans à-coup."},
-  {s:12,e:17,n:"3",h:"Recommencer tout au long de la descente",p:"Sans attendre la gêne, ou dès qu'elle apparaît."},
-  {s:17,e:23.5,n:"4",h:"Ça ne passe pas ? Remonter un peu",p:"On fait signe, on montre l'oreille, puis on réessaie en douceur."},
-  {s:23.5,e:27,n:"ok",h:"Oreilles équilibrées",p:"De temps en temps, on souffle aussi un peu d'air dans le masque."}]});
-$("camera").innerHTML='<g id="tete">'+CH.tete()+'<g transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g>'+CH.masque()+'</g><g id="tuyauG"></g>'
+  {s:7,e:13,n:"2",h:"Avaler sa salive ou bouger la mâchoire",p:"Comme pour bâiller. Sans effort, surtout dans les tout premiers mètres."},
+  {s:13,e:18,n:"3",h:"Ou pincer le nez et souffler doucement",p:"Entre le pouce et l'index, comme pour se moucher, sans à-coup."},
+  {s:18,e:23,n:"4",h:"Recommencer tout au long de la descente",p:"Sans attendre la gêne, ou dès qu'elle apparaît."},
+  {s:23,e:29.5,n:"5",h:"Ça ne passe pas ? Remonter un peu",p:"On fait signe, on montre l'oreille, puis on réessaie en douceur."},
+  {s:29.5,e:33,n:"ok",h:"Oreilles équilibrées",p:"De temps en temps, on souffle aussi un peu d'air dans le masque."}]});
+// La mâchoire qui bouge : une copie de la tête, découpée sous la bouche, qui pivote un peu devant l'articulation.
+$("camera").innerHTML='<clipPath id="machClip"><path d="M 222,98 L 150,100 L 60,108 L -12,112 L -24,118 L 6,170 L 56,214 L 110,216 L 166,214 L 212,186 L 220,140 Z"/></clipPath>'
+ +'<g id="tete">'+CH.tete()+'<g id="machoire" clip-path="url(#machClip)">'+CH.tete().replace(/ id="[^"]*"/g,"")+'</g><g id="gorge"></g><g id="detG" transform="translate('+CH.DET_BOUCHE[0]+' '+CH.DET_BOUCHE[1]+')">'+CH.detendeur()+'</g>'+CH.masque()+'</g><g id="tuyauG"></g>'
  +'<g id="ondes" fill="none" stroke-width="5"></g><g id="bulles"></g><g id="brasG"></g><g id="main" opacity="0" filter="url(#omb)">'+CH.mainPrise()+'</g><g id="brasS"></g><g id="signe" opacity="0">'+CH.mainPlat()+'</g><g id="brasM"></g><g id="montre" opacity="0">'+CH.mainIndex()+'</g>';
-$("ecran").innerHTML=CH.jaugeSvg()+CH.etiquette("etiqGene","la pression appuie")+CH.etiquette("etiqPasse","ça passe")+CH.etiquette("etiqEncore","encore")+CH.etiquette("etiqBloque","ça bloque")+CH.etiquette("etiqSigne","ça ne va pas")+CH.etiquette("etiqOreille","on montre l'oreille")+CH.etiquette("etiqMasque","un peu d'air dans le masque");
+$("ecran").innerHTML=CH.jaugeSvg()+CH.etiquette("etiqGene","la pression appuie")+CH.etiquette("etiqPasse","ça passe")+CH.etiquette("etiqEncore","encore")+CH.etiquette("etiqBloque","ça bloque")+CH.etiquette("etiqSigne","ça ne va pas")+CH.etiquette("etiqOreille","on montre l'oreille")+CH.etiquette("etiqMasque","un peu d'air dans le masque")+CH.etiquette("etiqAvale","on avale sa salive")+CH.etiquette("etiqMach","ou on bouge la mâchoire");
 // La profondeur, de 0 à la surface à 1 au fond. On descend par étapes, et on remonte un peu quand l'oreille bloque.
-const prof=t=>.12+.22*ease((t-2.6)/3.8)+.28*ease((t-12.2)/4.4)+.1*ease((t-17.2)/1)-.13*ease((t-20.6)/1.2)+.2*ease((t-23.2)/3.4);
+const prof=t=>.1+.14*ease((t-2.6)/3.8)+.08*ease((t-9.2)/1.5)+.28*ease((t-18.2)/4.4)+.1*ease((t-23.2)/1)-.13*ease((t-26.6)/1.2)+.2*ease((t-29.2)/3.4);
 const sens=t=>{const d=prof(t+.05)-prof(t-.05);return d>.002?1:d<-.002?-1:0;};
 // La main au nez : présente, puis qui pince. Les équilibrages réussis, et la gêne qui monte entre deux.
-const mainLa=t=>bump(t,7.5,11.4,.8)+bump(t,12.8,16.6,.6)+bump(t,17.8,19,.5)+bump(t,21.6,23.2,.5);
-const REUSSIS=[9.8,13.9,15.7,22.6],pince=t=>bump(t,8.6,10.6,.3)+bump(t,13.5,14.3,.2)+bump(t,15.3,16.1,.2)+bump(t,18.2,18.9,.2)+bump(t,22.2,23,.2);
-const gene=t=>.75*bump(t,4.2,9.7,.9)+.55*bump(t,12.9,13.8,.5)+.5*bump(t,14.8,15.6,.4)+bump(t,17.5,21.6,.6);
-const signeK=t=>bump(t,19.1,20.5,.35),zoomK=t=>bump(t,7.6,11.2,.9),FOC=W(110,40,0),CIB=[470,500],ZMAX=.22,CLINS=[3.3,6.4,11.5,16.8,21,25.6];
+const mainLa=t=>bump(t,13.5,17.4,.8)+bump(t,18.8,22.6,.6)+bump(t,23.8,25,.5)+bump(t,27.6,29.2,.5);
+const REUSSIS=[8.9,12,15.8,19.9,21.7,28.6],pince=t=>bump(t,14.6,16.6,.3)+bump(t,19.5,20.3,.2)+bump(t,21.3,22.1,.2)+bump(t,24.2,24.9,.2)+bump(t,28.2,29,.2);
+const gene=t=>.7*bump(t,4.2,8.8,.9)+.6*bump(t,9.9,11.9,.6)+.7*bump(t,13.2,15.7,.6)+.55*bump(t,18.9,19.8,.5)+.5*bump(t,20.8,21.6,.4)+bump(t,23.5,27.6,.6);
+// Sans les mains : on avale (la gorge monte puis redescend), ou on bouge la mâchoire, deux fois. La caméra recule pour montrer la gorge.
+const avale=t=>bump(t,7.9,8.7,.3),machEnv=t=>bump(t,10.5,11.9,.2),mach=t=>machEnv(t)*(.5-.5*Math.cos(6.2832*(t-10.5)/.7)),reculK=t=>bump(t,7,12.5,.7),CIB2=[490,511];
+const signeK=t=>bump(t,25.1,26.5,.35),zoomK=t=>bump(t,13.6,17.2,.9),FOC=W(110,40,0),CIB=[470,500],ZMAX=.22,CLINS=[3.3,6.2,10,17.5,22.8,27.7,31.6];
 const BULLES=[];{const R=alea(23);const salve=(t0,t1,n)=>{for(let i=0;i<n;i++)BULLES.push({b:t0+(t1-t0)*R(),r:6+9*R(),v:150+90*R(),dx:(R()-.3)*30,ph:R()*6.28,w:6+9*R(),ox:(R()-.5)*20,oy:(R()-.5)*10});};
-  [[.3,1.4,11],[4.8,5.9,11],[10.8,11.8,12],[16.3,17.2,10],[23.6,24.5,11]].forEach(x=>salve(x[0],x[1],x[2]));
-  const m=(t0,t1,n)=>{for(let i=0;i<n;i++)BULLES.push({nez:1,b:t0+(t1-t0)*R(),r:3+4*R(),v:110+60*R(),dx:0,ph:R()*6.28,w:4+5*R(),ox:(R()-.5)*14,oy:(R()-.5)*6});};m(24.9,25.9,12);}
+  [[.3,1.4,11],[4.8,5.9,11],[9.2,10,9],[12.3,13.1,9],[16.8,17.8,12],[22.3,23.2,10],[29.6,30.5,11]].forEach(x=>salve(x[0],x[1],x[2]));
+  const m=(t0,t1,n)=>{for(let i=0;i<n;i++)BULLES.push({nez:1,b:t0+(t1-t0)*R(),r:3+4*R(),v:110+60*R(),dx:0,ph:R()*6.28,w:4+5*R(),ox:(R()-.5)*14,oy:(R()-.5)*6});};m(30.9,31.9,12);}
 function render(t){
   t=clamp(t,0,DUREE);CH.fond(t);CH.ui(t);CH.clin(t,CLINS);
   const k=prof(t);CH.defile(-760*k);CH.jauge(ease((t-2.3)/.5),k,sens(t));
   const th=1.2*Math.sin(t*.8),TT="translate("+OX+" "+(OY+4*Math.sin(t*1.1)).toFixed(1)+") scale("+SC+") rotate("+th.toFixed(3)+" "+PIV[0]+" "+PIV[1]+")";
   $("tete").setAttribute("transform",TT);
-  const zk=zoomK(t),Z=1+ZMAX*zk,cx=mix(FOC[0],CIB[0],zk),cy=mix(FOC[1],CIB[1],zk);CH.camera(Z,cx,cy,FOC);
+  const zk=zoomK(t),rk=reculK(t),Z=1+ZMAX*zk-.08*rk,cx=FOC[0]+(CIB[0]-FOC[0])*zk+(CIB2[0]-FOC[0])*rk,cy=FOC[1]+(CIB[1]-FOC[1])*zk+(CIB2[1]-FOC[1])*rk;CH.camera(Z,cx,cy,FOC);
+  // la mâchoire et la gorge
+  const mc=mach(t),av=avale(t),avOp=bump(t,7.7,8.9,.25);
+  $("machoire").setAttribute("transform","translate("+(8*mc).toFixed(2)+" 0) rotate("+(2.6*mc).toFixed(3)+" -5 20)");
+  $("detG").setAttribute("transform","translate("+(CH.DET_BOUCHE[0]+1.5*mc).toFixed(2)+" "+(CH.DET_BOUCHE[1]+3.5*mc).toFixed(2)+")");
+  let go="";
+  if(avOp>.01){const gy=240-18*av;go+='<ellipse cx="50" cy="'+gy.toFixed(1)+'" rx="10" ry="17" fill="#FFF2E6" opacity="'+(.34*avOp).toFixed(3)+'" filter="url(#f3)"/><g transform="translate(92 '+(gy+2).toFixed(1)+')" fill="none" stroke="#DCD7FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="'+(.95*avOp).toFixed(3)+'"><path d="M 0,13 L 0,-13 M -7,-5 L 0,-13 L 7,-5"/></g>';}
+  if(machEnv(t)>.01){const mo=(.9*machEnv(t)).toFixed(3);go+='<g fill="none" stroke="#DCD7FF" stroke-width="4.5" stroke-linecap="round" opacity="'+mo+'" transform="translate('+(3*mc).toFixed(1)+' '+(9*mc).toFixed(1)+')"><path d="M 150,226 C 176,228 204,214 220,190"/><path d="M 168,242 C 194,240 222,224 236,200" opacity=".55"/></g>';}
+  $("gorge").innerHTML=go;
   const ecran=p=>[(p[0]-FOC[0])*Z+cx,(p[1]-FOC[1])*Z+cy];
-  const d0=W(324,150,th),fin=[900,1000];$("tuyauG").innerHTML=CH.tuyau("M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+95).toFixed(1)+","+(d0[1]+40).toFixed(1)+" "+(fin[0]+30)+","+(fin[1]-240)+" "+fin[0]+","+fin[1]);
+  const d0=W(324,150,th),fin=[900,1000];d0[0]+=SC*1.5*mc;d0[1]+=SC*3.5*mc;$("tuyauG").innerHTML=CH.tuyau("M "+d0[0].toFixed(1)+","+d0[1].toFixed(1)+" C "+(d0[0]+95).toFixed(1)+","+(d0[1]+40).toFixed(1)+" "+(fin[0]+30)+","+(fin[1]-240)+" "+fin[0]+","+fin[1]);
   // l'oreille : la pression qui appuie, en orange, puis l'équilibre retrouvé, en clair
   const or=W(-29,14,th),g=gene(t);let o="";
   if(g>.01)o+=[0,.5].map(d=>{const q=(t*.9+d)%1;return '<circle cx="'+or[0].toFixed(1)+'" cy="'+or[1].toFixed(1)+'" r="'+(74-48*q).toFixed(1)+'" stroke="#FFB45E" opacity="'+(g*(.25+.75*q)*.95).toFixed(3)+'"/>';}).join("");
@@ -50,7 +64,7 @@ function render(t){
   $("signe").setAttribute("transform","translate("+sx.toFixed(1)+" "+sy.toFixed(1)+") rotate("+sa.toFixed(2)+") scale("+HS+") translate(-128 8)");
   const w0=tourne([(259-128)*HS,(7+8)*HS],sa);$("brasS").innerHTML=CH.bras(sx+w0[0],sy+w0[1],1120,1010,74);
   // puis l'index qui montre l'oreille
-  const mk=bump(t,20.5,21.5,.3),ma=60,mu=tourne([1,0],ma),mt=[or[0]+mu[0]*(60+5*Math.sin(t*9))+(1-mk)*90,or[1]+mu[1]*(60+5*Math.sin(t*9))+(1-mk)*160],mw=tourne([259*HS,8*HS],ma);
+  const mk=bump(t,26.5,27.5,.3),ma=60,mu=tourne([1,0],ma),mt=[or[0]+mu[0]*(60+5*Math.sin(t*9))+(1-mk)*90,or[1]+mu[1]*(60+5*Math.sin(t*9))+(1-mk)*160],mw=tourne([259*HS,8*HS],ma);
   $("montre").setAttribute("opacity",clamp(mk*1.6).toFixed(3));$("brasM").setAttribute("opacity",clamp(mk*1.6).toFixed(3));
   $("montre").setAttribute("transform","translate("+mt[0].toFixed(1)+" "+mt[1].toFixed(1)+") rotate("+ma+") scale("+HS+")");
   $("brasM").innerHTML=CH.bras(mt[0]+mw[0],mt[1]+mw[1],mt[0]+mw[0]+170,mt[1]+mw[1]+330,74);
@@ -59,12 +73,15 @@ function render(t){
   // les étiquettes
   const eo=ecran(or),en=ecran(W(264,60,th));
   CH.placer("etiqGene",bump(t,4.6,6.8),eo[0]-8,eo[1]-62,eo[0]-150,eo[1]-170);
-  CH.placer("etiqPasse",bump(t,9.9,11.5)+bump(t,22.7,23.4),eo[0]-8,eo[1]-62,eo[0]-110,eo[1]-170);
-  CH.placer("etiqEncore",bump(t,13.95,14.8)+bump(t,15.75,16.6),eo[0]-8,eo[1]-62,eo[0]-100,eo[1]-170);
-  CH.placer("etiqBloque",bump(t,17.9,19.2),eo[0]-8,eo[1]-62,eo[0]-120,eo[1]-170);
-  CH.placer("etiqSigne",bump(t,19.3,20.5),sx-10,sy-52,sx-190,sy-150);
-  CH.placer("etiqOreille",bump(t,20.5,21.8),eo[0]-8,eo[1]-62,eo[0]-190,eo[1]-170);
-  CH.placer("etiqMasque",bump(t,24.8,26.5),en[0]+16,en[1]+6,en[0]-330,en[1]+178);
+  CH.placer("etiqPasse",bump(t,8.95,9.7)+bump(t,12.05,12.8)+bump(t,15.9,17.5)+bump(t,28.7,29.4),eo[0]-8,eo[1]-62,eo[0]-110,eo[1]-170);
+  CH.placer("etiqEncore",bump(t,19.95,20.8)+bump(t,21.75,22.6),eo[0]-8,eo[1]-62,eo[0]-100,eo[1]-170);
+  CH.placer("etiqBloque",bump(t,23.9,25.2),eo[0]-8,eo[1]-62,eo[0]-120,eo[1]-170);
+  CH.placer("etiqSigne",bump(t,25.3,26.5),sx-10,sy-52,sx-190,sy-150);
+  CH.placer("etiqOreille",bump(t,26.5,27.8),eo[0]-8,eo[1]-62,eo[0]-190,eo[1]-170);
+  CH.placer("etiqMasque",bump(t,30.8,32.5),en[0]+16,en[1]+6,en[0]-330,en[1]+178);
+  const eg=ecran(W(62,236,th)),em=ecran(W(128,176,th));
+  CH.placer("etiqAvale",bump(t,7.6,8.9),eg[0]+12,eg[1],eg[0]+30,eg[1]+58);
+  CH.placer("etiqMach",bump(t,10.4,12),em[0],em[1]+8,eg[0]+30,eg[1]+58);
 }
 document.fonts.ready.then(()=>render(0));render(0);
 </script></body></html>

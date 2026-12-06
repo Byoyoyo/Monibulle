@@ -15,7 +15,7 @@ Carré de 1080 px, 30 images par seconde, sans son.
 - `dissociation-bucco-nasale-tuba.mp4`, 25 secondes. En surface, au tuba, sans masque, là où l'on a pied. Fiche 13 du livre.
 - `tuba.mp4`, 24 secondes. Respirer sur le tuba, puis le vider d'un coup sec. Fiche 16 du livre.
 - `passage-embout-tuba.mp4`, 30 secondes. De l'embout au tuba, puis du tuba à l'embout. Fiche 17 du livre.
-- `equilibrer-ses-oreilles.mp4`, 27 secondes. Pincer le nez et souffler doucement, tout au long de la descente. Si ça ne passe pas, on fait signe, on montre l'oreille, on remonte un peu et on réessaie. Fiche 41 du livre, pages 157, 161 et 163.
+- `equilibrer-ses-oreilles.mp4`, 33 secondes. Deux méthodes. D'abord avaler sa salive ou bouger la mâchoire, comme pour bâiller, sans effort, surtout dans les tout premiers mètres. Cette méthode vient de Seb (6 décembre 2026), le livre ne la détaille pas. Puis pincer le nez et souffler doucement, tout au long de la descente. Si ça ne passe pas, on fait signe, on montre l'oreille, on remonte un peu et on réessaie. Fiche 41 du livre, pages 157, 161 et 163.
 - `remonter-en-expirant.mp4`, 26 secondes. La remontée en expiration contrôlée du Niveau 1, embout en bouche. Fiche 29 du livre. La vidéo ne parle jamais de panne d'air, le livre demande de ne pas justifier l'exercice ainsi.
 
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
