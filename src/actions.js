@@ -4,28 +4,28 @@ const A={
   "copier-lien"(b){copierLien(b.dataset.texte||"");},
   /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
   "soir-etape"(b){
-    const Z=soir(),e=+b.dataset.e,deb=soirNiv()==="D";if(e>1&&!soirIds().length)return;
+    const Z=soir(),e=+b.dataset.e,deb=!soirAutres();if(e>1&&!soirIds().length)return;
     if(deb&&Z.etape===3&&e!==3)soirNotes({keep:true});
     if(!deb&&e===3)soirDebrief();
     Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}
   },
-  /* Le niveau de la séance se choisit en tête de la palanquée. Chaque niveau retrouve ses élèves déjà choisis. */
-  "soir-niveau"(b){const Z=soir(),n=b.dataset.n;Z.niv=NIV_SOIR.indexOf(n)>=0?n:"D";Z.etape=1;Z.plus="";soirGarder();render();},
+  /* En tête de la palanquée, les débutants seuls ou tous les élèves du club. */
+  "soir-niveau"(b){const Z=soir();Z.niv=b.dataset.n==="T"?"T":"D";Z.etape=1;Z.plus="";soirGarder();render();},
   "soir-recopier"(){
     const Z=soir(),P=niveauS().plan;if(!P)return;
     Z.fait=((String(Z.fait||"").trim()?String(Z.fait).trim()+"\n\n":"")+texteNiveau(P)).slice(0,CN_MAX.fait);soirGarder();render();
   },
-  /* Le débrief d'une séance Niveau 1, 2 ou 3 : une ligne du carnet, avec la palanquée pour participants.
+  /* Le débrief d'une palanquée où plonge un élève Niveau 1, 2 ou 3 : une ligne du carnet, avec la palanquée pour participants.
      Enregistrée deux fois le même jour, c'est la même ligne qui est mise à jour. */
   "soir-carnet"(){
-    const Z=soir(),niv=soirNiv(),ids=soirIds();
-    if(niv==="D"||!ids.length||S.carnetKo||readOnly())return;
+    const Z=soir(),ids=soirIds();
+    if(!soirAutres()||!ids.length||S.carnetKo||readOnly())return;
     if(!actifM()){S.after=()=>A["soir-carnet"]();openChooser();return;}
     const vu=Z.sortie?S.sorties.get(Z.sortie):null,avant=vu&&peutModifierSortie(vu)?vu:null;
     const fait=String(Z.fait||"").trim().slice(0,CN_MAX.fait),lieu=String(Z.lieu||"").trim().slice(0,CN_MAX.lieu);
     const id=avant?Z.sortie:newId("s"),date=S.seance>todayISO()?todayISO():S.seance;
     const data={date:date,lieu:lieu,mon:avant?String(avant.mon||""):S.actif,monNom:avant?String(avant.monNom||""):actifM().nom,
-      parts:ids.map(i=>({nom:S.eleves.get(i).nom,niv:niv})),fait:fait,cree:avant?avant.cree||now():now(),maj:now()};
+      parts:ids.map(i=>({nom:S.eleves.get(i).nom,niv:niveauDe(S.eleves.get(i))})),fait:fait,cree:avant?avant.cree||now():now(),maj:now()};
     Z.sortie=id;Z.etape=1;soirGarder();
     go("carnet");
     saved(setDoc("sorties",id,data));
@@ -254,7 +254,8 @@ const F={
       patchDoc("eleves",id,Object.assign({nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()},e&&niveauDe(e)!==nv?{niv:nv==="D"?"":nv}:{}));toast("Élève mis à jour");
     }else{
       const nid=newId("e");
-      setDoc("eleves",nid,Object.assign({nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()},nv==="D"?{}:{niv:nv}));
+      // Ajouté par un moniteur, l'élève l'a pour référent. L'administrateur, lui, le choisit ensuite sur la fiche.
+      setDoc("eleves",nid,Object.assign({nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()},nv==="D"?{}:{niv:nv},!peutGerer()&&S.actif?{ref:S.actif}:{}));
       toast("Élève ajouté");
     }
   },
@@ -314,13 +315,15 @@ document.addEventListener("click",ev=>{
   const b=t.closest("[data-action]");
   if(!b||b.disabled)return;
   const nom=b.getAttribute("data-action"),h=A[nom];
-  if(h&&RESERVE_ADMIN.indexOf(nom)>=0&&!peutGerer()){ev.preventDefault();toast("Réservé à l'administrateur.","err");return;}
+  if(h&&((RESERVE_ADMIN.indexOf(nom)>=0&&!peutGerer())||(nom==="ajouter-eleve"&&!peutAjouterEleve()))){ev.preventDefault();toast("Réservé à l'administrateur.","err");return;}
   if(h){ev.preventDefault();h(b,ev);}
 });
 document.addEventListener("submit",ev=>{
   const f=ev.target;ev.preventDefault();
   const h=f&&f.dataset?F[f.dataset.form]:null;
-  if(h&&FORMS_ADMIN.indexOf(f.dataset.form)>=0&&!peutGerer()){toast("Réservé à l'administrateur.","err");return;}
+  // Un moniteur enregistre un nouvel élève. Tout autre formulaire de gestion reste à l'administrateur.
+  const ajout=f&&f.dataset&&f.dataset.form==="eleve"&&!f.dataset.id&&peutAjouterEleve();
+  if(h&&FORMS_ADMIN.indexOf(f.dataset.form)>=0&&!peutGerer()&&!ajout){toast("Réservé à l'administrateur.","err");return;}
   if(h){if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}h(f);}
 });
 document.addEventListener("input",ev=>{

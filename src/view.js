@@ -849,7 +849,7 @@ function viewClub(){
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
   const nm=moniteursActifs().length;
   let h='<h1>Club</h1>'
-    +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
+    +'<p class="box note-admin" id="note-admin">Un moniteur ajoute des élèves. Pour modifier ou retirer un élève, et pour gérer les moniteurs et les réglages du club, il faut le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){

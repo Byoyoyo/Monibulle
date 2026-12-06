@@ -5,6 +5,7 @@ rules_version = '2';
 // Un troisième compte, eleves.<identifiant>@…, sert aux élèves : il ouvre leur section du site et n'a aucun droit ici.
 // Il ne lit que la fiche du club, son nom et son logo, comme n'importe qui.
 // Dans un club, le moniteur lit tout et note les séances : sur un élève, il ne change que les compétences et le journal.
+// Il peut aussi ajouter un élève, avec une fiche neuve. Modifier une fiche, l'archiver ou la supprimer reste à l'administrateur.
 // L'administrateur du club gère en plus les élèves, les moniteurs et les réglages. Personne ne voit le club voisin.
 // Le compte de la plateforme, plateforme@…, est le seul à ouvrir un club, en créant sa fiche clubs/<identifiant>.
 // Il ne lit ni n'écrit rien dans l'espace d'un club.
@@ -16,6 +17,14 @@ service cloud.firestore {
     // Noter une séance ne touche qu'aux compétences (comp), au journal (j) et à la date de mise à jour (maj).
     function noteSeulement() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comp', 'j', 'maj']);
+    }
+    // Un moniteur ajoute un élève : une fiche neuve, avec un nom, non archivée, sans compétence ni journal déjà remplis.
+    function eleveNeuf() {
+      return request.resource.data.keys().hasOnly(['nom', 'groupe', 'formation', 'debut', 'archive', 'comp', 'j', 'cree', 'maj', 'niv', 'ref'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 60
+        && request.resource.data.archive == false
+        && request.resource.data.comp is map && request.resource.data.comp.size() == 0
+        && request.resource.data.j is map && request.resource.data.j.size() == 0;
     }
     // L'administrateur d'un club ne touche, dans sa fiche, qu'à son nom (60 caractères au plus) et à son logo.
     // Le logo est une petite image rangée dans la fiche elle-même (PNG, JPEG ou WebP, 70 000 caractères au plus), ou rien.
@@ -64,7 +73,8 @@ service cloud.firestore {
       // Dans l'espace d'un club, on regarde d'abord qui demande, puis si le club est ouvert.
       match /eleves/{id} {
         allow read: if membreDe(c) && ouvert(c);
-        allow create, delete: if adminDe(c) && ouvert(c);
+        allow create: if (adminDe(c) || (moniteurDe(c) && eleveNeuf())) && ouvert(c);
+        allow delete: if adminDe(c) && ouvert(c);
         allow update: if (adminDe(c) || (moniteurDe(c) && noteSeulement())) && ouvert(c);
       }
       match /moniteurs/{id} {

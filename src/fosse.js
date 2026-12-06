@@ -725,7 +725,7 @@ function niveauCorps(o){
   // La profondeur ne survit pas à un changement de lieu : on repart de la plus courante, 2 m en piscine, 20 m au-delà.
   if(profs.indexOf(Z.prof)<0)Z.prof=bassin?"2":profs.indexOf("20")>=0?"20":profs[profs.length-1];
   const C=cadreNv();
-  let h=retour+(ici?'<h2>MFT de référence</h2><p class="sub" id="nv-ref">Celui du niveau de la palanquée est déjà choisi. Vous pouvez en changer.</p>'
+  let h=retour+(ici?'<h2>MFT de référence</h2><p class="sub" id="nv-ref">Le MFT de chaque niveau de la palanquée est déjà choisi. Vous pouvez en changer.</p>'
       :'<p class="sub">L\'assistant propose un déroulé à partir des MFT de la FFESSM. Cette séance ne touche pas au suivi des élèves.</p>'
       +'<h2>Niveaux présents</h2><p class="sub">Un seul, ou plusieurs ensemble.</p>')+'<ul class="etiquettes" id="nv-nivs">'
     +NIV_F.map(n=>'<li><button type="button" class="etq geste" id="nv-niv-'+n+'" data-action="nv-niv" data-n="'+n+'" aria-pressed="'+(Z.nivs.indexOf(n)>=0)+'">'+niveauMFT(n).nom+'</button></li>').join("")+'</ul>'
@@ -779,7 +779,7 @@ function seancePrete(Z,conf,C){
     Z.plan=Object.assign({cadre:{alertes:C.alertes,regles:C.regles},requis:C.requis,txt:res.slice(0,6000),ts:now()},conf);
     niveauGarder();render();
     const p=$("#nv-plan");
-    if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet "+(NAV2&&soirNiv()!=="D"&&soir().etape===2?"Séance":"Programmes")+".");
+    if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet "+(NAV2&&soirAutres()&&soir().etape===2?"Séance":"Programmes")+".");
   };
 }
 function lancerNiveau(){

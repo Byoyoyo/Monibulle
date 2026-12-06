@@ -234,7 +234,10 @@ const S={
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
 const peutGerer=()=>!SITE||S.admin;
-const RESERVE_ADMIN=["logo-choisir","logo-retirer","clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+/* Ajouter un élève est ouvert aux moniteurs (demande de Seb, le 6 décembre 2026). Modifier sa fiche, l'archiver ou le supprimer
+   reste à l'administrateur. Le compte des élèves et celui de la plateforme n'ajoutent personne. */
+const peutAjouterEleve=()=>peutGerer()||(!S.eleve&&!S.plateforme);
+const RESERVE_ADMIN=["logo-choisir","logo-retirer","clore-eleve","clore","nouvelle-saison","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
 const FORMS_ADMIN=["eleve","moniteur","club","saison"];
 let db=null,downloads=null;
 

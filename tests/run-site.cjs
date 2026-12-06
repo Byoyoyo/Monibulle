@@ -723,7 +723,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
   const errors7 = [];
   surveiller(pm, errors7);
   await police(pm);
-  await step('avec le code moniteur : on note les séances, mais on ne gère ni les élèves, ni les moniteurs, ni le club', async () => {
+  await step('avec le code moniteur : on note les séances et on peut ajouter un élève, mais on ne gère ni les fiches, ni les moniteurs, ni le club', async () => {
     await pm.goto(srv.url + '/');
     await pm.waitForSelector('#k-code');
     await connexion(pm, CODE_MON);
@@ -733,7 +733,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pm.evaluate(() => document.body.classList.contains('pas-admin')), true);
     await pm.click('#tab-promo');
     await pm.waitForSelector('#row-e1');
-    assert.strictEqual(await pm.locator('#add-eleve').isHidden(), true, 'pas d\'ajout d\'élève');
+    assert.strictEqual(await pm.locator('#add-eleve').isVisible(), true, 'un moniteur ajoute un élève');
     await pm.click('#row-e1');
     await pm.waitForSelector('#comp-c1');
     assert.strictEqual(await pm.locator('#edit-eleve').isHidden(), true, 'pas de modification du dossier');
@@ -743,7 +743,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pm.locator('#noter-eleve').isVisible(), true);
     await pm.click('#tab-club');
     await pm.waitForSelector('#go-mon');
-    assert.match(await txt(pm, '#note-admin'), /^Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur\. Pour l'utiliser, déconnectez-vous puis entrez ce code\.$/);
+    assert.match(await txt(pm, '#note-admin'), /^Un moniteur ajoute des élèves\. Pour modifier ou retirer un élève, et pour gérer les moniteurs et les réglages du club, il faut le code administrateur\. Pour l'utiliser, déconnectez-vous puis entrez ce code\.$/);
     assert.strictEqual(await pm.locator('#club-save').isHidden(), true, 'les réglages du club ne se modifient pas');
     assert.strictEqual(await pm.locator('#mode-admin').count(), 0);
     await pm.click('#go-mon');
@@ -789,7 +789,13 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
       const essai = async (nom, f) => { try { await f(); out[nom] = 'ok'; } catch (e) { out[nom] = e.code; } };
       await essai('renommer', () => fs.doc('clubs/lpc/eleves/e1').update(new FP('nom'), 'Autre nom'));
       await essai('archiver', () => fs.doc('clubs/lpc/eleves/e1').update(new FP('archive'), true, new FP('maj'), 'x'));
+      // Un moniteur n'ajoute qu'une fiche neuve : ni incomplète, ni déjà archivée, ni avec des compétences ou un journal remplis d'avance.
+      const neuve = { nom: 'Nouveau', groupe: '', formation: 'N1', debut: '2026-11-28', archive: false, comp: {}, j: {}, cree: 'a', maj: 'a' };
       await essai('creer', () => fs.doc('clubs/lpc/eleves/e9').set({ nom: 'Nouveau', comp: {}, j: {} }));
+      await essai('creerRempli', () => fs.doc('clubs/lpc/eleves/e9').set(Object.assign({}, neuve, { comp: { c1: { n: 2 } } })));
+      await essai('creerArchive', () => fs.doc('clubs/lpc/eleves/e9').set(Object.assign({}, neuve, { archive: true })));
+      await essai('creerSansNom', () => fs.doc('clubs/lpc/eleves/e9').set(Object.assign({}, neuve, { nom: '' })));
+      await essai('creerAutreChamp', () => fs.doc('clubs/lpc/eleves/e9').set(Object.assign({}, neuve, { admin: true })));
       await essai('supprimer', () => fs.doc('clubs/lpc/eleves/e1').delete());
       await essai('moniteur', () => fs.doc('clubs/lpc/moniteurs/m1').update(new FP('niveau'), 'E4'));
       await essai('ajouterMoniteur', () => fs.doc('clubs/lpc/moniteurs/m9').set({ nom: 'Autre', actif: true }));
@@ -798,9 +804,32 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
       return out;
     });
     const refus = 'permission-denied';
-    assert.deepStrictEqual(r, { renommer: refus, archiver: refus, creer: refus, supprimer: refus, moniteur: refus, ajouterMoniteur: refus, club: refus, noter: 'ok' });
+    assert.deepStrictEqual(r, { renommer: refus, archiver: refus, creer: refus, creerRempli: refus, creerArchive: refus, creerSansNom: refus, creerAutreChamp: refus, supprimer: refus, moniteur: refus, ajouterMoniteur: refus, club: refus, noter: 'ok' });
     const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
     assert.deepStrictEqual([st.docs[LPC + 'eleves/e1'].nom, st.docs[LPC + 'eleves/e1'].archive, st.docs[LPC + 'moniteurs/m1'].niveau, st.docs[LPC + 'club/config'].nom, Object.keys(st.docs).length], ['Camille R.', false, 'E1', 'LPC', 4]);
+  });
+  await step('avec le code moniteur, un élève s\'ajoute avec son niveau : la base l\'accepte, et sa fiche reste à l\'administrateur', async () => {
+    await pm.click('#tab-promo');
+    await pm.waitForSelector('#add-eleve');
+    await pm.click('#add-eleve');
+    await pm.waitForSelector('#e-niv');
+    await pm.fill('#e-nom', 'Léo M.');
+    await pm.selectOption('#e-niv', 'N2');
+    await pm.click('#modal button[type="submit"]');
+    await toastDit(pm, /Élève ajouté/);
+    await carte(pm, 'Léo M.').waitFor();
+    const leo = await idDe(pm, 'Léo M.');
+    await pm.waitForFunction(id => !!JSON.parse(localStorage.getItem('__fauxfb')).docs['clubs/lpc/eleves/' + id], leo);
+    const st = await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')));
+    const d = st.docs[LPC + 'eleves/' + leo];
+    assert.deepStrictEqual([d.nom, d.niv, d.ref, d.archive, d.formation, Object.keys(d.comp).length, Object.keys(d.j).length], ['Léo M.', 'N2', 'm1', false, 'N1', 0, 0]);
+    assert.strictEqual(Object.keys(st.docs).length, 5);
+    assert.strictEqual(await pm.locator('.toast.err').count(), 0, 'aucun refus');
+    // Sa fiche, elle, ne se modifie pas avec le code moniteur.
+    await pm.click('#row-' + leo);
+    await pm.waitForSelector('#pl-niv');
+    assert.strictEqual(await pm.locator('#edit-eleve').isHidden(), true);
+    await noOverflow(pm);
   });
   await step('avec le code administrateur, sur le même appareil : tout est ouvert', async () => {
     await pm.waitForTimeout(700);
@@ -825,7 +854,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     assert.strictEqual(await pm.locator('#club-save').isVisible(), true);
     await pm.click('#tab-promo');
     await ajouterEleve(pm, 'Noa B.');
-    assert.strictEqual(await pm.locator('.card.el').count(), 2);
+    assert.strictEqual(await pm.locator('.card.el').count(), 3);
     assert.strictEqual((await pm.evaluate(() => JSON.parse(localStorage.getItem('__fauxfb')))).user.email, IDENT_ADMIN);
   });
   await step('une base restée fermée sur la page : après le code, la page se relance toute seule et s\'ouvre', async () => {
@@ -840,7 +869,7 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     if (await pm.locator('#qui-m1').count()) await pm.click('#qui-m1');
     await pm.click('#tab-promo');
     await pm.waitForSelector('#row-e1');
-    assert.strictEqual(await pm.locator('.card.el').count(), 2);
+    assert.strictEqual(await pm.locator('.card.el').count(), 3);
   });
   await step('aucune erreur JavaScript (E)', async () => assert.deepStrictEqual(errors7, []));
   await ctx7.close();

@@ -524,7 +524,7 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.click('#qui-' + leo);
     await page.click('#tab-promo');
     await page.waitForSelector('#row-' + nina);
-    assert.strictEqual(await page.locator('#add-eleve').isHidden(), true);
+    assert.strictEqual(await page.locator('#add-eleve').isVisible(), true, 'un moniteur ajoute un élève');
     await page.click('#row-' + nina);
     await page.waitForSelector('#lv-' + nina + '-c1-1');
     await page.click('#lv-' + nina + '-c1-2');

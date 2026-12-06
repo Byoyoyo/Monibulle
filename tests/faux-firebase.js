@@ -34,7 +34,11 @@
       && typeof d.date === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d.date) && typeof d.lieu === 'string' && d.lieu.length <= 80
       && typeof d.mon === 'string' && d.mon.length <= 40 && typeof d.monNom === 'string' && d.monNom.length <= 60
       && Array.isArray(d.parts) && d.parts.length <= 40 && typeof d.fait === 'string' && d.fait.length <= 6000);
-    const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && note())) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a)
+    // Un moniteur ajoute un élève : une fiche neuve, dans les limites de eleveNeuf().
+    const vide = o => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === 0;
+    const neuf = () => avant === undefined && apres !== undefined && Object.keys(apres).every(k => ['nom', 'groupe', 'formation', 'debut', 'archive', 'comp', 'j', 'cree', 'maj', 'niv', 'ref'].indexOf(k) >= 0)
+      && typeof apres.nom === 'string' && apres.nom.length > 0 && apres.nom.length <= 60 && apres.archive === false && vide(apres.comp) && vide(apres.j);
+    const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && (note() || neuf()))) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a)
       : t[0] === 'sorties' ? st.sansCarnet !== true && (a || m) && (lecture || (sortieOk(apres) && (avant === undefined || apres === undefined || avant.mon === apres.mon))) : false;
     if (seg[0] !== 'clubs') return false;
     const pf = mail === 'plateforme' + D, c = seg[1], a = mail === 'admin.' + c + D, m = mail === 'moniteurs.' + c + D;

@@ -267,7 +267,7 @@ button.card{width:100%;text-align:left;cursor:pointer}
 /* Ce qui est réservé à l'administrateur disparaît pour un moniteur. La base refuse de toute façon ces modifications. */
 .note-admin{display:none}
 body.pas-admin .note-admin{display:grid}
-body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifier-eleve"],body.pas-admin [data-action="ajouter-moniteur"],body.pas-admin [data-action="modifier-moniteur"],body.pas-admin [data-action="retirer-moniteur"],body.pas-admin [data-action="supprimer-exemples"],body.pas-admin form[data-form="club"]{display:none}
+body.pas-admin [data-action="modifier-eleve"],body.pas-admin [data-action="ajouter-moniteur"],body.pas-admin [data-action="modifier-moniteur"],body.pas-admin [data-action="retirer-moniteur"],body.pas-admin [data-action="supprimer-exemples"],body.pas-admin form[data-form="club"]{display:none}
 .sea-themes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .sea-themes li{display:grid;gap:2px;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
 .sea-themes b{font-family:var(--display);font-stretch:86%;font-weight:740;font-size:1.15rem}
@@ -430,6 +430,11 @@ button.g-l:active{background:var(--sunk)}
 /* Ma palanquée : plusieurs élèves sur un seul écran */
 .pal-date{margin-top:4px;align-items:center}
 .pal-date .lead{margin:0}
+/* Dans « Tous les élèves », le club est rangé par niveau. Les débutants portent une bande de couleur, en plus de leur titre. */
+.pal-niv{margin:18px 0 0;font-size:1.02rem;font-weight:720;color:var(--muted)}
+.pal-niv.deb{color:var(--encours)}
+.pal-niv+.pal-choix{margin-top:8px}
+.pal-el.deb{box-shadow:inset 7px 0 0 var(--encours-fill);padding-left:20px}
 .pal-choix{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pal-el{display:grid;gap:2px;align-content:center;width:100%;min-height:66px;padding:10px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);cursor:pointer;text-align:left}
 .pal-el .nm{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.14rem;overflow-wrap:anywhere}
@@ -846,7 +851,10 @@ const S={
 /* Gérer les élèves, les moniteurs et les réglages du club est réservé à l'administrateur. Un moniteur prépare et note les séances.
    La règle est appliquée par la base elle-même (firestore.rules) : l'écran ne fait que la suivre. La maquette, sans code, laisse tout faire. */
 const peutGerer=()=>!SITE||S.admin;
-const RESERVE_ADMIN=["logo-choisir","logo-retirer","clore-eleve","clore","nouvelle-saison","ajouter-eleve","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
+/* Ajouter un élève est ouvert aux moniteurs (demande de Seb, le 6 décembre 2026). Modifier sa fiche, l'archiver ou le supprimer
+   reste à l'administrateur. Le compte des élèves et celui de la plateforme n'ajoutent personne. */
+const peutAjouterEleve=()=>peutGerer()||(!S.eleve&&!S.plateforme);
+const RESERVE_ADMIN=["logo-choisir","logo-retirer","clore-eleve","clore","nouvelle-saison","modifier-eleve","archiver-eleve","supprimer-eleve","confirmer-suppression","ajouter-moniteur","modifier-moniteur","retirer-moniteur","supprimer-exemples"];
 const FORMS_ADMIN=["eleve","moniteur","club","saison"];
 let db=null,downloads=null;
 
@@ -2232,7 +2240,7 @@ function viewClub(){
   const ex=Array.from(S.eleves).some(p=>p[1].exemple)||Array.from(S.moniteurs).some(p=>p[1].exemple);
   const nm=moniteursActifs().length;
   let h='<h1>Club</h1>'
-    +'<p class="box note-admin" id="note-admin">Les élèves, les moniteurs et les réglages du club se gèrent avec le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
+    +'<p class="box note-admin" id="note-admin">Un moniteur ajoute des élèves. Pour modifier ou retirer un élève, et pour gérer les moniteurs et les réglages du club, il faut le code administrateur. Pour l\'utiliser, déconnectez-vous puis entrez ce code.</p>'
     +(SITE&&S.admin?'<p class="box ok" id="mode-admin">Vous êtes connecté en administrateur.</p>':"")
     +'<a class="card lien" id="go-mon" href="#moniteurs" data-go="moniteurs"><span class="nm">Moniteurs</span><span class="info">'+(nm?plur(nm,"moniteur","moniteurs")+". ":"")+(ro?"Voir la liste.":"Ajouter, modifier, retirer.")+'</span></a>';
   if(!ro){
@@ -2346,26 +2354,43 @@ function soir(){
     Z.comps=ok&&Array.isArray(o.comps)?o.comps.filter(c=>COMPS.some(x=>x.id===c)):[];
     Z.gestes=ok&&Array.isArray(o.gestes)?o.gestes.filter(t=>!!themeDe(t)):[];
     Z.stades=ok&&o.stades&&typeof o.stades==="object"?o.stades:{};Z.tout=false;
-    Z.niv=ok&&NIV_SOIR.indexOf(o.niv)>=0?o.niv:"D";
+    Z.niv=ok&&(o.niv==="T"||NIV_SOIR.indexOf(o.niv)>=0)?"T":"D";
     ["lieu","fait","sortie","pret"].forEach(k=>{Z[k]=ok&&typeof o[k]==="string"?o[k]:"";});
   }
   return Z;
 }
 function soirGarder(){try{const Z=S.ui.soir;localStorage.setItem(LS_SOIR,JSON.stringify({cle:Z.cle,etape:Z.etape,comps:Z.comps,gestes:Z.gestes,stades:Z.stades,niv:Z.niv,lieu:Z.lieu,fait:Z.fait,sortie:Z.sortie,pret:Z.pret}));}catch(e){}}
-/* ===== Le niveau de la séance =====
-   Une séance se fait avec des débutants, qui préparent le Niveau 1 et dont on note les gestes et les dix compétences,
-   ou avec des élèves Niveau 1, 2 ou 3. Le parcours est le même, Palanquée, Préparer, Débrief. Pour ces derniers,
-   Préparer s'appuie sur le MFT de leur niveau et le débrief garde ce qui a été fait, avec les noms, dans le carnet du club. */
+/* ===== Avec qui se fait la séance =====
+   La palanquée se choisit parmi les débutants seuls, comme depuis le début, ou parmi tous les élèves du club, rangés par niveau.
+   Le parcours vient ensuite de la palanquée, pas d'un réglage. Des débutants seuls, ce sont leurs gestes et leurs dix compétences.
+   Dès qu'un élève Niveau 1, 2 ou 3 en fait partie, Préparer s'appuie sur le MFT des niveaux présents et le débrief garde
+   ce qui a été fait, avec les noms, dans le carnet du club. */
 const NIV_SOIR=["N1","N2","N3"];
-const soirNiv=()=>{const n=soir().niv;return NIV_SOIR.indexOf(n)>=0?n:"D";};
-/* La palanquée du soir pour le niveau choisi. Chaque niveau garde la sienne quand on passe de l'un à l'autre. */
+const soirVue=()=>soir().niv==="T"?"T":"D";
+/* La palanquée qui compte est celle que l'on voit : sous « Débutants », un élève d'un autre niveau choisi plus tôt est laissé de côté. */
 function soirIds(){
-  const n=soirNiv(),d=palIds();
-  if(n==="D")return d;
-  return S.ui.pal.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&niveauDe(e)===n;}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+  const d=palIds();
+  if(soirVue()==="D")return d;
+  return S.ui.pal.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive;}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
 }
-const soirChips=niv=>'<div class="saisons" id="soir-niv" role="group" aria-label="Niveau de la séance">'
-  +NIVEAUX.map(n=>'<button type="button" class="chip-s" id="soir-niv-'+n[0]+'" data-action="soir-niveau" data-n="'+n[0]+'" aria-pressed="'+(niv===n[0])+'">'+n[2]+'</button>').join("")+'</div>';
+const soirAutres=()=>soirVue()==="T"&&soirIds().some(id=>!estDebutant(S.eleves.get(id)));
+/* Les MFT de la palanquée : celui du Niveau 1 pour un débutant, qui le prépare, celui de son niveau pour les autres. */
+const soirMFT=ids=>NIV_SOIR.filter(n=>ids.some(id=>{const v=niveauDe(S.eleves.get(id));return (v==="D"?"N1":v)===n;}));
+const soirChips=vue=>'<div class="saisons" id="soir-niv" role="group" aria-label="Les élèves montrés">'
+  +[["D","Débutants"],["T","Tous les élèves"]].map(n=>'<button type="button" class="chip-s" id="soir-niv-'+n[0]+'" data-action="soir-niveau" data-n="'+n[0]+'" aria-pressed="'+(vue===n[0])+'">'+n[1]+'</button>').join("")+'</div>';
+/* Tous les élèves du club, rangés par niveau. Les débutants gardent leur couleur et leur titre, pour ne pas les mêler aux autres par mégarde. */
+function soirTous(ids){
+  const tous=inscrits();
+  if(!tous.length)return "";
+  return '<p class="sub">Touchez vos élèves de ce soir, quel que soit leur niveau.</p>'+NIVEAUX.map(n=>{
+    const L=tous.filter(p=>niveauDe(p[1])===n[0]),d=n[0]==="D";
+    return L.length?'<h3 class="pal-niv'+(d?" deb":"")+'" id="pal-niv-'+n[0]+'">'+n[2]+'</h3><ul class="pal-choix">'+L.map(p=>{
+        const on=ids.indexOf(p[0])>=0,k=d||S.carnetKo?0:seancesDe(p[1]).length;
+        return '<li><button type="button" class="pal-el'+(d?" deb":"")+'" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'
+          +(d?stats(p[1]).acq+'/'+NC+' acquises':k?plur(k,"séance","séances")+" au carnet":"Pas encore de séance")+'</small></button></li>';
+      }).join("")+'</ul>':"";
+  }).join("");
+}
 /* Le haut de l'écran, le même pour tous les niveaux : la date et les trois temps. */
 function soirTete(et,n){
   let h='<h1>Séance</h1>'
@@ -2386,21 +2411,16 @@ function soirDebrief(){
     if(L.length)Z.fait=(V.mode==="pmt"?"Thèmes travaillés":"Compétences travaillées")+"\n"+L.map(x=>"- "+x).join("\n")+"\n";
   }
 }
-/* La séance des élèves Niveau 1, 2 ou 3. */
-function viewSoirNiveau(Z,niv){
-  const ids=soirIds(),nom=NIVEAUX.find(x=>x[0]===niv)[1];
+/* La séance d'une palanquée où plonge au moins un élève Niveau 1, 2 ou 3. */
+function viewSoirNiveau(Z){
+  const ids=soirIds();
   if(!ids.length)Z.etape=1;
   const et=Z.etape,els=ids.map(id=>[id,S.eleves.get(id)]);
   let h=soirTete(et,ids.length);
   if(et===1){
-    const tous=inscrits().filter(p=>niveauDe(p[1])===niv);
-    h+='<h2>Qui est avec vous ?</h2>'+soirChips(niv);
-    if(!tous.length)return h+'<p class="empty" id="soir-vide">Aucun élève '+nom+' pour l\'instant. Ils s\'ajoutent dans l\'onglet Élèves.</p>'
-      +'<p class="hint" id="soir-sans">Pour préparer une séance sans inscrire personne, ouvrez « Séance tous niveaux » dans l\'onglet Programmes.</p>';
-    h+='<p class="sub">Touchez vos élèves de ce soir. Un seul suffit.</p><ul class="pal-choix">'+tous.map(p=>{
-        const on=ids.indexOf(p[0])>=0,n=S.carnetKo?0:seancesDe(p[1]).length;
-        return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+(n?plur(n,"séance","séances")+" au carnet":"Pas encore de séance")+'</small></button></li>';
-      }).join("")+'</ul>';
+    h+='<h2>Qui est avec vous ?</h2>'+soirChips("T")+soirTous(ids);
+    // Seb, le 6 décembre 2026 : on ne mélange normalement pas les débutants avec les autres. L'appli le rappelle sans l'empêcher.
+    if(els.some(p=>estDebutant(p[1])))h+='<p class="box warn" id="soir-mixte">Cette palanquée mélange débutants et autres niveaux. En principe on ne le fait pas. Si vous continuez, la séance se garde au carnet. Les compétences des débutants se notent alors depuis leur fiche, dans l\'onglet Élèves.</p>';
     // Dès qu'un élève est choisi, ce que le carnet garde de sa dernière séance. Sans aucune séance au carnet, la rubrique n'apparaît pas.
     if(ids.length&&!S.carnetKo&&els.some(p=>seancesDe(p[1]).length))h+='<h2>La dernière fois</h2><ul class="dernieres">'+els.map(p=>{
         const d=seancesDe(p[1])[0],s=d&&d[1];
@@ -2411,9 +2431,9 @@ function viewSoirNiveau(Z,niv){
   }
   const qui='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul></div>';
   if(et===2){
-    // Le MFT du niveau de la palanquée est choisi d'avance, l'effectif aussi. Une seule fois : le moniteur peut ensuite en changer.
-    const V=niveauS(),cle=Z.cle+"|"+niv;
-    if(Z.pret!==cle){V.nivs=[niv];V.fiche="";if(NV_EFF.indexOf(String(ids.length))>=0)V.eff=String(ids.length);Z.pret=cle;soirGarder();}
+    // Les MFT des niveaux de la palanquée sont choisis d'avance, l'effectif aussi. Une seule fois par composition : le moniteur peut ensuite en changer.
+    const V=niveauS(),mft=soirMFT(ids),cle=Z.cle+"|"+mft.join("+");
+    if(Z.pret!==cle){V.nivs=mft.slice();V.fiche="";if(NV_EFF.indexOf(String(ids.length))>=0)V.eff=String(ids.length);Z.pret=cle;soirGarder();}
     return h+qui+niveauCorps({seance:true});
   }
   const deja=Z.sortie&&!S.carnetKo?S.sorties.get(Z.sortie):null;
@@ -2433,17 +2453,18 @@ function soirNotes(o){palIds().forEach(id=>saveNote(id,Object.assign({quiet:true
 
 function viewSoir(){
   if(readOnly())return '<h1>Séance</h1><p class="empty">En lecture seule, on ne note pas de séance. Le suivi se lit dans l\'onglet Élèves.</p>';
-  const Z=soir();
-  if(soirNiv()!=="D")return viewSoirNiveau(Z,soirNiv());
-  const ids=palIds(),tous=enFormation();
+  const Z=soir(),vue=soirVue();
+  if(soirAutres())return viewSoirNiveau(Z);
+  const ids=soirIds(),tous=enFormation();
   if(!ids.length)Z.etape=1;
   const et=Z.etape,els=ids.map(id=>[id,S.eleves.get(id)]);
   let h=soirTete(et,ids.length);
 
   if(et===1){
-    h+='<h2>Qui est avec vous ?</h2>'+soirChips("D");
-    if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant. Ajoutez-les dans l\'onglet Élèves.</p>';
-    h+='<p class="sub">Touchez vos élèves de ce soir. Un seul suffit.</p><ul class="pal-choix">'+tous.map(p=>{
+    h+='<h2>Qui est avec vous ?</h2>'+soirChips(vue);
+    if(vue==="T"&&!inscrits().length)return h+'<p class="empty" id="soir-vide">Aucun élève pour l\'instant. Ajoutez-les dans l\'onglet Élèves.</p>';
+    if(vue==="D"&&!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant. Ajoutez-les dans l\'onglet Élèves.</p>';
+    h+=vue==="T"?soirTous(ids):'<p class="sub">Touchez vos élèves de ce soir. Un seul suffit.</p><ul class="pal-choix">'+tous.map(p=>{
         const on=ids.indexOf(p[0])>=0;
         return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
       }).join("")+'</ul>';
@@ -2463,11 +2484,15 @@ function viewSoir(){
     const reste=parComp.filter(x=>x.qui.length).sort((a,b)=>b.qui.length-a.qui.length||a.i-b.i);
     h+=qui+'<h2>Quel geste travaillez-vous ce soir ?</h2>'
       +(reste.length||Z.tout?'<p class="sub">Un ou deux gestes suffisent pour une séance. Ils sont rangés par compétence.</p>':'<p class="box ok">Ces élèves ont déjà tout acquis.</p>');
-    (Z.tout?parComp:reste).forEach(x=>{
-      const tousLa=x.qui.length===els.length;
+    // Sans « Voir tous les gestes », l'écran montre ce qui reste à travailler, puis les gestes cochés dans une compétence déjà acquise.
+    // Un geste choisi ne disparaît jamais de l'écran : il partirait sinon chez l'assistant sans que le moniteur le voie.
+    const coches=x=>THEMES.filter(t=>t.comp===x.c.id&&Z.gestes.indexOf(t.id)>=0);
+    const montrees=Z.tout?parComp.map(x=>[x,null]):reste.map(x=>[x,null]).concat(parComp.filter(x=>!x.qui.length&&coches(x).length).map(x=>[x,coches(x)]));
+    montrees.forEach(y=>{
+      const x=y[0],tousLa=x.qui.length===els.length;
       h+='<section class="gr-comp" id="gr-'+x.c.id+'"><h3>'+esc(x.c.t)+'</h3><p class="by">'
         +(!x.qui.length?"Acquise par tous":tousLa?(els.length>1?"À travailler par tous":"À travailler"):"À travailler par "+x.qui.map(p=>esc(prenom(p[1]))).join(", "))+'</p><ul class="etiquettes">'
-        +THEMES.filter(t=>t.comp===x.c.id).map(t=>{
+        +(y[1]||THEMES.filter(t=>t.comp===x.c.id)).map(t=>{
           // Un geste dont un prérequis manque à un élève du soir le signale, sans empêcher de le choisir.
           const ko=manquesPrereq(t.id,els).some(m=>m.qui.length);
           return '<li><button type="button" class="etq geste'+(ko?" prq-ko":"")+'" id="ge-'+t.id+'" data-action="soir-geste" data-t="'+t.id+'" aria-pressed="'+(Z.gestes.indexOf(t.id)>=0)+'">'+esc(t.t)
@@ -2579,9 +2604,9 @@ const FAQ=[
   ["Comment montrer les gestes en vidéo aux élèves ?","L'onglet Leçons réunit les gestes du Niveau 1 en vidéo. Vos élèves y entrent par le lien du club, avec le code des élèves. Ce code n'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves."],
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
-  ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. En ajoutant un élève, l'administrateur choisit son niveau, Débutant, Niveau 1, Niveau 2 ou Niveau 3. Un débutant prépare le Niveau 1, avec tout le suivi des dix compétences. Un plongeur Niveau 1, 2 ou 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Il n'entre ni dans la palanquée du soir ni dans le tableau du groupe."],
-  ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Séance, touchez le niveau de vos élèves, choisissez-les, puis ouvrez « Débrief » après la plongée. Notez le lieu et ce qui a été fait, la séance rejoint le carnet avec leurs noms. Pour une séance avec quelqu'un qui n'est pas dans la liste du club, ouvrez « Carnet des séances » dans l'onglet Programmes, puis « Enregistrer une séance ». Tous les moniteurs du club lisent le carnet, chacun y modifie ses propres séances."],
-  ["Comment préparer une séance pour des élèves Niveau 1, 2 ou 3 ?","Dans l'onglet Séance, touchez leur niveau en haut de l'écran, puis vos élèves de ce soir. À l'étape « Préparer », choisissez une ou deux compétences du MFT et l'assistant propose la séance. Après la plongée, « Débrief » garde ce qui a été fait, avec les noms, dans le carnet du club. Le suivi des dix compétences reste réservé aux débutants, qui préparent le Niveau 1."],
+  ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. Un moniteur, comme l'administrateur, ajoute un élève dans l'onglet Élèves et choisit son niveau, Débutant, Niveau 1, Niveau 2 ou Niveau 3. Un débutant prépare le Niveau 1, avec tout le suivi des dix compétences. Un plongeur Niveau 1, 2 ou 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Dans l'onglet Séance, il se choisit sous « Tous les élèves ». Il n'entre pas dans le tableau du groupe. Modifier ou retirer un élève reste réservé à l'administrateur."],
+  ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Séance, touchez « Tous les élèves », choisissez vos plongeurs, puis ouvrez « Débrief » après la plongée. Notez le lieu et ce qui a été fait, la séance rejoint le carnet avec leurs noms. Pour une séance avec quelqu'un qui n'est pas dans la liste du club, ouvrez « Carnet des séances » dans l'onglet Programmes, puis « Enregistrer une séance ». Tous les moniteurs du club lisent le carnet, chacun y modifie ses propres séances."],
+  ["Comment préparer une séance pour des élèves Niveau 1, 2 ou 3 ?","Dans l'onglet Séance, touchez « Tous les élèves » en haut de l'écran. Tout le club est rangé par niveau, et une palanquée peut réunir des Niveau 1, 2 et 3. À l'étape « Préparer », choisissez une ou deux compétences du MFT et l'assistant propose la séance. Après la plongée, « Débrief » garde ce qui a été fait, avec les noms, dans le carnet du club. Le suivi des dix compétences reste réservé aux débutants, qui préparent le Niveau 1 et que l'on ne mélange pas aux autres en principe."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
 ];
 function viewAide(){
@@ -3525,7 +3550,7 @@ function niveauCorps(o){
   // La profondeur ne survit pas à un changement de lieu : on repart de la plus courante, 2 m en piscine, 20 m au-delà.
   if(profs.indexOf(Z.prof)<0)Z.prof=bassin?"2":profs.indexOf("20")>=0?"20":profs[profs.length-1];
   const C=cadreNv();
-  let h=retour+(ici?'<h2>MFT de référence</h2><p class="sub" id="nv-ref">Celui du niveau de la palanquée est déjà choisi. Vous pouvez en changer.</p>'
+  let h=retour+(ici?'<h2>MFT de référence</h2><p class="sub" id="nv-ref">Le MFT de chaque niveau de la palanquée est déjà choisi. Vous pouvez en changer.</p>'
       :'<p class="sub">L\'assistant propose un déroulé à partir des MFT de la FFESSM. Cette séance ne touche pas au suivi des élèves.</p>'
       +'<h2>Niveaux présents</h2><p class="sub">Un seul, ou plusieurs ensemble.</p>')+'<ul class="etiquettes" id="nv-nivs">'
     +NIV_F.map(n=>'<li><button type="button" class="etq geste" id="nv-niv-'+n+'" data-action="nv-niv" data-n="'+n+'" aria-pressed="'+(Z.nivs.indexOf(n)>=0)+'">'+niveauMFT(n).nom+'</button></li>').join("")+'</ul>'
@@ -3579,7 +3604,7 @@ function seancePrete(Z,conf,C){
     Z.plan=Object.assign({cadre:{alertes:C.alertes,regles:C.regles},requis:C.requis,txt:res.slice(0,6000),ts:now()},conf);
     niveauGarder();render();
     const p=$("#nv-plan");
-    if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet "+(NAV2&&soirNiv()!=="D"&&soir().etape===2?"Séance":"Programmes")+".");
+    if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet "+(NAV2&&soirAutres()&&soir().etape===2?"Séance":"Programmes")+".");
   };
 }
 function lancerNiveau(){
@@ -4346,28 +4371,28 @@ const A={
   "copier-lien"(b){copierLien(b.dataset.texte||"");},
   /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
   "soir-etape"(b){
-    const Z=soir(),e=+b.dataset.e,deb=soirNiv()==="D";if(e>1&&!soirIds().length)return;
+    const Z=soir(),e=+b.dataset.e,deb=!soirAutres();if(e>1&&!soirIds().length)return;
     if(deb&&Z.etape===3&&e!==3)soirNotes({keep:true});
     if(!deb&&e===3)soirDebrief();
     Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}
   },
-  /* Le niveau de la séance se choisit en tête de la palanquée. Chaque niveau retrouve ses élèves déjà choisis. */
-  "soir-niveau"(b){const Z=soir(),n=b.dataset.n;Z.niv=NIV_SOIR.indexOf(n)>=0?n:"D";Z.etape=1;Z.plus="";soirGarder();render();},
+  /* En tête de la palanquée, les débutants seuls ou tous les élèves du club. */
+  "soir-niveau"(b){const Z=soir();Z.niv=b.dataset.n==="T"?"T":"D";Z.etape=1;Z.plus="";soirGarder();render();},
   "soir-recopier"(){
     const Z=soir(),P=niveauS().plan;if(!P)return;
     Z.fait=((String(Z.fait||"").trim()?String(Z.fait).trim()+"\n\n":"")+texteNiveau(P)).slice(0,CN_MAX.fait);soirGarder();render();
   },
-  /* Le débrief d'une séance Niveau 1, 2 ou 3 : une ligne du carnet, avec la palanquée pour participants.
+  /* Le débrief d'une palanquée où plonge un élève Niveau 1, 2 ou 3 : une ligne du carnet, avec la palanquée pour participants.
      Enregistrée deux fois le même jour, c'est la même ligne qui est mise à jour. */
   "soir-carnet"(){
-    const Z=soir(),niv=soirNiv(),ids=soirIds();
-    if(niv==="D"||!ids.length||S.carnetKo||readOnly())return;
+    const Z=soir(),ids=soirIds();
+    if(!soirAutres()||!ids.length||S.carnetKo||readOnly())return;
     if(!actifM()){S.after=()=>A["soir-carnet"]();openChooser();return;}
     const vu=Z.sortie?S.sorties.get(Z.sortie):null,avant=vu&&peutModifierSortie(vu)?vu:null;
     const fait=String(Z.fait||"").trim().slice(0,CN_MAX.fait),lieu=String(Z.lieu||"").trim().slice(0,CN_MAX.lieu);
     const id=avant?Z.sortie:newId("s"),date=S.seance>todayISO()?todayISO():S.seance;
     const data={date:date,lieu:lieu,mon:avant?String(avant.mon||""):S.actif,monNom:avant?String(avant.monNom||""):actifM().nom,
-      parts:ids.map(i=>({nom:S.eleves.get(i).nom,niv:niv})),fait:fait,cree:avant?avant.cree||now():now(),maj:now()};
+      parts:ids.map(i=>({nom:S.eleves.get(i).nom,niv:niveauDe(S.eleves.get(i))})),fait:fait,cree:avant?avant.cree||now():now(),maj:now()};
     Z.sortie=id;Z.etape=1;soirGarder();
     go("carnet");
     saved(setDoc("sorties",id,data));
@@ -4592,7 +4617,8 @@ const F={
       patchDoc("eleves",id,Object.assign({nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()},e&&niveauDe(e)!==nv?{niv:nv==="D"?"":nv}:{}));toast("Élève mis à jour");
     }else{
       const nid=newId("e");
-      setDoc("eleves",nid,Object.assign({nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()},nv==="D"?{}:{niv:nv}));
+      // Ajouté par un moniteur, l'élève l'a pour référent. L'administrateur, lui, le choisit ensuite sur la fiche.
+      setDoc("eleves",nid,Object.assign({nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()},nv==="D"?{}:{niv:nv},!peutGerer()&&S.actif?{ref:S.actif}:{}));
       toast("Élève ajouté");
     }
   },
@@ -4648,13 +4674,15 @@ document.addEventListener("click",ev=>{
   const b=t.closest("[data-action]");
   if(!b||b.disabled)return;
   const nom=b.getAttribute("data-action"),h=A[nom];
-  if(h&&RESERVE_ADMIN.indexOf(nom)>=0&&!peutGerer()){ev.preventDefault();toast("Réservé à l'administrateur.","err");return;}
+  if(h&&((RESERVE_ADMIN.indexOf(nom)>=0&&!peutGerer())||(nom==="ajouter-eleve"&&!peutAjouterEleve()))){ev.preventDefault();toast("Réservé à l'administrateur.","err");return;}
   if(h){ev.preventDefault();h(b,ev);}
 });
 document.addEventListener("submit",ev=>{
   const f=ev.target;ev.preventDefault();
   const h=f&&f.dataset?F[f.dataset.form]:null;
-  if(h&&FORMS_ADMIN.indexOf(f.dataset.form)>=0&&!peutGerer()){toast("Réservé à l'administrateur.","err");return;}
+  // Un moniteur enregistre un nouvel élève. Tout autre formulaire de gestion reste à l'administrateur.
+  const ajout=f&&f.dataset&&f.dataset.form==="eleve"&&!f.dataset.id&&peutAjouterEleve();
+  if(h&&FORMS_ADMIN.indexOf(f.dataset.form)>=0&&!peutGerer()&&!ajout){toast("Réservé à l'administrateur.","err");return;}
   if(h){if(readOnly()){toast("Lecture seule, rien n'est modifié.","err");return;}h(f);}
 });
 document.addEventListener("input",ev=>{

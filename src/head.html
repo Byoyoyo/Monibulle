@@ -269,7 +269,7 @@ button.card{width:100%;text-align:left;cursor:pointer}
 /* Ce qui est réservé à l'administrateur disparaît pour un moniteur. La base refuse de toute façon ces modifications. */
 .note-admin{display:none}
 body.pas-admin .note-admin{display:grid}
-body.pas-admin [data-action="ajouter-eleve"],body.pas-admin [data-action="modifier-eleve"],body.pas-admin [data-action="ajouter-moniteur"],body.pas-admin [data-action="modifier-moniteur"],body.pas-admin [data-action="retirer-moniteur"],body.pas-admin [data-action="supprimer-exemples"],body.pas-admin form[data-form="club"]{display:none}
+body.pas-admin [data-action="modifier-eleve"],body.pas-admin [data-action="ajouter-moniteur"],body.pas-admin [data-action="modifier-moniteur"],body.pas-admin [data-action="retirer-moniteur"],body.pas-admin [data-action="supprimer-exemples"],body.pas-admin form[data-form="club"]{display:none}
 .sea-themes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .sea-themes li{display:grid;gap:2px;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
 .sea-themes b{font-family:var(--display);font-stretch:86%;font-weight:740;font-size:1.15rem}
@@ -432,6 +432,11 @@ button.g-l:active{background:var(--sunk)}
 /* Ma palanquée : plusieurs élèves sur un seul écran */
 .pal-date{margin-top:4px;align-items:center}
 .pal-date .lead{margin:0}
+/* Dans « Tous les élèves », le club est rangé par niveau. Les débutants portent une bande de couleur, en plus de leur titre. */
+.pal-niv{margin:18px 0 0;font-size:1.02rem;font-weight:720;color:var(--muted)}
+.pal-niv.deb{color:var(--encours)}
+.pal-niv+.pal-choix{margin-top:8px}
+.pal-el.deb{box-shadow:inset 7px 0 0 var(--encours-fill);padding-left:20px}
 .pal-choix{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pal-el{display:grid;gap:2px;align-content:center;width:100%;min-height:66px;padding:10px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);cursor:pointer;text-align:left}
 .pal-el .nm{font-family:var(--display);font-stretch:85%;font-weight:740;font-size:1.14rem;overflow-wrap:anywhere}
