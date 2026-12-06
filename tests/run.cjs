@@ -2929,6 +2929,8 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(await txt(page, '#modal .sheet'), /Supprimer cette séance \?/);
       await page.click('[data-action="cn-confirmer-suppression"]');
       await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 2);
+      // L'écran se met à jour avant que la base ait fini d'effacer : on attend la base, sans la presser.
+      await page.waitForFunction(() => [...window.__MOCK.docs.keys()].filter(k => k.startsWith('sorties/')).length === 2);
       assert.strictEqual((await keys(page, 'sorties/')).length, 2);
       assert.strictEqual(await eleves(), avant);
     });
