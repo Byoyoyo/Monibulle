@@ -24,8 +24,10 @@ Le projet est né au club LPC sous le nom « Suivi Niveau 1 LPC ». Il est maint
   sans grille. On suit ses cours par les séances du carnet, que sa page réunit. Le niveau est rangé dans le champ `niv` de
   l'élève, vide pour un débutant.
 - Un carnet des séances, dans l'onglet Programmes. Après une sortie en fosse ou une séance, un moniteur y note la date, le lieu,
-  les participants avec leur niveau et ce qui a été fait. Les noms se tapent à la main, la plupart ne sont pas dans la liste
-  des élèves. Tous les moniteurs du club lisent le même carnet. Il ne note aucune compétence.
+  les participants et ce qui a été fait. Les participants se choisissent dans la liste du club, ou se tapent à la main avec leur
+  niveau. Tous les moniteurs du club lisent le carnet. Une séance porte le nom du moniteur qui l'enregistre, et lui seul la
+  modifie ou la supprime, avec l'administrateur du club. Les moniteurs partagent un même code, la règle tient donc au nom choisi
+  dans « Qui êtes-vous ? ». La base refuse seulement qu'une séance change d'auteur. Le carnet ne note aucune compétence.
 
 ## Où la voir
 

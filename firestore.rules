@@ -75,10 +75,13 @@ service cloud.firestore {
         allow read: if membreDe(c) && ouvert(c);
         allow write: if adminDe(c) && ouvert(c);
       }
-      // Le carnet des séances : tous les moniteurs du club le lisent et le tiennent. Le compte des élèves n'y a pas accès.
+      // Le carnet des séances : tous les moniteurs du club le lisent, chacun y tient ses séances. Le compte des élèves n'y a pas accès.
       match /sorties/{id} {
         allow read, delete: if membreDe(c) && ouvert(c);
-        allow create, update: if membreDe(c) && ouvert(c) && sortieValide();
+        allow create: if membreDe(c) && ouvert(c) && sortieValide();
+        // Une séance ne change jamais d'auteur. Les moniteurs d'un club partagent un même compte : la base ne sait pas
+        // lequel écrit, c'est l'appli qui réserve une séance à celui qui l'a enregistrée.
+        allow update: if membreDe(c) && ouvert(c) && sortieValide() && request.resource.data.mon == resource.data.mon;
       }
     }
   }

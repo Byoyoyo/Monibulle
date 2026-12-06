@@ -150,8 +150,9 @@ const essais = (page, liste) => page.evaluate(async liste => {
     // La base elle-même tient les limites du carnet, et le carnet d'un autre club reste fermé.
     assert.deepStrictEqual(await essais(page, [['lire', 'lister', 'clubs/lpc/sorties'], ['poser', 'poser', 'clubs/lpc/sorties/a', bonne],
       ['lieuTropLong', 'poser', 'clubs/lpc/sorties/b', Object.assign({}, bonne, { lieu: 'x'.repeat(81) })], ['champEnTrop', 'poser', 'clubs/lpc/sorties/c', Object.assign({}, bonne, { autre: 1 })],
-      ['sansDate', 'poser', 'clubs/lpc/sorties/d', Object.assign({}, bonne, { date: 'hier' })], ['supprimer', 'supprimer', 'clubs/lpc/sorties/a'], ['voisin', 'lister', 'clubs/abysse/sorties']]),
-      { lire: 'ok', poser: 'ok', lieuTropLong: REFUS, champEnTrop: REFUS, sansDate: REFUS, supprimer: 'ok', voisin: REFUS });
+      ['sansDate', 'poser', 'clubs/lpc/sorties/d', Object.assign({}, bonne, { date: 'hier' })], ['texte', 'changer', 'clubs/lpc/sorties/a', 'fait', 'y'], ['auteur', 'changer', 'clubs/lpc/sorties/a', 'mon', 'm2'],
+      ['supprimer', 'supprimer', 'clubs/lpc/sorties/a'], ['voisin', 'lister', 'clubs/abysse/sorties']]),
+      { lire: 'ok', poser: 'ok', lieuTropLong: REFUS, champEnTrop: REFUS, sansDate: REFUS, texte: 'ok', auteur: REFUS, supprimer: 'ok', voisin: REFUS });
     await noOverflow(page);
     await page.screenshot({ path: path.join(__dirname, 'shots', 'clubs-carnet.png'), fullPage: true });
     // La séance se supprime, et le carnet du club redevient vide.

@@ -2774,7 +2774,8 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#cn-add');
       await page.waitForSelector('#cn-form');
       assert.strictEqual(await page.inputValue('#cn-date'), TODAY);
-      assert.strictEqual(await page.inputValue('#cn-mon'), 'mseb');
+      assert.match(await txt(page, '#cn-par'), /^Enregistrée par Seb\. Une trace de la séance pour le club, elle ne note aucune compétence\.$/);
+      assert.strictEqual(await page.locator('#cn-mon').count(), 0, 'la séance porte le nom de celui qui l\'enregistre');
       assert.strictEqual(await page.inputValue('#cn-niv'), 'N2');
       assert.match(await txt(page, '#cn-aucun'), /^Personne pour l'instant\.$/);
       // Rien à enregistrer tant qu'il n'y a ni participant ni texte.
@@ -2796,16 +2797,25 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#cn-plus');
       await toastDit(/Ce participant est déjà dans la liste\./);
       assert.deepStrictEqual(await noms('#cn-parts .etq'), ['Léo M.N2', 'Sarah K.N3']);
-      // Un élève du Niveau 1 est proposé, avec son niveau.
-      assert.ok((await page.locator('#cn-noms option[value="Camille R."]').count()) === 1);
-      await page.fill('#cn-nom', 'Camille R.');
-      assert.strictEqual(await page.inputValue('#cn-niv'), 'D', 'une élève débutante arrive avec son niveau');
-      await page.click('#cn-plus');
+      // Les élèves créés dans le club se choisissent d'un appui, avec leur niveau.
+      assert.deepStrictEqual(await noms('#cn-form h3'), ['Les élèves du club', 'Quelqu\'un d\'autre']);
+      assert.strictEqual(await page.locator('#cn-choix .etq').count(), 4);
+      assert.match(await txt(page, '#cn-e-ex1'), /^Camille R\.\s*Déb\.$/);
+      assert.strictEqual(await page.locator('#cn-noms option[value="Camille R."]').count(), 0, 'un élève du club se choisit dans la liste, pas à la main');
+      await page.click('#cn-e-ex1');
       await page.waitForSelector('#cn-p-2');
-      assert.strictEqual(await page.inputValue('#cn-niv'), 'N3', 'le niveau d\'un nom connu ne vaut que pour lui');
+      assert.deepStrictEqual(await noms('#cn-parts .etq'), ['Léo M.N2', 'Sarah K.N3', 'Camille R.Déb.']);
+      assert.strictEqual(await page.locator('#cn-e-ex1').count(), 0, 'un élève choisi quitte la liste à choisir');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'N3', 'choisir un élève ne touche pas au niveau en cours de saisie');
       // Toucher un nom le retire.
       await page.click('#cn-p-2');
       await page.waitForFunction(() => document.querySelectorAll('#cn-parts .etq').length === 2);
+      assert.strictEqual(await page.locator('#cn-e-ex1').count(), 1, 'retiré, il revient dans la liste à choisir');
+      // Tapé à la main, le nom d'un élève du club arrive quand même avec son niveau.
+      await page.fill('#cn-nom', 'Camille R.');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'D');
+      await page.fill('#cn-nom', '');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'N3');
       await page.fill('#cn-fait', 'Descente à 15 m le long du bout.\nVidage de masque à 10 m.');
       // Un nom resté dans le champ part avec la séance.
       await page.fill('#cn-nom', 'Yanis T.');
@@ -2861,6 +2871,39 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 2);
       await shot(page, 'carnet-2-liste');
     });
+    await step('carnet : un moniteur ne modifie pas les séances d\'un autre', async () => {
+      // Paul lit les séances de Seb et peut les partager, sans pouvoir les modifier.
+      await page.click('#btn-moniteur');
+      await page.click('#pk-mpaul');
+      await page.waitForFunction(() => /Paul T\./.test(document.getElementById('btn-moniteur').textContent));
+      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 2);
+      assert.strictEqual(await page.locator('[data-action="cn-modifier"]').count(), 0);
+      assert.strictEqual(await page.locator('#cn-part-' + id1).count(), 1);
+      // Même en forçant la porte, la séance d'un autre reste fermée.
+      await page.evaluate(id => { const b = document.createElement('button'); b.dataset.action = 'cn-modifier'; b.dataset.id = id; b.hidden = true; document.getElementById('main').appendChild(b); b.click(); }, id1);
+      await toastDit(/Cette séance a été enregistrée par Seb\. Lui seul la modifie\./);
+      assert.strictEqual(await page.locator('#cn-form').count(), 0);
+      // Paul enregistre la sienne : elle porte son nom, et lui seul la modifie.
+      await page.click('#cn-add');
+      await page.waitForSelector('#cn-form');
+      assert.match(await txt(page, '#cn-par'), /^Enregistrée par Paul T\. Une trace de la séance/);
+      await page.fill('#cn-date', '2026-11-14');
+      await page.dispatchEvent('#cn-date', 'change');
+      await page.click('#cn-e-ex2');
+      await page.waitForSelector('#cn-p-0');
+      await page.click('#cn-ok');
+      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 3);
+      const idPaul = await page.evaluate(() => [...window.__MOCK.docs.entries()].find(e => e[0].startsWith('sorties/') && e[1].mon === 'mpaul')[0].split('/')[1]);
+      assert.strictEqual(await txt(page, '#cn-' + idPaul + ' .by'), 'Fosse de Villeneuve, avec Paul T.');
+      assert.strictEqual(await page.locator('[data-action="cn-modifier"]').count(), 1);
+      assert.strictEqual(await page.locator('#cn-mod-' + idPaul).count(), 1);
+      // De retour, Seb retrouve les siennes, et celle de Paul lui est fermée.
+      await page.click('#btn-moniteur');
+      await page.click('#pk-mseb');
+      await page.waitForFunction(id => !document.getElementById('cn-mod-' + id), idPaul);
+      assert.strictEqual(await page.locator('[data-action="cn-modifier"]').count(), 2);
+      assert.strictEqual(await page.locator('#cn-mod-' + id1).count(), 1);
+    });
     await step('carnet : une séance se modifie, se partage et se supprime', async () => {
       await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.click('#cn-part-' + id1);
@@ -2885,8 +2928,8 @@ const LONGWAIT = { timeout: 12000 };
       await page.waitForSelector('#modal .sheet');
       assert.match(await txt(page, '#modal .sheet'), /Supprimer cette séance \?/);
       await page.click('[data-action="cn-confirmer-suppression"]');
-      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 1);
-      assert.strictEqual((await keys(page, 'sorties/')).length, 1);
+      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 2);
+      assert.strictEqual((await keys(page, 'sorties/')).length, 2);
       assert.strictEqual(await eleves(), avant);
     });
     await step('carnet : aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
