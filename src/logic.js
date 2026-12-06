@@ -429,14 +429,18 @@ function palIds(){
     try{const o=JSON.parse(localStorage.getItem(LS_PAL)||"null");if(o&&o.d===S.seance&&o.m===(S.actif||"")&&Array.isArray(o.ids))ids=o.ids.filter(x=>typeof x==="string");}catch(e){}
     P.cle=palCle();P.ids=ids;P.choix=false;P.open="";P.mot=null;
   }
-  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&estN1(e);}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&estDebutant(e);}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
 }
-/* Le niveau préparé par un élève : le Niveau 1 quand rien n'est dit. Le suivi des dix compétences ne vaut que pour lui.
-   Un élève du Niveau 2 ou du Niveau 3 est dans la liste du club, sans grille : l'appli garde ses séances du carnet. */
-const formId=e=>{const f=e&&e.formation;return f==="N2"||f==="N3"?f:"N1";};
-const estN1=e=>formId(e)==="N1";
-/* Les élèves du Niveau 1 en formation, ceux que l'on note. Puis tous les inscrits, quel que soit leur niveau. */
-const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive&&estN1(p[1])).sort(byNom);
+/* Le niveau d'un élève, celui qu'il a déjà : débutant quand rien n'est dit, sinon Niveau 1, Niveau 2 ou Niveau 3.
+   Un débutant prépare le Niveau 1 : c'est pour lui que vaut tout le suivi, les dix compétences, la palanquée, le tableau.
+   Un plongeur Niveau 1, 2 ou 3 est dans la liste du club sans grille : l'appli suit ses cours par les séances du carnet.
+   (Un premier essai rangeait le niveau dans « formation » : on le lit encore, pour ne rien perdre.) */
+const NIVEAUX=[["D","Débutant","Débutants"],["N1","Niveau 1","Niveau 1"],["N2","Niveau 2","Niveau 2"],["N3","Niveau 3","Niveau 3"]];
+const niveauDe=e=>{const n=e&&e.niv;if(n==="N1"||n==="N2"||n==="N3")return n;const f=e&&e.formation;return n!==""&&(f==="N2"||f==="N3")?f:"D";};
+const estDebutant=e=>niveauDe(e)==="D";
+const niveauNom=n=>(NIVEAUX.find(x=>x[0]===n)||NIVEAUX[0])[1];
+/* Les débutants en formation, ceux que l'on note. Puis tous les inscrits, quel que soit leur niveau. */
+const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive&&estDebutant(p[1])).sort(byNom);
 const inscrits=()=>Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom);
 /* ===== Écritures ===== */
 function toast(msg,kind){

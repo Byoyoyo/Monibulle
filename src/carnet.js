@@ -3,7 +3,9 @@
    Le carnet vit à part du suivi du Niveau 1. Les participants sont tapés à la main, avec leur niveau : la plupart préparent le
    Niveau 2 ou le Niveau 3 et ne sont pas dans la liste des élèves. Tous les moniteurs du club lisent et tiennent le même carnet.
    Une séance du carnet : {date, lieu, mon, monNom, parts:[{nom, niv}], fait, cree, maj}. Elle ne note aucune compétence. */
-const CN_NIVS=[["N1","Niveau 1"],["N2","Niveau 2"],["N3","Niveau 3"],["","Autre"]];
+const CN_NIVS=[["D","Débutant"],["N1","Niveau 1"],["N2","Niveau 2"],["N3","Niveau 3"],["","Autre"]];
+/* Le niveau, tel qu'il s'écrit à côté d'un nom. */
+const nivCourt=v=>v==="D"?"Déb.":v;
 const CN_MAX={lieu:80,nom:60,parts:40,fait:6000};
 const cnNiv=v=>CN_NIVS.some(x=>x[0]===v)?v:"";
 const cnCle=s=>String(s||"").trim().toLowerCase();
@@ -19,7 +21,7 @@ const seancesDe=e=>{const k=cnCle(e&&e.nom);return k?sortiesTriees().filter(p=>(
 function nomsConnus(){
   const m=new Map();
   sortiesTriees().forEach(p=>(p[1].parts||[]).forEach(x=>{const k=cnCle(x.nom);if(k&&!m.has(k))m.set(k,{nom:x.nom,niv:cnNiv(x.niv)});}));
-  inscrits().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:formId(p[1])});});
+  inscrits().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:niveauDe(p[1])});});
   return m;
 }
 const lieuxConnus=()=>Array.from(new Set(sortiesTriees().map(p=>String(p[1].lieu||"").trim()).filter(Boolean))).slice(0,12);
@@ -61,7 +63,7 @@ function cnEnregistrer(){
 function texteSortie(s){
   const L=["Carnet des séances, "+(S.club.nom||"club"),cap(dateCarnet(s.date))+(s.lieu?", "+s.lieu:"")];
   if(s.monNom)L.push("Avec "+s.monNom);
-  if((s.parts||[]).length)L.push("Participants. "+s.parts.map(x=>x.nom+(x.niv?" ("+x.niv+")":"")).join(", "));
+  if((s.parts||[]).length)L.push("Participants. "+s.parts.map(x=>x.nom+(x.niv?" ("+(x.niv==="D"?"débutant":x.niv)+")":"")).join(", "));
   if(s.fait)L.push("","Ce qui a été fait",s.fait);
   return L.join("\n");
 }
@@ -83,27 +85,27 @@ function carteSortie(id,s,ro){
   const parts=s.parts||[];
   return '<article class="sortie" id="cn-'+esc(id)+'"><h2>'+esc(cap(dateCarnet(s.date)))+'</h2>'
     +'<p class="by">'+esc([s.lieu,s.monNom?"avec "+s.monNom:""].filter(Boolean).join(", ")||"Lieu à préciser")+'</p>'
-    +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+    +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(nivCourt(x.niv))+'</span>':"")+'</button></li>').join("")+'</ul>'
       :'<p class="hint">Aucun participant noté.</p>')
     +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':"")
     +'<p class="liens">'+(ro?"":'<button type="button" class="link" id="cn-mod-'+esc(id)+'" data-action="cn-modifier" data-id="'+esc(id)+'">Modifier</button>')
     +'<button type="button" class="link" id="cn-part-'+esc(id)+'" data-action="cn-partager" data-id="'+esc(id)+'">Partager</button></p></article>';
 }
-/* La page d'un élève du Niveau 2 ou du Niveau 3 : qui il est, puis ses séances du carnet. Pas de grille de compétences. */
+/* La page d'un plongeur Niveau 1, 2 ou 3 : qui il est, puis ses séances du carnet. Pas de grille de compétences. */
 function viewPlongeur(id){
   const e=S.eleves.get(id);
   if(!e)return introuvable();
-  const F=formationDe(e),ss=S.carnetKo?[]:seancesDe(e),ro=readOnly();
+  const niv=niveauNom(niveauDe(e)),ss=S.carnetKo?[]:seancesDe(e),ro=readOnly();
   // L'étiquette de saison du club parle souvent du Niveau 1 : pour un autre niveau, on n'en garde que les années.
   const saison=String(e.groupe||"").replace(/^N1\s+/,"");
   const meta=[saison?"saison "+saison:"","inscrit depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
   let h=(NAV2?'<a class="back" href="#promo" data-go="promo">Promo</a>':'<a class="back" href="#eleves" data-go="eleves">Élèves</a>')
     +'<div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'+(ro?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
-    +'<p class="lead" id="pl-niv">'+esc(F.nom)+(e.archive?", dossier archivé":"")+'</p>'
+    +'<p class="lead" id="pl-niv">'+esc(niv)+(e.archive?", dossier archivé":"")+'</p>'
     +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
   if(e.archive)h+='<section class="box'+(e.fin&&e.fin.r==="valide"?" ok":"")+'" id="issue"><p>'+esc(issueTexte(e))+'.'
-    +(peutGerer()&&!ro?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre en formation</button>':"")+'</p></section>';
-  h+='<p class="hint" id="pl-note">Le suivi des dix compétences vaut pour le Niveau 1. Pour le '+esc(F.nom)+', l\'appli garde les séances du carnet.</p>';
+    +(peutGerer()&&!ro?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre dans la liste</button>':"")+'</p></section>';
+  h+='<p class="hint" id="pl-note">Le suivi des dix compétences vaut pour les débutants, qui préparent le Niveau 1. Pour un plongeur '+esc(niv)+', l\'appli garde les séances du carnet.</p>';
   if(!ro&&!e.archive&&!S.carnetKo)h+='<div class="actions"><button type="button" class="btn primary" id="pl-seance" data-action="cn-pour" data-id="'+esc(id)+'">Enregistrer une séance</button></div>';
   h+='<h2>Ses séances</h2>'+(S.carnetKo?'<p class="box warn" id="cn-ko">Le carnet n\'est pas encore ouvert pour ce club.</p>'
     :ss.length?'<p class="sub" id="pl-compte">'+plur(ss.length,"séance","séances")+' au carnet.</p><div class="carnet" id="pl-liste">'+ss.map(p=>carteSortie(p[0],p[1],ro)).join("")+'</div>'
@@ -123,11 +125,11 @@ function viewSortie(){
     +'<div class="field"><label for="cn-lieu">Lieu</label><input id="cn-lieu" maxlength="'+CN_MAX.lieu+'" autocomplete="off" list="cn-lieux" placeholder="Le nom de la fosse ou de la piscine" value="'+esc(b.lieu)+'"></div>'
     +'<datalist id="cn-lieux">'+lieuxConnus().map(l=>'<option value="'+esc(l)+'">').join("")+'</datalist>'
     +'<h2>Participants</h2>'
-    +(b.parts.length?'<ul class="etiquettes cn-parts" id="cn-parts">'+b.parts.map((x,i)=>'<li><button type="button" class="etq retirer" id="cn-p-'+i+'" data-action="cn-retirer" data-i="'+i+'" aria-label="Retirer '+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+    +(b.parts.length?'<ul class="etiquettes cn-parts" id="cn-parts">'+b.parts.map((x,i)=>'<li><button type="button" class="etq retirer" id="cn-p-'+i+'" data-action="cn-retirer" data-i="'+i+'" aria-label="Retirer '+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(nivCourt(x.niv))+'</span>':"")+'</button></li>').join("")+'</ul>'
         +'<p class="hint">'+plur(b.parts.length,"participant","participants")+'. Touchez un nom pour le retirer.</p>'
       :'<p class="hint" id="cn-aucun">Personne pour l\'instant.</p>')
     +'<div class="duo cn-ajout"><div class="field"><label for="cn-nom">Prénom et initiale</label><input id="cn-nom" maxlength="'+CN_MAX.nom+'" autocomplete="off" autocapitalize="words" list="cn-noms" placeholder="Camille R." value="'+esc(b.nom)+'"></div>'
-    +'<div class="field"><label for="cn-niv">Niveau préparé</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'
+    +'<div class="field"><label for="cn-niv">Niveau</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'
     +'<datalist id="cn-noms">'+Array.from(connus.values()).filter(x=>!deja.has(cnCle(x.nom))).slice(0,60).map(x=>'<option value="'+esc(x.nom)+'">').join("")+'</datalist>'
     +'<button type="button" class="btn" id="cn-plus" data-action="cn-ajouter">Ajouter ce participant</button>'
     +'<p class="hint">Comme pour les élèves, le prénom et l\'initiale du nom suffisent.</p>'

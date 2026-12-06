@@ -183,7 +183,7 @@ const FAQ=[
   ["Comment montrer les gestes en vidéo aux élèves ?","L'onglet Leçons réunit les gestes du Niveau 1 en vidéo. Vos élèves y entrent par le lien du club, avec le code des élèves. Ce code n'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves."],
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
-  ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. En ajoutant un élève, l'administrateur choisit le niveau préparé. Le suivi des dix compétences vaut pour le Niveau 1. Un élève du Niveau 2 ou du Niveau 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Il n'entre ni dans la palanquée du soir ni dans le tableau du groupe."],
+  ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. En ajoutant un élève, l'administrateur choisit son niveau, Débutant, Niveau 1, Niveau 2 ou Niveau 3. Un débutant prépare le Niveau 1, avec tout le suivi des dix compétences. Un plongeur Niveau 1, 2 ou 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Il n'entre ni dans la palanquée du soir ni dans le tableau du groupe."],
   ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Programmes, ouvrez « Carnet des séances », puis « Enregistrer une séance ». Notez la date, le lieu, les participants avec leur niveau et ce qui a été fait. Les noms se tapent à la main, pas besoin qu'ils soient dans la liste des élèves. Tous les moniteurs du club lisent le même carnet. Il ne note aucune compétence."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
 ];
@@ -325,8 +325,8 @@ function viewPromo(){
    Un élève garde l'étiquette de son inscription, même s'il finit sa formation la saison d'après.
    Une formation se clôt par une issue, validée ou non. L'élève passe alors dans les archives avec tout son historique.
    Chaque élève porte aussi sa formation, le Niveau 1 pour l'instant, pour accueillir plus tard le N2 et les suivants. */
-const FORMATIONS={N1:{nom:"Niveau 1"},N2:{nom:"Niveau 2"},N3:{nom:"Niveau 3"}};
-const formationDe=e=>FORMATIONS[formId(e)];
+const FORMATIONS={N1:{nom:"Niveau 1"}};
+const formationDe=e=>FORMATIONS.N1;
 function saisonSuivante(g){
   const m=String(g||"").match(/(\d{4})\s*[-/]\s*(\d{4})/);
   return m?String(g).replace(m[0],(+m[1]+1)+"-"+(+m[2]+1)):"";
@@ -339,9 +339,9 @@ function issueTexte(e){
 function openClore(id){
   const e=S.eleves.get(id);if(!e)return;
   const st=stats(e),F=formationDe(e);
-  openModal('<h2 id="mt">Clore la formation</h2><p class="sub">'+esc(e.nom)+(estN1(e)?', '+st.acq+' sur '+NC+' compétences acquises.':', '+F.nom+'.')+'</p>'
+  openModal('<h2 id="mt">Clore la formation</h2><p class="sub">'+esc(e.nom)+', '+st.acq+' sur '+NC+' compétences acquises.</p>'
     +'<div class="clore"><button type="button" class="btn primary wide" id="clore-ok" data-action="clore" data-id="'+esc(id)+'" data-r="valide">'+esc(F.nom)+' validé</button>'
-    +(st.complet||!estN1(e)?"":'<p class="hint">Toutes les compétences ne sont pas notées acquises ici. Validez seulement si elles l\'ont été ailleurs.</p>')
+    +(st.complet?"":'<p class="hint">Toutes les compétences ne sont pas notées acquises ici. Validez seulement si elles l\'ont été ailleurs.</p>')
     +'<button type="button" class="btn wide" id="clore-non" data-action="clore" data-id="'+esc(id)+'" data-r="non">Non validé, la formation s\'arrête</button></div>'
     +'<p class="hint">L\'élève passe dans les archives avec tout son historique. Vous pourrez le remettre en formation.</p>'
     +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');

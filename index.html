@@ -1038,14 +1038,18 @@ function palIds(){
     try{const o=JSON.parse(localStorage.getItem(LS_PAL)||"null");if(o&&o.d===S.seance&&o.m===(S.actif||"")&&Array.isArray(o.ids))ids=o.ids.filter(x=>typeof x==="string");}catch(e){}
     P.cle=palCle();P.ids=ids;P.choix=false;P.open="";P.mot=null;
   }
-  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&estN1(e);}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&estDebutant(e);}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
 }
-/* Le niveau préparé par un élève : le Niveau 1 quand rien n'est dit. Le suivi des dix compétences ne vaut que pour lui.
-   Un élève du Niveau 2 ou du Niveau 3 est dans la liste du club, sans grille : l'appli garde ses séances du carnet. */
-const formId=e=>{const f=e&&e.formation;return f==="N2"||f==="N3"?f:"N1";};
-const estN1=e=>formId(e)==="N1";
-/* Les élèves du Niveau 1 en formation, ceux que l'on note. Puis tous les inscrits, quel que soit leur niveau. */
-const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive&&estN1(p[1])).sort(byNom);
+/* Le niveau d'un élève, celui qu'il a déjà : débutant quand rien n'est dit, sinon Niveau 1, Niveau 2 ou Niveau 3.
+   Un débutant prépare le Niveau 1 : c'est pour lui que vaut tout le suivi, les dix compétences, la palanquée, le tableau.
+   Un plongeur Niveau 1, 2 ou 3 est dans la liste du club sans grille : l'appli suit ses cours par les séances du carnet.
+   (Un premier essai rangeait le niveau dans « formation » : on le lit encore, pour ne rien perdre.) */
+const NIVEAUX=[["D","Débutant","Débutants"],["N1","Niveau 1","Niveau 1"],["N2","Niveau 2","Niveau 2"],["N3","Niveau 3","Niveau 3"]];
+const niveauDe=e=>{const n=e&&e.niv;if(n==="N1"||n==="N2"||n==="N3")return n;const f=e&&e.formation;return n!==""&&(f==="N2"||f==="N3")?f:"D";};
+const estDebutant=e=>niveauDe(e)==="D";
+const niveauNom=n=>(NIVEAUX.find(x=>x[0]===n)||NIVEAUX[0])[1];
+/* Les débutants en formation, ceux que l'on note. Puis tous les inscrits, quel que soit leur niveau. */
+const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive&&estDebutant(p[1])).sort(byNom);
 const inscrits=()=>Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom);
 /* ===== Écritures ===== */
 function toast(msg,kind){
@@ -1720,8 +1724,8 @@ function view(){
   if(r.name==="niveau")return viewNiveau();
   if(r.name==="carnet")return viewCarnet();
   if(r.name==="sortie")return viewSortie();
-  // Un élève du Niveau 2 ou du Niveau 3 n'a pas de grille à noter : sa page montre ses séances du carnet.
-  if(r.name==="eleve"||r.name==="comps"||r.name==="fiche"){const x=S.eleves.get(r.id);if(x&&!estN1(x))return viewPlongeur(r.id);}
+  // Un plongeur Niveau 1, 2 ou 3 n'a pas de grille à noter : sa page montre ses séances du carnet.
+  if(r.name==="eleve"||r.name==="comps"||r.name==="fiche"){const x=S.eleves.get(r.id);if(x&&!estDebutant(x))return viewPlongeur(r.id);}
   if(r.name==="eleve")return NAV2?viewEleve2(r.id):viewEleve(r.id);
   if(r.name==="comps")return viewComps(r.id);
   if(r.name==="fiche")return viewFiche(r.id);
@@ -1765,9 +1769,9 @@ function viewEleves(){
   const saisons=Array.from(new Set(actifs.map(x=>x.e.groupe||""))).sort().reverse();
   if(saisons.indexOf(S.ui.saison)<0)S.ui.saison="";
   // Plusieurs niveaux préparés au club : on peut n'en voir qu'un.
-  const nivs=Object.keys(FORMATIONS).filter(n=>actifs.some(x=>formId(x.e)===n));
+  const nivs=NIVEAUX.map(n=>n[0]).filter(n=>actifs.some(x=>niveauDe(x.e)===n));
   if(nivs.indexOf(S.ui.niv)<0)S.ui.niv="";
-  const base=S.ui.arch?arch:actifs.filter(x=>(!S.ui.saison||(x.e.groupe||"")===S.ui.saison)&&(!S.ui.niv||formId(x.e)===S.ui.niv));
+  const base=S.ui.arch?arch:actifs.filter(x=>(!S.ui.saison||(x.e.groupe||"")===S.ui.saison)&&(!S.ui.niv||niveauDe(x.e)===S.ui.niv));
   const list=base.filter(x=>!q||String(x.e.nom||"").toLowerCase().indexOf(q)>=0)
     .sort((a,b)=>S.ui.arch&&(a.e.groupe||"")!==(b.e.groupe||"")?((a.e.groupe||"")<(b.e.groupe||"")?1:-1):byNom([0,a.e],[0,b.e]));
   // Le bouton d'ajout est à côté du titre : on le voit sans faire défiler la liste.
@@ -1778,7 +1782,7 @@ function viewEleves(){
     const mots=saisons.map(g=>g.split(" ")),pre=mots[0].length>1&&mots.every(m=>m.length>1&&m[0]===mots[0][0])?mots[0][0]+" ":"";
     h+='<div class="saisons" role="group" aria-label="Saison'+(pre?", "+esc(pre.trim()):"")+'">'+[""].concat(saisons).map((g,i)=>'<button type="button" class="chip-s" id="sais-'+i+'" data-action="saison-filtre" data-g="'+esc(g)+'" aria-pressed="'+(S.ui.saison===g)+'">'+esc(g?g.slice(pre.length):"Toutes")+'</button>').join("")+'</div>';
   }
-  if(!S.ui.arch&&nivs.length>1)h+='<div class="saisons" id="nivs-f" role="group" aria-label="Niveau préparé">'+[""].concat(nivs).map(n=>'<button type="button" class="chip-s" id="nivf-'+(n||"tous")+'" data-action="form-filtre" data-n="'+n+'" aria-pressed="'+(S.ui.niv===n)+'">'+(n?FORMATIONS[n].nom:"Tous les niveaux")+'</button>').join("")+'</div>';
+  if(!S.ui.arch&&nivs.length>1)h+='<div class="saisons" id="nivs-f" role="group" aria-label="Niveau">'+[""].concat(nivs).map(n=>'<button type="button" class="chip-s" id="nivf-'+(n||"tous")+'" data-action="form-filtre" data-n="'+n+'" aria-pressed="'+(S.ui.niv===n)+'">'+(n?NIVEAUX.find(x=>x[0]===n)[2]:"Tous")+'</button>').join("")+'</div>';
   if(S.ui.arch)h+='<p class="sub"><button type="button" class="link" id="tog-arch" data-action="voir-archives">Revenir aux élèves en formation</button></p>';
   else if(base.length)h+='<p class="sub">'+(ro||NAV2?"Touchez un élève pour voir où il en est.":"Touchez un élève pour noter sa séance.")+'</p>';
   if(base.length>8)h+='<label class="sr" for="q">Chercher un élève</label><input type="search" id="q" class="search" placeholder="Chercher un prénom" value="'+esc(S.ui.q)+'" autocomplete="off">';
@@ -1786,10 +1790,10 @@ function viewEleves(){
   else h+='<ul class="big">'+list.map((x,i)=>{
     const e=x.e,st=x.st,dn=derniere(e),g="e-"+esc(x.id),moi=noteParMoi(e);
     const titre=S.ui.arch&&(i===0||(list[i-1].e.groupe||"")!==(e.groupe||""))?'<li class="grp-s"><h2>'+esc(e.groupe||"Sans saison")+'</h2></li>':"";
-    if(!estN1(e)){
-      // Niveau 2 ou Niveau 3 : pas de grille, le niveau et les séances du carnet.
+    if(!estDebutant(e)){
+      // Niveau 1, 2 ou 3 : pas de grille, le niveau et les séances du carnet.
       const ss=seancesDe(e);
-      return titre+'<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span><span class="etq-niv">'+formId(e)+'</span>'
+      return titre+'<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span><span class="etq-niv">'+niveauDe(e)+'</span>'
         +'<span class="info'+(S.ui.arch?" issue"+(e.fin&&e.fin.r==="valide"?" ok":""):"")+'">'+(S.ui.arch?esc(issueTexte(e)):ss.length?plur(ss.length,"séance","séances")+" au carnet, la dernière le "+fmtC(ss[0][1].date):"Pas encore de séance au carnet")+'</span></a></li>';
     }
     if(S.ui.arch)return titre+'<li><a class="card el" id="row-'+esc(x.id)+'" href="#'+g+'" data-go="'+g+'"><span class="nm">'+esc(e.nom)+chipEx(e)+'</span>'
@@ -2296,17 +2300,17 @@ function openEleve(id){
   if(!e){
     openModal('<form data-form="eleve" data-id="" novalidate><h2 id="mt">Ajouter un élève</h2>'
       +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" placeholder="Camille R."></div>'
-      +'<div class="field"><label for="e-form">Niveau préparé</label><select id="e-form" name="formation">'+Object.keys(FORMATIONS).map(n=>'<option value="'+n+'"'+((S.ui.niv||"N1")===n?" selected":"")+'>'+FORMATIONS[n].nom+'</option>').join("")+'</select>'
-      +'<p class="hint">Le suivi des dix compétences vaut pour le Niveau 1. Pour les autres niveaux, l\'appli garde les séances du carnet.</p></div>'
+      +'<div class="field"><label for="e-niv">Niveau</label><select id="e-niv" name="niv">'+NIVEAUX.map(n=>'<option value="'+n[0]+'"'+((S.ui.niv||"D")===n[0]?" selected":"")+'>'+n[1]+'</option>').join("")+'</select>'
+      +'<p class="hint">Un débutant prépare le Niveau 1, avec tout le suivi des compétences. Pour un plongeur Niveau 1, 2 ou 3, l\'appli garde les séances du carnet.</p></div>'
       +'<div class="actions"><button type="submit" class="btn primary">Ajouter</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div></form>');
     return;
   }
   openModal('<form data-form="eleve" data-id="'+esc(id)+'" novalidate><h2 id="mt">Modifier cet élève</h2>'
     +'<div class="field"><label for="e-nom">Prénom et initiale du nom</label><input id="e-nom" name="nom" required maxlength="60" autocomplete="off" value="'+esc(e.nom)+'"></div>'
-    +'<div class="field"><label for="e-form">Niveau préparé</label><select id="e-form" name="formation">'+Object.keys(FORMATIONS).map(n=>'<option value="'+n+'"'+(formId(e)===n?" selected":"")+'>'+FORMATIONS[n].nom+'</option>').join("")+'</select></div>'
+    +'<div class="field"><label for="e-niv">Niveau</label><select id="e-niv" name="niv">'+NIVEAUX.map(n=>'<option value="'+n[0]+'"'+(niveauDe(e)===n[0]?" selected":"")+'>'+n[1]+'</option>').join("")+'</select></div>'
     +'<div class="field"><label for="e-ref">Moniteur référent</label><select id="e-ref" name="ref"><option value="">Aucun</option>'+Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===e.ref).sort(byNom).map(p=>'<option value="'+esc(p[0])+'"'+(e.ref===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select><p class="hint">Facultatif. Il apparaît sur la fiche.</p></div>'
     +'<div class="actions"><button type="submit" class="btn primary">Enregistrer</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>'
-    +'<div class="actions sep"><button type="button" class="btn" id="clore-btn" data-action="'+(e.archive?"archiver-eleve":"clore-eleve")+'" data-id="'+esc(id)+'">'+(e.archive?"Remettre en formation":"Clore la formation")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
+    +'<div class="actions sep"><button type="button" class="btn" id="clore-btn" data-action="'+(e.archive||!estDebutant(e)?"archiver-eleve":"clore-eleve")+'" data-id="'+esc(id)+'">'+(e.archive?(estDebutant(e)?"Remettre en formation":"Remettre dans la liste"):estDebutant(e)?"Clore la formation":"Archiver")+'</button><button type="button" class="btn danger" data-action="supprimer-eleve" data-id="'+esc(id)+'">Supprimer définitivement</button></div></form>');
 }
 function openConfirm(titre,texte,label,action,id){
   openModal('<h2 id="mt">'+esc(titre)+'</h2><p class="mt8">'+esc(texte)+'</p><div class="actions"><button type="button" class="btn danger" data-action="'+action+'" data-id="'+esc(id||"")+'">'+esc(label)+'</button><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
@@ -2497,7 +2501,7 @@ const FAQ=[
   ["Comment montrer les gestes en vidéo aux élèves ?","L'onglet Leçons réunit les gestes du Niveau 1 en vidéo. Vos élèves y entrent par le lien du club, avec le code des élèves. Ce code n'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves."],
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
-  ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. En ajoutant un élève, l'administrateur choisit le niveau préparé. Le suivi des dix compétences vaut pour le Niveau 1. Un élève du Niveau 2 ou du Niveau 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Il n'entre ni dans la palanquée du soir ni dans le tableau du groupe."],
+  ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. En ajoutant un élève, l'administrateur choisit son niveau, Débutant, Niveau 1, Niveau 2 ou Niveau 3. Un débutant prépare le Niveau 1, avec tout le suivi des dix compétences. Un plongeur Niveau 1, 2 ou 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Il n'entre ni dans la palanquée du soir ni dans le tableau du groupe."],
   ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Programmes, ouvrez « Carnet des séances », puis « Enregistrer une séance ». Notez la date, le lieu, les participants avec leur niveau et ce qui a été fait. Les noms se tapent à la main, pas besoin qu'ils soient dans la liste des élèves. Tous les moniteurs du club lisent le même carnet. Il ne note aucune compétence."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
 ];
@@ -2639,8 +2643,8 @@ function viewPromo(){
    Un élève garde l'étiquette de son inscription, même s'il finit sa formation la saison d'après.
    Une formation se clôt par une issue, validée ou non. L'élève passe alors dans les archives avec tout son historique.
    Chaque élève porte aussi sa formation, le Niveau 1 pour l'instant, pour accueillir plus tard le N2 et les suivants. */
-const FORMATIONS={N1:{nom:"Niveau 1"},N2:{nom:"Niveau 2"},N3:{nom:"Niveau 3"}};
-const formationDe=e=>FORMATIONS[formId(e)];
+const FORMATIONS={N1:{nom:"Niveau 1"}};
+const formationDe=e=>FORMATIONS.N1;
 function saisonSuivante(g){
   const m=String(g||"").match(/(\d{4})\s*[-/]\s*(\d{4})/);
   return m?String(g).replace(m[0],(+m[1]+1)+"-"+(+m[2]+1)):"";
@@ -2653,9 +2657,9 @@ function issueTexte(e){
 function openClore(id){
   const e=S.eleves.get(id);if(!e)return;
   const st=stats(e),F=formationDe(e);
-  openModal('<h2 id="mt">Clore la formation</h2><p class="sub">'+esc(e.nom)+(estN1(e)?', '+st.acq+' sur '+NC+' compétences acquises.':', '+F.nom+'.')+'</p>'
+  openModal('<h2 id="mt">Clore la formation</h2><p class="sub">'+esc(e.nom)+', '+st.acq+' sur '+NC+' compétences acquises.</p>'
     +'<div class="clore"><button type="button" class="btn primary wide" id="clore-ok" data-action="clore" data-id="'+esc(id)+'" data-r="valide">'+esc(F.nom)+' validé</button>'
-    +(st.complet||!estN1(e)?"":'<p class="hint">Toutes les compétences ne sont pas notées acquises ici. Validez seulement si elles l\'ont été ailleurs.</p>')
+    +(st.complet?"":'<p class="hint">Toutes les compétences ne sont pas notées acquises ici. Validez seulement si elles l\'ont été ailleurs.</p>')
     +'<button type="button" class="btn wide" id="clore-non" data-action="clore" data-id="'+esc(id)+'" data-r="non">Non validé, la formation s\'arrête</button></div>'
     +'<p class="hint">L\'élève passe dans les archives avec tout son historique. Vous pourrez le remettre en formation.</p>'
     +'<div class="actions"><button type="button" class="btn" data-action="fermer-modal">Annuler</button></div>');
@@ -3529,7 +3533,9 @@ function lancerNiveau(){
    Le carnet vit à part du suivi du Niveau 1. Les participants sont tapés à la main, avec leur niveau : la plupart préparent le
    Niveau 2 ou le Niveau 3 et ne sont pas dans la liste des élèves. Tous les moniteurs du club lisent et tiennent le même carnet.
    Une séance du carnet : {date, lieu, mon, monNom, parts:[{nom, niv}], fait, cree, maj}. Elle ne note aucune compétence. */
-const CN_NIVS=[["N1","Niveau 1"],["N2","Niveau 2"],["N3","Niveau 3"],["","Autre"]];
+const CN_NIVS=[["D","Débutant"],["N1","Niveau 1"],["N2","Niveau 2"],["N3","Niveau 3"],["","Autre"]];
+/* Le niveau, tel qu'il s'écrit à côté d'un nom. */
+const nivCourt=v=>v==="D"?"Déb.":v;
 const CN_MAX={lieu:80,nom:60,parts:40,fait:6000};
 const cnNiv=v=>CN_NIVS.some(x=>x[0]===v)?v:"";
 const cnCle=s=>String(s||"").trim().toLowerCase();
@@ -3545,7 +3551,7 @@ const seancesDe=e=>{const k=cnCle(e&&e.nom);return k?sortiesTriees().filter(p=>(
 function nomsConnus(){
   const m=new Map();
   sortiesTriees().forEach(p=>(p[1].parts||[]).forEach(x=>{const k=cnCle(x.nom);if(k&&!m.has(k))m.set(k,{nom:x.nom,niv:cnNiv(x.niv)});}));
-  inscrits().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:formId(p[1])});});
+  inscrits().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:niveauDe(p[1])});});
   return m;
 }
 const lieuxConnus=()=>Array.from(new Set(sortiesTriees().map(p=>String(p[1].lieu||"").trim()).filter(Boolean))).slice(0,12);
@@ -3587,7 +3593,7 @@ function cnEnregistrer(){
 function texteSortie(s){
   const L=["Carnet des séances, "+(S.club.nom||"club"),cap(dateCarnet(s.date))+(s.lieu?", "+s.lieu:"")];
   if(s.monNom)L.push("Avec "+s.monNom);
-  if((s.parts||[]).length)L.push("Participants. "+s.parts.map(x=>x.nom+(x.niv?" ("+x.niv+")":"")).join(", "));
+  if((s.parts||[]).length)L.push("Participants. "+s.parts.map(x=>x.nom+(x.niv?" ("+(x.niv==="D"?"débutant":x.niv)+")":"")).join(", "));
   if(s.fait)L.push("","Ce qui a été fait",s.fait);
   return L.join("\n");
 }
@@ -3609,27 +3615,27 @@ function carteSortie(id,s,ro){
   const parts=s.parts||[];
   return '<article class="sortie" id="cn-'+esc(id)+'"><h2>'+esc(cap(dateCarnet(s.date)))+'</h2>'
     +'<p class="by">'+esc([s.lieu,s.monNom?"avec "+s.monNom:""].filter(Boolean).join(", ")||"Lieu à préciser")+'</p>'
-    +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+    +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(nivCourt(x.niv))+'</span>':"")+'</button></li>').join("")+'</ul>'
       :'<p class="hint">Aucun participant noté.</p>')
     +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':"")
     +'<p class="liens">'+(ro?"":'<button type="button" class="link" id="cn-mod-'+esc(id)+'" data-action="cn-modifier" data-id="'+esc(id)+'">Modifier</button>')
     +'<button type="button" class="link" id="cn-part-'+esc(id)+'" data-action="cn-partager" data-id="'+esc(id)+'">Partager</button></p></article>';
 }
-/* La page d'un élève du Niveau 2 ou du Niveau 3 : qui il est, puis ses séances du carnet. Pas de grille de compétences. */
+/* La page d'un plongeur Niveau 1, 2 ou 3 : qui il est, puis ses séances du carnet. Pas de grille de compétences. */
 function viewPlongeur(id){
   const e=S.eleves.get(id);
   if(!e)return introuvable();
-  const F=formationDe(e),ss=S.carnetKo?[]:seancesDe(e),ro=readOnly();
+  const niv=niveauNom(niveauDe(e)),ss=S.carnetKo?[]:seancesDe(e),ro=readOnly();
   // L'étiquette de saison du club parle souvent du Niveau 1 : pour un autre niveau, on n'en garde que les années.
   const saison=String(e.groupe||"").replace(/^N1\s+/,"");
   const meta=[saison?"saison "+saison:"","inscrit depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
   let h=(NAV2?'<a class="back" href="#promo" data-go="promo">Promo</a>':'<a class="back" href="#eleves" data-go="eleves">Élèves</a>')
     +'<div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'+(ro?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
-    +'<p class="lead" id="pl-niv">'+esc(F.nom)+(e.archive?", dossier archivé":"")+'</p>'
+    +'<p class="lead" id="pl-niv">'+esc(niv)+(e.archive?", dossier archivé":"")+'</p>'
     +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
   if(e.archive)h+='<section class="box'+(e.fin&&e.fin.r==="valide"?" ok":"")+'" id="issue"><p>'+esc(issueTexte(e))+'.'
-    +(peutGerer()&&!ro?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre en formation</button>':"")+'</p></section>';
-  h+='<p class="hint" id="pl-note">Le suivi des dix compétences vaut pour le Niveau 1. Pour le '+esc(F.nom)+', l\'appli garde les séances du carnet.</p>';
+    +(peutGerer()&&!ro?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre dans la liste</button>':"")+'</p></section>';
+  h+='<p class="hint" id="pl-note">Le suivi des dix compétences vaut pour les débutants, qui préparent le Niveau 1. Pour un plongeur '+esc(niv)+', l\'appli garde les séances du carnet.</p>';
   if(!ro&&!e.archive&&!S.carnetKo)h+='<div class="actions"><button type="button" class="btn primary" id="pl-seance" data-action="cn-pour" data-id="'+esc(id)+'">Enregistrer une séance</button></div>';
   h+='<h2>Ses séances</h2>'+(S.carnetKo?'<p class="box warn" id="cn-ko">Le carnet n\'est pas encore ouvert pour ce club.</p>'
     :ss.length?'<p class="sub" id="pl-compte">'+plur(ss.length,"séance","séances")+' au carnet.</p><div class="carnet" id="pl-liste">'+ss.map(p=>carteSortie(p[0],p[1],ro)).join("")+'</div>'
@@ -3649,11 +3655,11 @@ function viewSortie(){
     +'<div class="field"><label for="cn-lieu">Lieu</label><input id="cn-lieu" maxlength="'+CN_MAX.lieu+'" autocomplete="off" list="cn-lieux" placeholder="Le nom de la fosse ou de la piscine" value="'+esc(b.lieu)+'"></div>'
     +'<datalist id="cn-lieux">'+lieuxConnus().map(l=>'<option value="'+esc(l)+'">').join("")+'</datalist>'
     +'<h2>Participants</h2>'
-    +(b.parts.length?'<ul class="etiquettes cn-parts" id="cn-parts">'+b.parts.map((x,i)=>'<li><button type="button" class="etq retirer" id="cn-p-'+i+'" data-action="cn-retirer" data-i="'+i+'" aria-label="Retirer '+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+    +(b.parts.length?'<ul class="etiquettes cn-parts" id="cn-parts">'+b.parts.map((x,i)=>'<li><button type="button" class="etq retirer" id="cn-p-'+i+'" data-action="cn-retirer" data-i="'+i+'" aria-label="Retirer '+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(nivCourt(x.niv))+'</span>':"")+'</button></li>').join("")+'</ul>'
         +'<p class="hint">'+plur(b.parts.length,"participant","participants")+'. Touchez un nom pour le retirer.</p>'
       :'<p class="hint" id="cn-aucun">Personne pour l\'instant.</p>')
     +'<div class="duo cn-ajout"><div class="field"><label for="cn-nom">Prénom et initiale</label><input id="cn-nom" maxlength="'+CN_MAX.nom+'" autocomplete="off" autocapitalize="words" list="cn-noms" placeholder="Camille R." value="'+esc(b.nom)+'"></div>'
-    +'<div class="field"><label for="cn-niv">Niveau préparé</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'
+    +'<div class="field"><label for="cn-niv">Niveau</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'
     +'<datalist id="cn-noms">'+Array.from(connus.values()).filter(x=>!deja.has(cnCle(x.nom))).slice(0,60).map(x=>'<option value="'+esc(x.nom)+'">').join("")+'</datalist>'
     +'<button type="button" class="btn" id="cn-plus" data-action="cn-ajouter">Ajouter ce participant</button>'
     +'<p class="hint">Comme pour les élèves, le prénom et l\'initiale du nom suffisent.</p>'
@@ -4397,7 +4403,7 @@ const A={
   "cn-retirer"(b){const z=S.ui.cn.b,i=Number(b.dataset.i);if(!z||!z.parts[i])return;z.parts.splice(i,1);render();},
   "cn-annuler"(){S.ui.cn.b=null;go("carnet");},
   "cn-filtre"(b){S.ui.cn.q=b.dataset.q||"";if(S.route.name==="carnet")render();else go("carnet");try{window.scrollTo(0,0);}catch(e){}},
-  "cn-pour"(b){const e=S.eleves.get(b.dataset.id);if(!e)return;cnNouveau({parts:[{nom:e.nom,niv:formId(e)}]});go("sortie");},
+  "cn-pour"(b){const e=S.eleves.get(b.dataset.id);if(!e)return;cnNouveau({parts:[{nom:e.nom,niv:niveauDe(e)}]});go("sortie");},
   "cn-partager"(b){const s=S.sorties.get(b.dataset.id);if(s)partagerTexte("Séance du carnet",texteSortie(s));},
   "cn-supprimer"(b){openConfirm("Supprimer cette séance ?","Elle disparaît du carnet pour tous les moniteurs du club, sans retour possible.","Supprimer la séance","cn-confirmer-suppression",b.dataset.id);},
   "cn-confirmer-suppression"(b){const id=b.dataset.id;closeModal();S.ui.cn.b=null;go("carnet");if(S.sorties.has(id)){delDoc("sorties",id);toast("Séance supprimée");}},
@@ -4441,15 +4447,15 @@ const A={
 const F={
   sortie(){cnEnregistrer();},
   eleve(f){
-    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60),fo=f.elements.formation&&FORMATIONS[f.elements.formation.value]?f.elements.formation.value:"N1";
+    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60),nv=f.elements.niv&&NIVEAUX.some(x=>x[0]===f.elements.niv.value)?f.elements.niv.value:"D";
     if(!nom){f.elements.nom.focus();toast("Écrivez le prénom de l'élève.","err");return;}
     closeModal();
     if(id){
       const e=S.eleves.get(id);
-      patchDoc("eleves",id,Object.assign({nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()},e&&formId(e)!==fo?{formation:fo}:{}));toast("Élève mis à jour");
+      patchDoc("eleves",id,Object.assign({nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()},e&&niveauDe(e)!==nv?{niv:nv==="D"?"":nv}:{}));toast("Élève mis à jour");
     }else{
       const nid=newId("e");
-      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",formation:fo,debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
+      setDoc("eleves",nid,Object.assign({nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()},nv==="D"?{}:{niv:nv}));
       toast("Élève ajouté");
     }
   },
