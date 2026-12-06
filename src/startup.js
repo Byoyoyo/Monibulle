@@ -1,7 +1,7 @@
 /* ===== Démarrage ===== */
 function startDemo(hors){
   const ex=exemples();
-  S.mode="demo";S.hors=!!hors;S.eleves=new Map(ex.eleves);S.moniteurs=new Map(ex.moniteurs);S.club=ex.club;S.loaded={e:true,m:true};
+  S.mode="demo";S.hors=!!hors;S.eleves=new Map(ex.eleves);S.moniteurs=new Map(ex.moniteurs);S.sorties=new Map(ex.sorties);S.carnetKo=false;S.club=ex.club;S.loaded={e:true,m:true};
   if(S.seanceAuto)S.seance=defaultSeance();
   if(!actifM())S.actif=null;
   autoActif();render();
@@ -14,6 +14,8 @@ function subscribe(){
     err=>{clearTimeout(timer);S.slow=false;S.loaded.e=true;S.fatal=(err&&err.code)||"unavailable";render();});
   db.collection("moniteurs").onSnapshot(snap=>{S.moniteurs=toMap(snap);S.loaded.m=true;autoActif();render();},()=>{S.loaded.m=true;render();});
   db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
+  // Le carnet des séances. S'il ne se lit pas, le reste de l'appli continue.
+  db.collection("sorties").onSnapshot(snap=>{S.sorties=toMap(snap);S.carnetKo=false;render();},()=>{S.carnetKo=true;render();});
 }
 function waitClaude(ms){
   return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});
@@ -32,7 +34,7 @@ function connect(c){
   }).catch(()=>{});
   return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{
     if(!ns){startDemo(false);return;}
-    db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+    db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.sorties=new Map();S.loaded={e:false,m:false};
     Promise.resolve(c.use("user")).then(async u=>{
       if(!u)return;
       try{S.uid=(await u.id())||"";const cw=await u.can("data.write");if(cw===false)S.canWrite=false;}catch(e){}

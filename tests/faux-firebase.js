@@ -29,7 +29,13 @@
   function droit(st, path, lecture, avant, apres) {
     const mail = (st.user && st.user.email) || '', seg = path.split('/');
     const note = () => avant !== undefined && apres !== undefined && Object.keys(Object.assign({}, avant, apres)).filter(k => !egal(avant[k], apres[k])).every(k => NOTE.indexOf(k) >= 0);
-    const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && note())) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a) : false;
+    // Le carnet des séances : les moniteurs et l'administrateur le lisent et le tiennent, dans les limites de sortieValide().
+    const sortieOk = d => d === undefined || (Object.keys(d).every(k => ['date', 'lieu', 'mon', 'monNom', 'parts', 'fait', 'cree', 'maj'].indexOf(k) >= 0)
+      && typeof d.date === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d.date) && typeof d.lieu === 'string' && d.lieu.length <= 80
+      && typeof d.mon === 'string' && d.mon.length <= 40 && typeof d.monNom === 'string' && d.monNom.length <= 60
+      && Array.isArray(d.parts) && d.parts.length <= 40 && typeof d.fait === 'string' && d.fait.length <= 6000);
+    const dans = (a, m, t) => t[0] === 'eleves' ? (lecture ? a || m : a || (m && note())) : t[0] === 'moniteurs' || t[0] === 'club' ? (lecture ? a || m : a)
+      : t[0] === 'sorties' ? st.sansCarnet !== true && (a || m) && (lecture || sortieOk(apres)) : false;
     if (seg[0] !== 'clubs') return false;
     const pf = mail === 'plateforme' + D, c = seg[1], a = mail === 'admin.' + c + D, m = mail === 'moniteurs.' + c + D;
     if (seg.length <= 2) {

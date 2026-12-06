@@ -438,6 +438,8 @@ function viewProgrammes(){
     +'<span class="info">'+(PV?"Dernière proposition. "+esc(teteSeance(PV))+". Touchez pour la relire.":"Niveau 1, 2 ou 3, seuls ou ensemble, avec ou sans scaphandre. En piscine de 2 m comme en fosse.")+'</span></a>'
     +'<a class="card lien" id="go-fosse" href="#fosse" data-go="fosse"><span class="nm">Programme fosse</span>'
     +'<span class="info">'+(PF?"Dernier programme. "+esc(cap(longDate(PF.cle)))+". Touchez pour le relire.":"Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur.")+'</span></a>'
+    +'<a class="card lien" id="go-carnet" href="#carnet" data-go="carnet"><span class="nm">Carnet des séances</span>'
+    +'<span class="info">'+(S.sorties.size?plur(S.sorties.size,"séance enregistrée","séances enregistrées")+". Dernière, "+esc(dateCarnet(sortiesTriees()[0][1].date))+".":"Après une sortie, gardez la trace du lieu, des participants et de ce qui a été fait.")+'</span></a>'
     +'<p class="hint mt16">Le suivi des élèves du Niveau 1 reste dans les onglets Séance et Promo.</p>';
 }
 
@@ -500,6 +502,8 @@ function planFosseHTML(P){
   h+='<details class="cadre fo-det" id="fo-plan-cadre"><summary>Le cadre réglementaire, '+plur((P.cadre.regles||[]).length,"règle","règles")+'</summary>'+cadreListe({alertes:[],regles:P.cadre.regles||[]},true,"fo-plan")+'</details>'
     +'<button type="button" class="btn primary wide go" id="fo-partager" data-action="fo-partager">Partager le programme</button>'
     +'<p class="hint center">Le texte part dans votre messagerie, sans les étapes écartées. Le programme reste aussi sur cet appareil.</p>'
+    +(S.carnetKo?"":'<button type="button" class="btn wide" id="fo-carnet" data-action="cn-depuis-fosse">Garder cette sortie dans le carnet</button>'
+      +'<p class="hint center">Avec les noms des participants, pour tous les moniteurs du club.</p>')
     +'<p class="center"><button type="button" class="link" id="fo-effacer" data-action="fo-effacer">Effacer ce programme</button></p></section>';
   return h;
 }
@@ -701,6 +705,7 @@ function planNiveauHTML(P){
   return h+(sansScaph(P)?"":'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')
     +'<button type="button" class="btn primary wide go" id="nv-partager" data-action="nv-partager">Partager la séance</button>'
     +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
+    +(S.carnetKo?"":'<button type="button" class="btn wide" id="nv-carnet" data-action="cn-depuis-niveau">Garder cette séance dans le carnet</button>')
     +'<p class="center"><button type="button" class="link" id="nv-effacer" data-action="nv-effacer">Effacer cette proposition</button></p></section>';
 }
 function viewNiveau(){

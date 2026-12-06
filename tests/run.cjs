@@ -1779,7 +1779,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 16);
+      assert.strictEqual(await page.locator('#faq details').count(), 17);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
@@ -1920,7 +1920,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.match(await txt(page, '#prog-sub'), /^Des déroulés à préparer et à partager, à part du suivi du Niveau 1\. Rien n'est noté sur les élèves\.$/);
       assert.match(await txt(page, '#go-niveau'), /^Séance tous niveaux\s*Niveau 1, 2 ou 3, seuls ou ensemble, avec ou sans scaphandre\. En piscine de 2 m comme en fosse\.$/);
       assert.match(await txt(page, '#go-fosse'), /^Programme fosse\s*Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur\.$/);
-      assert.strictEqual(await page.locator('#main .card.lien').count(), 2);
+      assert.strictEqual(await page.locator('#main .card.lien').count(), 3, 'deux déroulés et le carnet');
       await noOverflow(page);
       await shot(page, 'prog-1-accueil', false);
     });
@@ -2052,6 +2052,24 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#fo-plan-cadre summary');
       await noOverflow(page);
       await page.locator('#fo-plan').screenshot({ path: path.join(SHOTS, 'prog-3-programme.png') });
+    });
+    await step('programme fosse : la sortie se garde dans le carnet, avec le programme comme point de départ', async () => {
+      assert.match(await txt(page, '#fo-carnet'), /^Garder cette sortie dans le carnet$/);
+      await page.click('#fo-carnet');
+      await page.waitForSelector('#cn-form');
+      assert.strictEqual(await txt(page, 'h1'), 'Enregistrer une séance');
+      assert.strictEqual(await page.getAttribute('#tab-prog', 'aria-current'), 'page');
+      assert.strictEqual(await page.inputValue('#cn-lieu'), 'Fosse de 20 m');
+      assert.strictEqual(await page.inputValue('#cn-date'), SEANCE);
+      assert.match(await page.inputValue('#cn-fait'), /^Programme fosse/);
+      assert.match(await page.inputValue('#cn-fait'), /Vidage de masque à genoux/);
+      assert.deepStrictEqual(await keys(page, 'sorties/'), [], 'rien n\'est écrit avant d\'enregistrer');
+      await page.click('#cn-annuler');
+      await page.waitForSelector('#cn-vide');
+      await page.click('.back');
+      await page.waitForSelector('#go-fosse');
+      await page.click('#go-fosse');
+      await page.waitForSelector('#fo-plan');
     });
     await step('les garde-fous lisent les profondeurs écrites dans le texte, pas seulement l\'étiquette', async () => {
       await choisir('#fo-enc-N1', 'm:mseb');
@@ -2727,6 +2745,165 @@ const LONGWAIT = { timeout: 12000 };
       await shot(d.page, 'videos-3-moniteur');
     });
     await step('vidéos : aucune erreur JavaScript', async () => assert.deepStrictEqual(d.errors, []));
+    await d.ctx.close();
+  }
+
+  console.log('Le carnet des séances (fausse plateforme), sur téléphone');
+  {
+    const { ctx, page, errors } = await open(browser, { viewport: { width: 390, height: 780 }, dsf: 2, nav2: true });
+    const eleves = () => page.evaluate(() => JSON.stringify([...window.__MOCK.docs.entries()].filter(e => e[0].startsWith('eleves/'))));
+    const noms = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.textContent.trim()), sel);
+    const toastDit = async re => { await page.waitForFunction(src => [...document.querySelectorAll('#toast .toast')].some(t => new RegExp(src).test(t.textContent)), re.source); };
+    let avant = '', id1 = '';
+    await step('carnet : annoncé dans les programmes, vide au départ', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#soir-suite');
+      avant = await eleves();
+      await page.click('#tab-prog');
+      await page.waitForSelector('#go-carnet');
+      assert.match(await txt(page, '#go-carnet'), /^Carnet des séances\s*Après une sortie, gardez la trace du lieu, des participants et de ce qui a été fait\.$/);
+      await page.click('#go-carnet');
+      await page.waitForSelector('#cn-vide');
+      assert.strictEqual(await txt(page, 'h1'), 'Carnet des séances');
+      assert.strictEqual(await page.getAttribute('#tab-prog', 'aria-current'), 'page');
+      assert.strictEqual(await page.locator('#cn-q').count(), 0);
+      await noOverflow(page);
+    });
+    await step('carnet : une séance s\'enregistre avec des noms tapés à la main et leur niveau', async () => {
+      await page.click('#cn-add');
+      await page.waitForSelector('#cn-form');
+      assert.strictEqual(await page.inputValue('#cn-date'), TODAY);
+      assert.strictEqual(await page.inputValue('#cn-mon'), 'mseb');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'N2');
+      assert.match(await txt(page, '#cn-aucun'), /^Personne pour l'instant\.$/);
+      // Rien à enregistrer tant qu'il n'y a ni participant ni texte.
+      await page.click('#cn-ok');
+      await toastDit(/Ajoutez au moins un participant, ou ce qui a été fait\./);
+      await page.fill('#cn-lieu', 'Fosse de Villeneuve');
+      // La touche Entrée ajoute le nom, elle n'enregistre pas la séance.
+      await page.fill('#cn-nom', '  Léo   M. ');
+      await page.press('#cn-nom', 'Enter');
+      await page.waitForSelector('#cn-p-0');
+      assert.strictEqual(await page.inputValue('#cn-nom'), '');
+      assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), 'cn-nom');
+      await page.fill('#cn-nom', 'Sarah K.');
+      await page.selectOption('#cn-niv', 'N3');
+      await page.click('#cn-plus');
+      await page.waitForSelector('#cn-p-1');
+      // Un nom déjà dans la liste n'entre pas deux fois.
+      await page.fill('#cn-nom', 'léo m.');
+      await page.click('#cn-plus');
+      await toastDit(/Ce participant est déjà dans la liste\./);
+      assert.deepStrictEqual(await noms('#cn-parts .etq'), ['Léo M.N2', 'Sarah K.N3']);
+      // Un élève du Niveau 1 est proposé, avec son niveau.
+      assert.ok((await page.locator('#cn-noms option[value="Camille R."]').count()) === 1);
+      await page.fill('#cn-nom', 'Camille R.');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'N1');
+      await page.click('#cn-plus');
+      await page.waitForSelector('#cn-p-2');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'N3', 'le niveau d\'un nom connu ne vaut que pour lui');
+      // Toucher un nom le retire.
+      await page.click('#cn-p-2');
+      await page.waitForFunction(() => document.querySelectorAll('#cn-parts .etq').length === 2);
+      await page.fill('#cn-fait', 'Descente à 15 m le long du bout.\nVidage de masque à 10 m.');
+      // Un nom resté dans le champ part avec la séance.
+      await page.fill('#cn-nom', 'Yanis T.');
+      await noOverflow(page);
+      await shot(page, 'carnet-1-saisie');
+      await page.click('#cn-ok');
+      await page.waitForSelector('.sortie');
+      await page.waitForFunction(() => [...window.__MOCK.docs.keys()].some(k => k.startsWith('sorties/')));
+      const ks = await keys(page, 'sorties/');
+      assert.strictEqual(ks.length, 1);
+      id1 = ks[0].split('/')[1];
+      const d = await docOf(page, ks[0]);
+      assert.deepStrictEqual(Object.keys(d).sort(), ['cree', 'date', 'fait', 'lieu', 'maj', 'mon', 'monNom', 'parts']);
+      assert.deepStrictEqual([d.date, d.lieu, d.mon, d.monNom, d.fait], [TODAY, 'Fosse de Villeneuve', 'mseb', 'Seb', 'Descente à 15 m le long du bout.\nVidage de masque à 10 m.']);
+      assert.deepStrictEqual(d.parts, [{ nom: 'Léo M.', niv: 'N2' }, { nom: 'Sarah K.', niv: 'N3' }, { nom: 'Yanis T.', niv: 'N3' }]);
+      assert.strictEqual(await eleves(), avant, 'le carnet ne touche à aucun élève');
+    });
+    await step('carnet : la liste montre la date, le lieu, le moniteur et les participants', async () => {
+      assert.strictEqual(await txt(page, '#cn-' + id1 + ' h2'), 'Samedi 28 novembre');
+      assert.strictEqual(await txt(page, '#cn-' + id1 + ' .by'), 'Fosse de Villeneuve, avec Seb');
+      assert.deepStrictEqual(await noms('#cn-' + id1 + ' .cn-parts .etq'), ['Léo M.N2', 'Sarah K.N3', 'Yanis T.N3']);
+      assert.strictEqual(await page.getAttribute('#cn-' + id1 + ' .cn-fait', 'open'), null);
+      await page.click('#cn-' + id1 + ' .cn-fait summary');
+      assert.match(await txt(page, '#cn-' + id1 + ' .cn-fait p'), /^Descente à 15 m le long du bout\.\s*Vidage de masque à 10 m\.$/);
+      await page.click('.back');
+      await page.waitForSelector('#go-carnet');
+      assert.match(await txt(page, '#go-carnet'), /^Carnet des séances\s*1 séance enregistrée\. Dernière, samedi 28 novembre\.$/);
+      await page.click('#go-carnet');
+      await page.waitForSelector('.sortie');
+      await noOverflow(page);
+    });
+    await step('carnet : la séance suivante reprend le lieu et les noms déjà vus', async () => {
+      await page.click('#cn-add');
+      await page.waitForSelector('#cn-form');
+      assert.strictEqual(await page.inputValue('#cn-lieu'), 'Fosse de Villeneuve');
+      assert.strictEqual(await page.locator('#cn-noms option[value="Sarah K."]').count(), 1);
+      await page.fill('#cn-date', '2026-11-21');
+      await page.dispatchEvent('#cn-date', 'change');
+      await page.fill('#cn-nom', 'Sarah K.');
+      assert.strictEqual(await page.inputValue('#cn-niv'), 'N3');
+      await page.press('#cn-nom', 'Enter');
+      await page.waitForSelector('#cn-p-0');
+      assert.strictEqual(await page.locator('#cn-noms option[value="Sarah K."]').count(), 0, 'un nom déjà pris n\'est plus proposé');
+      await page.click('#cn-ok');
+      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 2);
+      assert.deepStrictEqual(await noms('.sortie h2'), ['Samedi 28 novembre', 'Samedi 21 novembre']);
+      // Toucher un prénom ne montre que ses séances.
+      await page.click('#cn-' + id1 + ' .cn-parts .etq >> nth=0');
+      await page.waitForSelector('#cn-compte');
+      assert.match(await txt(page, '#cn-compte'), /^1 séance pour « Léo M\. »\. Tout afficher$/);
+      assert.strictEqual(await page.locator('.sortie').count(), 1);
+      await page.click('#cn-tout');
+      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 2);
+      await shot(page, 'carnet-2-liste');
+    });
+    await step('carnet : une séance se modifie, se partage et se supprime', async () => {
+      await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.click('#cn-part-' + id1);
+      await toastDit(/Copié/);
+      const copie = await page.evaluate(() => navigator.clipboard.readText());
+      assert.strictEqual(copie, 'Carnet des séances, LPC\nSamedi 28 novembre, Fosse de Villeneuve\nAvec Seb\nParticipants. Léo M. (N2), Sarah K. (N3), Yanis T. (N3)\n\nCe qui a été fait\nDescente à 15 m le long du bout.\nVidage de masque à 10 m.');
+      assert.ok(copie.indexOf(':') < 0, 'pas de deux-points dans le texte partagé');
+      await page.click('#cn-mod-' + id1);
+      await page.waitForSelector('#cn-form');
+      assert.strictEqual(await txt(page, 'h1'), 'Modifier la séance');
+      assert.deepStrictEqual(await noms('#cn-parts .etq'), ['Léo M.N2', 'Sarah K.N3', 'Yanis T.N3']);
+      await page.click('#cn-p-2');
+      await page.waitForFunction(() => document.querySelectorAll('#cn-parts .etq').length === 2);
+      await page.fill('#cn-lieu', 'Fosse de Conflans');
+      await page.click('#cn-ok');
+      await page.waitForFunction(id => { const d = window.__MOCK.docs.get('sorties/' + id); return !!d && d.lieu === 'Fosse de Conflans' && d.parts.length === 2; }, id1);
+      const d = await docOf(page, 'sorties/' + id1);
+      assert.ok(d.maj >= d.cree);
+      await page.click('#cn-mod-' + id1);
+      await page.waitForSelector('#cn-suppr');
+      await page.click('#cn-suppr');
+      await page.waitForSelector('#modal .sheet');
+      assert.match(await txt(page, '#modal .sheet'), /Supprimer cette séance \?/);
+      await page.click('[data-action="cn-confirmer-suppression"]');
+      await page.waitForFunction(() => document.querySelectorAll('.sortie').length === 1);
+      assert.strictEqual((await keys(page, 'sorties/')).length, 1);
+      assert.strictEqual(await eleves(), avant);
+    });
+    await step('carnet : aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+  {
+    const d = await open(browser, { viewport: { width: 390, height: 780 }, nav2: true, opt: { canWrite: false } });
+    await step('carnet : en lecture seule, on lit sans rien enregistrer', async () => {
+      await d.page.evaluate(() => { location.hash = '#carnet'; });
+      await d.page.waitForSelector('#cn-vide, #qui-mseb', LONGWAIT);
+      if (await d.page.locator('#qui-mseb').count()) { await d.page.click('#qui-mseb'); await d.page.evaluate(() => { location.hash = '#carnet'; }); }
+      await d.page.waitForSelector('#cn-vide');
+      await d.page.waitForFunction(() => !document.getElementById('cn-add'));
+      await d.page.evaluate(() => { location.hash = '#sortie'; });
+      await d.page.waitForFunction(() => /En lecture seule, on n'enregistre pas de séance\./.test(document.getElementById('main').textContent));
+      assert.strictEqual(await d.page.locator('#cn-form').count(), 0);
+    });
     await d.ctx.close();
   }
 

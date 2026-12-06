@@ -126,6 +126,56 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await deconnexion(page);
   });
 
+  await step('le carnet des séances : un moniteur du LPC y écrit, la base tient ses limites, et sans les nouvelles règles le reste continue', async () => {
+    const entrer = async () => { await connexion(page, LPC_MON); await page.waitForSelector('#qui-m1, #tab-prog:not([hidden])'); if (await page.locator('#qui-m1').count()) await page.click('#qui-m1'); await page.click('#tab-prog'); await page.waitForSelector('#go-carnet'); };
+    const bonne = { date: '2026-11-28', lieu: 'Fosse', mon: '', monNom: '', parts: [], fait: 'x', cree: 'a', maj: 'a' };
+    await entrer();
+    await page.click('#go-carnet');
+    await page.waitForSelector('#cn-vide');
+    await page.click('#cn-add');
+    await page.waitForSelector('#cn-form');
+    await page.fill('#cn-lieu', 'Fosse de Villeneuve');
+    await page.fill('#cn-nom', 'Léo M.');
+    await page.press('#cn-nom', 'Enter');
+    await page.waitForSelector('#cn-p-0');
+    await page.fill('#cn-nom', 'Sarah K.');
+    await page.click('#cn-ok');
+    await page.waitForSelector('.sortie');
+    await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('__fauxfb')).docs).some(k => k.indexOf('clubs/lpc/sorties/') === 0));
+    const ks = await cles(page, 'clubs/lpc/sorties/');
+    assert.strictEqual(ks.length, 1);
+    const d = (await base(page)).docs[ks[0]];
+    assert.deepStrictEqual([d.lieu, d.parts], ['Fosse de Villeneuve', [{ nom: 'Léo M.', niv: 'N2' }, { nom: 'Sarah K.', niv: 'N2' }]]);
+    assert.deepStrictEqual(await page.locator('.sortie .cn-parts .etq').allInnerTexts().then(a => a.map(x => x.replace(/\s+/g, ''))), ['LéoM.N2', 'SarahK.N2']);
+    // La base elle-même tient les limites du carnet, et le carnet d'un autre club reste fermé.
+    assert.deepStrictEqual(await essais(page, [['lire', 'lister', 'clubs/lpc/sorties'], ['poser', 'poser', 'clubs/lpc/sorties/a', bonne],
+      ['lieuTropLong', 'poser', 'clubs/lpc/sorties/b', Object.assign({}, bonne, { lieu: 'x'.repeat(81) })], ['champEnTrop', 'poser', 'clubs/lpc/sorties/c', Object.assign({}, bonne, { autre: 1 })],
+      ['sansDate', 'poser', 'clubs/lpc/sorties/d', Object.assign({}, bonne, { date: 'hier' })], ['supprimer', 'supprimer', 'clubs/lpc/sorties/a'], ['voisin', 'lister', 'clubs/abysse/sorties']]),
+      { lire: 'ok', poser: 'ok', lieuTropLong: REFUS, champEnTrop: REFUS, sansDate: REFUS, supprimer: 'ok', voisin: REFUS });
+    await noOverflow(page);
+    await page.screenshot({ path: path.join(__dirname, 'shots', 'clubs-carnet.png'), fullPage: true });
+    // La séance se supprime, et le carnet du club redevient vide.
+    await page.click('.sortie [data-action="cn-modifier"]');
+    await page.waitForSelector('#cn-suppr');
+    await page.click('#cn-suppr');
+    await page.click('#modal [data-action="cn-confirmer-suppression"]');
+    await page.waitForSelector('#cn-vide');
+    await page.waitForFunction(() => !Object.keys(JSON.parse(localStorage.getItem('__fauxfb')).docs).some(k => k.indexOf('clubs/lpc/sorties/') === 0));
+    await deconnexion(page);
+    // Tant que les règles publiées ne connaissent pas le carnet, la base refuse de le lire : l'appli le dit, et tout le reste marche.
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('__fauxfb')); st.sansCarnet = true; localStorage.setItem('__fauxfb', JSON.stringify(st)); });
+    await entrer();
+    await page.click('#go-carnet');
+    await page.waitForSelector('#cn-ko');
+    assert.match(await txt(page, '#cn-ko'), /^Le carnet n'est pas encore ouvert pour ce club\. Il le sera dès que les règles de la base auront été mises à jour\.$/);
+    assert.strictEqual(await page.locator('#cn-add').count(), 0);
+    await page.click('#tab-promo');
+    await page.waitForSelector('#row-e1');
+    assert.strictEqual(await page.locator('#recharger').count(), 0, 'pas d\'écran de panne');
+    await deconnexion(page);
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('__fauxfb')); st.sansCarnet = false; localStorage.setItem('__fauxfb', JSON.stringify(st)); });
+  });
+
   await step('un élève du LPC entre avec le code des élèves : il ne voit que sa section, et la base lui reste fermée', async () => {
     assert.match(await txt(page, '#k-eleves'), /Entrez ici le code des élèves/);
     await connexion(page, LPC_ELEVES);
@@ -156,8 +206,9 @@ const essais = (page, liste) => page.evaluate(async liste => {
     await page.waitForSelector('#videos-titre');
     // Il lit la fiche de son club, comme tout le monde, et rien d'autre : ni les élèves, ni les moniteurs, ni les réglages.
     assert.deepStrictEqual(await essais(page, [['saFiche', 'lire', 'clubs/lpc'], ['eleves', 'lister', 'clubs/lpc/eleves'], ['unEleve', 'lire', 'clubs/lpc/eleves/e1'], ['moniteurs', 'lister', 'clubs/lpc/moniteurs'],
-      ['reglages', 'lire', 'clubs/lpc/club/config'], ['noter', 'changer', 'clubs/lpc/eleves/e1', 'maj', 'x'], ['registre', 'lister', 'clubs'], ['voisin', 'lister', 'clubs/abysse/eleves']]),
-      { saFiche: 'ok', eleves: REFUS, unEleve: REFUS, moniteurs: REFUS, reglages: REFUS, noter: REFUS, registre: REFUS, voisin: REFUS });
+      ['reglages', 'lire', 'clubs/lpc/club/config'], ['noter', 'changer', 'clubs/lpc/eleves/e1', 'maj', 'x'], ['registre', 'lister', 'clubs'], ['voisin', 'lister', 'clubs/abysse/eleves'],
+      ['carnet', 'lister', 'clubs/lpc/sorties'], ['ecrireCarnet', 'poser', 'clubs/lpc/sorties/x', { date: '2026-11-28', lieu: '', mon: '', monNom: '', parts: [], fait: 'x', cree: 'a', maj: 'a' }]]),
+      { saFiche: 'ok', eleves: REFUS, unEleve: REFUS, moniteurs: REFUS, reglages: REFUS, noter: REFUS, registre: REFUS, voisin: REFUS, carnet: REFUS, ecrireCarnet: REFUS });
     await noOverflow(page);
     // La page rechargée, il est toujours dans sa section. Puis il se déconnecte.
     await page.reload();

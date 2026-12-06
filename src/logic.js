@@ -185,7 +185,12 @@ function exemples(){
     ["mclaire",{nom:"Claire D.",niveau:"E2",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}],
     ["mpaul",{nom:"Paul T.",niveau:"E3",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}]
   ];
-  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jours:[5]}};
+  /* Deux séances d'exemple dans le carnet, avec des prénoms inventés. */
+  const sorties=[
+    ["sex1",{date:"2026-11-21",lieu:"Fosse de 20 m",mon:"mpaul",monNom:"Paul T.",parts:[{nom:"Léo M.",niv:"N2"},{nom:"Sarah K.",niv:"N2"}],fait:"Descente le long du bout jusqu'à 15 m, vidage de masque à 10 m, remontée à deux sur un détendeur de secours depuis 10 m.\nÀ reprendre, la vitesse de remontée.",cree:"2026-11-28T12:00:00.000Z",maj:"2026-11-28T12:00:00.000Z",exemple:true}],
+    ["sex2",{date:"2026-11-07",lieu:"Fosse de 20 m",mon:"mpaul",monNom:"Paul T.",parts:[{nom:"Léo M.",niv:"N2"},{nom:"Hugo P.",niv:"N3"}],fait:"Stabilisation à 6 m puis à 12 m, lâcher et reprise d'embout à 12 m.",cree:"2026-11-14T12:00:00.000Z",maj:"2026-11-14T12:00:00.000Z",exemple:true}]
+  ];
+  return {eleves:eleves,moniteurs:moniteurs,sorties:sorties,club:{nom:"LPC",groupe:G,jours:[5]}};
 }
 /*EX-END*/
 
@@ -193,6 +198,8 @@ function exemples(){
 const S={
   mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[],logo:""},regLogo:"",
+  /* Le carnet des séances, commun aux moniteurs du club. « carnetKo » : la base ne le laisse pas encore lire. */
+  sorties:new Map(),carnetKo:false,
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
   ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
@@ -208,6 +215,8 @@ const S={
     sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",fond:"plus",prof:"2",duree:"60",info:"",fiche:false,regles:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
     soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
+    /* Le carnet des séances : ce que l'on cherche, et la séance en cours de saisie. */
+    cn:{q:"",b:null},
     /* La vue ouverte dans l'onglet Promo. */
     promo:"eleves",
     /* Le programme d'une séance en fosse : les bassins, l'horaire, les groupes présents avec leur encadrant, et le programme proposé. */
@@ -462,7 +471,7 @@ function write(path,kind,data){
     if(err){
       const seg=path.split("/");let snap=null;
       try{snap=await ref.get();}catch(x){}
-      if(snap&&(seg[0]==="eleves"||seg[0]==="moniteurs")){if(snap.exists)S[seg[0]].set(seg[1],snap.data());else S[seg[0]].delete(seg[1]);}
+      if(snap&&(seg[0]==="eleves"||seg[0]==="moniteurs"||seg[0]==="sorties")){if(snap.exists)S[seg[0]].set(seg[1],snap.data());else S[seg[0]].delete(seg[1]);}
       if(kind==="update"&&snap&&!snap.exists)toast("Ce dossier a été supprimé depuis un autre appareil.","err");
       else fail(err);
     }

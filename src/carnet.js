@@ -1,0 +1,116 @@
+/* ===== Le carnet des séances : ce qui a été fait, où, quand et avec qui =====
+   Demandé par un moniteur du LPC le 6 décembre 2026 : garder la trace d'une sortie en fosse, avec les noms de ceux qui y étaient.
+   Le carnet vit à part du suivi du Niveau 1. Les participants sont tapés à la main, avec leur niveau : la plupart préparent le
+   Niveau 2 ou le Niveau 3 et ne sont pas dans la liste des élèves. Tous les moniteurs du club lisent et tiennent le même carnet.
+   Une séance du carnet : {date, lieu, mon, monNom, parts:[{nom, niv}], fait, cree, maj}. Elle ne note aucune compétence. */
+const CN_NIVS=[["N1","Niveau 1"],["N2","Niveau 2"],["N3","Niveau 3"],["","Autre"]];
+const CN_MAX={lieu:80,nom:60,parts:40,fait:6000};
+const cnNiv=v=>CN_NIVS.some(x=>x[0]===v)?v:"";
+const cnCle=s=>String(s||"").trim().toLowerCase();
+const sortiesTriees=()=>Array.from(S.sorties).sort((a,b)=>String(b[1].date||"").localeCompare(String(a[1].date||""))||String(b[1].cree||"").localeCompare(String(a[1].cree||"")));
+/* La date d'une séance du carnet, avec l'année quand ce n'est pas celle en cours. */
+function dateCarnet(s){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||"")))return "date à préciser";
+  return longDate(s)+(s.slice(0,4)===todayISO().slice(0,4)?"":" "+s.slice(0,4));
+}
+/* Les noms déjà vus, pour ne pas les retaper : ceux du carnet avec leur dernier niveau, puis les élèves du Niveau 1 en formation. */
+function nomsConnus(){
+  const m=new Map();
+  sortiesTriees().forEach(p=>(p[1].parts||[]).forEach(x=>{const k=cnCle(x.nom);if(k&&!m.has(k))m.set(k,{nom:x.nom,niv:cnNiv(x.niv)});}));
+  enFormation().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:"N1"});});
+  return m;
+}
+const lieuxConnus=()=>Array.from(new Set(sortiesTriees().map(p=>String(p[1].lieu||"").trim()).filter(Boolean))).slice(0,12);
+/* Le brouillon de la séance en cours de saisie. Il reste en place tant qu'on n'a ni enregistré ni annulé. */
+function cnNouveau(o){
+  const der=sortiesTriees()[0];
+  S.ui.cn.b=Object.assign({id:"",date:todayISO(),lieu:der?String(der[1].lieu||""):"",mon:actifM()?S.actif:"",parts:[],fait:"",nom:"",niv:"N2"},o||{});
+  return S.ui.cn.b;
+}
+function cnReprendre(id){
+  const s=S.sorties.get(id);if(!s)return null;
+  S.ui.cn.b={id:id,date:s.date||todayISO(),lieu:s.lieu||"",mon:s.mon&&mon(s.mon)?s.mon:"",monNom:s.monNom||"",parts:(s.parts||[]).map(x=>({nom:String(x.nom||""),niv:cnNiv(x.niv)})),fait:s.fait||"",nom:"",niv:"N2",cree:s.cree||""};
+  return S.ui.cn.b;
+}
+/* Ajoute au brouillon le nom en cours de frappe. Rend vrai si la liste a changé. */
+function cnAjouter(){
+  const b=S.ui.cn.b;if(!b)return false;
+  const nom=String(b.nom||"").trim().replace(/\s+/g," ").slice(0,CN_MAX.nom);
+  if(!nom)return false;
+  if(b.parts.some(x=>cnCle(x.nom)===cnCle(nom))){toast("Ce participant est déjà dans la liste.","err");b.nom="";return true;}
+  if(b.parts.length>=CN_MAX.parts){toast("La liste est pleine.","err");return false;}
+  b.parts.push({nom:nom,niv:cnNiv(b.niv)});b.nom="";
+  // Le niveau venu avec un nom déjà connu ne vaut que pour lui : on revient au niveau choisi à la main.
+  if(b.nivAvant!==undefined){b.niv=b.nivAvant;delete b.nivAvant;}
+  return true;
+}
+function cnEnregistrer(){
+  const b=S.ui.cn.b;if(!b)return;
+  cnAjouter();
+  const fait=String(b.fait||"").trim().slice(0,CN_MAX.fait),lieu=String(b.lieu||"").trim().slice(0,CN_MAX.lieu);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(b.date||"")){toast("Indiquez la date de la séance.","err");return;}
+  if(!b.parts.length&&!fait){render();toast("Ajoutez au moins un participant, ou ce qui a été fait.","err");return;}
+  const m=b.mon?mon(b.mon):null,id=b.id||newId("s");
+  const data={date:b.date,lieu:lieu,mon:m?b.mon:"",monNom:m?m.nom:(b.id?String(b.monNom||""):""),parts:b.parts.map(x=>({nom:x.nom,niv:cnNiv(x.niv)})),fait:fait,cree:b.cree||now(),maj:now()};
+  S.ui.cn.b=null;S.ui.cn.q="";
+  go("carnet");
+  saved(setDoc("sorties",id,data));
+}
+function texteSortie(s){
+  const L=["Carnet des séances, "+(S.club.nom||"club"),cap(dateCarnet(s.date))+(s.lieu?", "+s.lieu:"")];
+  if(s.monNom)L.push("Avec "+s.monNom);
+  if((s.parts||[]).length)L.push("Participants. "+s.parts.map(x=>x.nom+(x.niv?" ("+x.niv+")":"")).join(", "));
+  if(s.fait)L.push("","Ce qui a été fait",s.fait);
+  return L.join("\n");
+}
+function viewCarnet(){
+  const ro=readOnly(),all=sortiesTriees(),Z=S.ui.cn,q=cnCle(Z.q);
+  let h='<a class="back" href="#programmes" data-go="programmes">Programmes</a><div class="tete"><h1>Carnet des séances</h1>'
+    +(ro||S.carnetKo?"":'<button type="button" class="btn small add'+(all.length?"":" primary")+'" id="cn-add" data-action="cn-nouveau">Enregistrer une séance</button>')+'</div>'
+    +'<p class="sub" id="cn-sub">Ce qui a été fait, où et avec qui. Tous les moniteurs du club tiennent le même carnet, à part du suivi du Niveau 1.</p>';
+  if(S.carnetKo)return h+'<p class="box warn" id="cn-ko">Le carnet n\'est pas encore ouvert pour ce club. Il le sera dès que les règles de la base auront été mises à jour.</p>';
+  if(!all.length)return h+'<p class="empty" id="cn-vide">Aucune séance enregistrée pour l\'instant. Après une sortie, notez ici le lieu, les participants et ce qui a été fait.</p>';
+  const texte=s=>cnCle([s.lieu,s.monNom,(s.parts||[]).map(x=>x.nom).join(" "),s.fait].join(" "));
+  const list=all.filter(p=>!q||texte(p[1]).indexOf(q)>=0);
+  if(all.length>4||q)h+='<label class="sr" for="cn-q">Chercher dans le carnet</label><input type="search" id="cn-q" class="search" placeholder="Chercher un prénom ou un lieu" value="'+esc(Z.q)+'" autocomplete="off">';
+  if(q)h+='<p class="sub" id="cn-compte">'+(list.length?plur(list.length,"séance","séances"):"Aucune séance")+' pour « '+esc(Z.q.trim())+' ». <button type="button" class="link" id="cn-tout" data-action="cn-filtre" data-q="">Tout afficher</button></p>';
+  h+='<div class="carnet" id="cn-liste">'+list.map(p=>{
+    const id=p[0],s=p[1],parts=s.parts||[];
+    return '<article class="sortie" id="cn-'+esc(id)+'"><h2>'+esc(cap(dateCarnet(s.date)))+'</h2>'
+      +'<p class="by">'+esc([s.lieu,s.monNom?"avec "+s.monNom:""].filter(Boolean).join(", ")||"Lieu à préciser")+'</p>'
+      +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+        :'<p class="hint">Aucun participant noté.</p>')
+      +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':"")
+      +'<p class="liens">'+(ro?"":'<button type="button" class="link" id="cn-mod-'+esc(id)+'" data-action="cn-modifier" data-id="'+esc(id)+'">Modifier</button>')
+      +'<button type="button" class="link" id="cn-part-'+esc(id)+'" data-action="cn-partager" data-id="'+esc(id)+'">Partager</button></p></article>';
+  }).join("")+'</div>';
+  return h;
+}
+function viewSortie(){
+  const retour='<a class="back" href="#carnet" data-go="carnet">Carnet des séances</a>';
+  if(readOnly()||S.carnetKo)return retour+'<h1>Enregistrer une séance</h1><p class="empty">'+(S.carnetKo?"Le carnet n\'est pas encore ouvert pour ce club.":"En lecture seule, on n\'enregistre pas de séance.")+'</p>';
+  const b=S.ui.cn.b||cnNouveau(),connus=nomsConnus(),deja=new Set(b.parts.map(x=>cnCle(x.nom)));
+  const mons=Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===b.mon).sort(byNom);
+  let h=retour+'<h1>'+(b.id?"Modifier la séance":"Enregistrer une séance")+'</h1>'
+    +'<p class="sub">Une trace de la séance pour le club. Elle ne note aucune compétence.</p>'
+    +'<form data-form="sortie" id="cn-form" novalidate><div class="duo">'
+    +'<div class="field"><label for="cn-date">Date</label><input type="date" id="cn-date" value="'+esc(b.date)+'" max="'+todayISO()+'"></div>'
+    +'<div class="field"><label for="cn-mon">Moniteur</label><select id="cn-mon"><option value="">À préciser</option>'+mons.map(p=>'<option value="'+esc(p[0])+'"'+(b.mon===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select></div></div>'
+    +'<div class="field"><label for="cn-lieu">Lieu</label><input id="cn-lieu" maxlength="'+CN_MAX.lieu+'" autocomplete="off" list="cn-lieux" placeholder="Le nom de la fosse ou de la piscine" value="'+esc(b.lieu)+'"></div>'
+    +'<datalist id="cn-lieux">'+lieuxConnus().map(l=>'<option value="'+esc(l)+'">').join("")+'</datalist>'
+    +'<h2>Participants</h2>'
+    +(b.parts.length?'<ul class="etiquettes cn-parts" id="cn-parts">'+b.parts.map((x,i)=>'<li><button type="button" class="etq retirer" id="cn-p-'+i+'" data-action="cn-retirer" data-i="'+i+'" aria-label="Retirer '+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+        +'<p class="hint">'+plur(b.parts.length,"participant","participants")+'. Touchez un nom pour le retirer.</p>'
+      :'<p class="hint" id="cn-aucun">Personne pour l\'instant.</p>')
+    +'<div class="duo cn-ajout"><div class="field"><label for="cn-nom">Prénom et initiale</label><input id="cn-nom" maxlength="'+CN_MAX.nom+'" autocomplete="off" autocapitalize="words" list="cn-noms" placeholder="Camille R." value="'+esc(b.nom)+'"></div>'
+    +'<div class="field"><label for="cn-niv">Niveau préparé</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'
+    +'<datalist id="cn-noms">'+Array.from(connus.values()).filter(x=>!deja.has(cnCle(x.nom))).slice(0,60).map(x=>'<option value="'+esc(x.nom)+'">').join("")+'</datalist>'
+    +'<button type="button" class="btn" id="cn-plus" data-action="cn-ajouter">Ajouter ce participant</button>'
+    +'<p class="hint">Comme pour les élèves, le prénom et l\'initiale du nom suffisent.</p>'
+    +'<div class="field mt16"><label for="cn-fait">Ce qui a été fait</label><textarea id="cn-fait" rows="9" maxlength="'+CN_MAX.fait+'">'+esc(b.fait)+'</textarea>'
+    +'<p class="hint">Les exercices, les profondeurs, ce qu\'il faudra reprendre la prochaine fois.</p></div>'
+    +'<div class="actions"><button type="submit" class="btn primary" id="cn-ok">Enregistrer</button><button type="button" class="btn" id="cn-annuler" data-action="cn-annuler">Annuler</button></div>'
+    +(b.id?'<div class="actions sep"><button type="button" class="btn danger" id="cn-suppr" data-action="cn-supprimer" data-id="'+esc(b.id)+'">Supprimer cette séance</button></div>':"")
+    +'</form>';
+  return h;
+}

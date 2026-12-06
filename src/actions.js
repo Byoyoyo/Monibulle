@@ -57,6 +57,7 @@ const A={
     closeModal();
     Array.from(S.eleves).filter(p=>p[1].exemple).forEach(p=>delDoc("eleves",p[0]));
     Array.from(S.moniteurs).filter(p=>p[1].exemple).forEach(p=>{if(S.actif===p[0]){S.actif=null;lsSet(null);}delDoc("moniteurs",p[0]);});
+    Array.from(S.sorties).filter(p=>p[1].exemple).forEach(p=>delDoc("sorties",p[0]));
     toast("Exemples supprimés");
   },
   "niveau"(b){setNiveau(b.dataset.e,b.dataset.c,Number(b.dataset.n));},
@@ -157,6 +158,22 @@ const A={
   "nv-annuler"(){arreterProgramme(niveauS());render();},
   "nv-effacer"(){const Z=niveauS();Z.plan=null;niveauGarder();render();try{window.scrollTo(0,0);}catch(e){}},
   "nv-partager"(){const Z=niveauS();if(Z.plan)partagerTexte("Séance",texteNiveau(Z.plan));},
+  /* Le carnet des séances. */
+  "cn-nouveau"(){cnNouveau();go("sortie");},
+  "cn-depuis-fosse"(){
+    const Z=fosse(),P=Z.plan;if(!P)return;
+    const der=sortiesTriees().map(p=>String(p[1].lieu||"")).find(l=>/fosse/i.test(l));
+    cnNouveau({date:P.cle>todayISO()?todayISO():P.cle,lieu:der||"Fosse de "+Z.fond+" m",fait:texteFosse(P).slice(0,CN_MAX.fait)});go("sortie");
+  },
+  "cn-depuis-niveau"(){const P=niveauS().plan;if(!P)return;cnNouveau({fait:texteNiveau(P).slice(0,CN_MAX.fait)});go("sortie");},
+  "cn-modifier"(b){if(cnReprendre(b.dataset.id))go("sortie");},
+  "cn-ajouter"(){if(cnAjouter())render();const i=$("#cn-nom");if(i){try{i.focus();}catch(e){}}},
+  "cn-retirer"(b){const z=S.ui.cn.b,i=Number(b.dataset.i);if(!z||!z.parts[i])return;z.parts.splice(i,1);render();},
+  "cn-annuler"(){S.ui.cn.b=null;go("carnet");},
+  "cn-filtre"(b){S.ui.cn.q=b.dataset.q||"";render();try{window.scrollTo(0,0);}catch(e){}},
+  "cn-partager"(b){const s=S.sorties.get(b.dataset.id);if(s)partagerTexte("Séance du carnet",texteSortie(s));},
+  "cn-supprimer"(b){openConfirm("Supprimer cette séance ?","Elle disparaît du carnet pour tous les moniteurs du club, sans retour possible.","Supprimer la séance","cn-confirmer-suppression",b.dataset.id);},
+  "cn-confirmer-suppression"(b){const id=b.dataset.id;closeModal();S.ui.cn.b=null;go("carnet");if(S.sorties.has(id)){delDoc("sorties",id);toast("Séance supprimée");}},
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
@@ -197,6 +214,7 @@ const A={
 /*FIN-SITE*/
 };
 const F={
+  sortie(){cnEnregistrer();},
   eleve(f){
     const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60);
     if(!nom){f.elements.nom.focus();toast("Écrivez le prénom de l'élève.","err");return;}
@@ -277,6 +295,19 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.id==="cn-q"){S.ui.cn.q=t.value;render();return;}
+  // La séance du carnet en cours de saisie : chaque champ rejoint le brouillon, sans redessiner.
+  if(S.ui.cn.b&&(t.id==="cn-lieu"||t.id==="cn-fait"||t.id==="cn-nom")){
+    S.ui.cn.b[t.id.slice(3)]=t.value;
+    // Un nom déjà connu arrive avec son niveau.
+    if(t.id==="cn-nom"){
+      const b=S.ui.cn.b,k=nomsConnus().get(cnCle(t.value)),s=$("#cn-niv");
+      if(k){if(b.nivAvant===undefined)b.nivAvant=b.niv;b.niv=k.niv;}
+      else if(b.nivAvant!==undefined){b.niv=b.nivAvant;delete b.nivAvant;}
+      if(s)s.value=b.niv;
+    }
+    return;
+  }
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
   if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
   if(t.dataset&&t.dataset.note){S.ui.drafts[draftKey(t.dataset.note)]=t.value;return;}
@@ -297,6 +328,7 @@ document.addEventListener("change",ev=>{
 /*FIN-SITE*/
   if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
   if(t.id==="sea-stade"){S.ui.sea.stade=t.value;return;}
+  if(S.ui.cn.b&&(t.id==="cn-date"||t.id==="cn-mon"||t.id==="cn-niv")){S.ui.cn.b[t.id.slice(3)]=t.value;if(t.id==="cn-niv")delete S.ui.cn.b.nivAvant;return;}
   if(t.dataset&&t.dataset.stade){const Z=soir();Z.stades[t.dataset.stade]=t.value;soirGarder();render();return;}
   // Dans une carte de débrief, le mot part dès qu'on quitte le champ.
   if(t.dataset&&t.dataset.note){saveNote(t.dataset.note,{quiet:true,keep:true});return;}
@@ -332,6 +364,8 @@ document.addEventListener("visibilitychange",()=>{
   if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});
+// Dans le carnet, la touche Entrée sur un nom l'ajoute à la liste au lieu d'enregistrer la séance.
+document.addEventListener("keydown",ev=>{const t=ev.target;if(ev.key==="Enter"&&t&&t.id==="cn-nom"){ev.preventDefault();A["cn-ajouter"]();}});
 window.addEventListener("hashchange",()=>{
   const r=parse(location.hash);
   if(!same(r,S.route)){changerRoute(r);render();poserDefil();}

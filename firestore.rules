@@ -27,6 +27,16 @@ service cloud.firestore {
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
         && (!('logo' in request.resource.data) || logoValide(request.resource.data.logo));
     }
+    // Une séance du carnet : une date, un lieu, un moniteur, des participants et un texte, dans des tailles raisonnables.
+    function sortieValide() {
+      return request.resource.data.keys().hasOnly(['date', 'lieu', 'mon', 'monNom', 'parts', 'fait', 'cree', 'maj'])
+        && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.lieu is string && request.resource.data.lieu.size() <= 80
+        && request.resource.data.mon is string && request.resource.data.mon.size() <= 40
+        && request.resource.data.monNom is string && request.resource.data.monNom.size() <= 60
+        && request.resource.data.parts is list && request.resource.data.parts.size() <= 40
+        && request.resource.data.fait is string && request.resource.data.fait.size() <= 6000;
+    }
     function plateforme() {
       return request.auth != null && request.auth.token.email == 'plateforme@monibulle-app.firebaseapp.com';
     }
@@ -64,6 +74,11 @@ service cloud.firestore {
       match /club/{id} {
         allow read: if membreDe(c) && ouvert(c);
         allow write: if adminDe(c) && ouvert(c);
+      }
+      // Le carnet des séances : tous les moniteurs du club le lisent et le tiennent. Le compte des élèves n'y a pas accès.
+      match /sorties/{id} {
+        allow read, delete: if membreDe(c) && ouvert(c);
+        allow create, update: if membreDe(c) && ouvert(c) && sortieValide();
       }
     }
   }

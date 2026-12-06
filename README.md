@@ -19,6 +19,9 @@ Le projet est né au club LPC sous le nom « Suivi Niveau 1 LPC ». Il est maint
 - Un espace étanche par club, avec deux codes d'accès. Celui des moniteurs sert à préparer et noter les séances,
   celui de l'administrateur du club sert en plus à gérer les élèves et les moniteurs.
 - Le tableau de la promotion et des exports.
+- Un carnet des séances, dans l'onglet Programmes. Après une sortie en fosse ou une séance, un moniteur y note la date, le lieu,
+  les participants avec leur niveau et ce qui a été fait. Les noms se tapent à la main, la plupart ne sont pas dans la liste
+  des élèves. Tous les moniteurs du club lisent le même carnet. Il ne note aucune compétence.
 
 ## Où la voir
 
@@ -127,4 +130,7 @@ mais les vraies ne vivent que chez Google. Après un changement de règles, il f
 ## Données
 
 Un prénom et une initiale suffisent pour un élève. Ni date de naissance, ni information médicale.
+Le carnet des séances suit la même règle pour ses participants. Il est rangé dans `clubs/<identifiant>/sorties`, lu et tenu par
+les moniteurs et l'administrateur du club, fermé au compte des élèves. Tant que les règles publiées dans Firebase ne le
+connaissent pas, la base refuse de le lire. L'appli affiche alors que le carnet n'est pas encore ouvert, et tout le reste marche.
 Cela vaut aussi pour les mots de séance, qui passent par l'IA quand on les met au propre.

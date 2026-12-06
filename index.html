@@ -247,6 +247,19 @@ button.card{width:100%;text-align:left;cursor:pointer}
 .etiquettes{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .etq{min-height:48px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-weight:650;font-size:.98rem;cursor:pointer}
 .etq:active{border-color:var(--accent)}
+/* Le carnet des séances */
+.carnet{display:grid;gap:14px;margin-top:16px}
+.sortie{padding:16px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r)}
+.sortie h2{margin:0;font-size:1.25rem}
+.sortie .by{color:var(--muted);margin-top:4px}
+.sortie .liens{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}
+.etq-niv{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.8rem;font-weight:700}
+.etq.retirer::after{content:"\00A0\00A0✕";color:var(--muted);font-weight:500}
+.cn-fait{margin-top:12px}
+.cn-fait summary{cursor:pointer;font-weight:650;padding:10px 0}
+.cn-fait p{white-space:pre-wrap;overflow-wrap:anywhere}
+.cn-ajout{margin-top:10px}
+#cn-plus{margin-top:10px}
 /* Le geste est le fil de la soirée : on le choisit par compétence, on voit le cursus de chacun, on le note au débrief. */
 /* Ce qui est réservé à l'administrateur disparaît pour un moniteur. La base refuse de toute façon ces modifications. */
 .note-admin{display:none}
@@ -781,7 +794,12 @@ function exemples(){
     ["mclaire",{nom:"Claire D.",niveau:"E2",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}],
     ["mpaul",{nom:"Paul T.",niveau:"E3",num:"",president:false,actif:true,exemple:true,cree:"2026-11-28T12:00:00.000Z"}]
   ];
-  return {eleves:eleves,moniteurs:moniteurs,club:{nom:"LPC",groupe:G,jours:[5]}};
+  /* Deux séances d'exemple dans le carnet, avec des prénoms inventés. */
+  const sorties=[
+    ["sex1",{date:"2026-11-21",lieu:"Fosse de 20 m",mon:"mpaul",monNom:"Paul T.",parts:[{nom:"Léo M.",niv:"N2"},{nom:"Sarah K.",niv:"N2"}],fait:"Descente le long du bout jusqu'à 15 m, vidage de masque à 10 m, remontée à deux sur un détendeur de secours depuis 10 m.\nÀ reprendre, la vitesse de remontée.",cree:"2026-11-28T12:00:00.000Z",maj:"2026-11-28T12:00:00.000Z",exemple:true}],
+    ["sex2",{date:"2026-11-07",lieu:"Fosse de 20 m",mon:"mpaul",monNom:"Paul T.",parts:[{nom:"Léo M.",niv:"N2"},{nom:"Hugo P.",niv:"N3"}],fait:"Stabilisation à 6 m puis à 12 m, lâcher et reprise d'embout à 12 m.",cree:"2026-11-14T12:00:00.000Z",maj:"2026-11-14T12:00:00.000Z",exemple:true}]
+  ];
+  return {eleves:eleves,moniteurs:moniteurs,sorties:sorties,club:{nom:"LPC",groupe:G,jours:[5]}};
 }
 /*EX-END*/
 
@@ -789,6 +807,8 @@ function exemples(){
 const S={
   mode:"loading",hors:false,loaded:{e:false,m:false},slow:false,fatal:"",
   eleves:new Map(),moniteurs:new Map(),club:{nom:"LPC",groupe:"N1 2026-2027",jours:[],logo:""},regLogo:"",
+  /* Le carnet des séances, commun aux moniteurs du club. « carnetKo » : la base ne le laisse pas encore lire. */
+  sorties:new Map(),carnetKo:false,
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
   ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
@@ -804,6 +824,8 @@ const S={
     sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",fond:"plus",prof:"2",duree:"60",info:"",fiche:false,regles:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
     soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
+    /* Le carnet des séances : ce que l'on cherche, et la séance en cours de saisie. */
+    cn:{q:"",b:null},
     /* La vue ouverte dans l'onglet Promo. */
     promo:"eleves",
     /* Le programme d'une séance en fosse : les bassins, l'horaire, les groupes présents avec leur encadrant, et le programme proposé. */
@@ -1054,7 +1076,7 @@ function write(path,kind,data){
     if(err){
       const seg=path.split("/");let snap=null;
       try{snap=await ref.get();}catch(x){}
-      if(snap&&(seg[0]==="eleves"||seg[0]==="moniteurs")){if(snap.exists)S[seg[0]].set(seg[1],snap.data());else S[seg[0]].delete(seg[1]);}
+      if(snap&&(seg[0]==="eleves"||seg[0]==="moniteurs"||seg[0]==="sorties")){if(snap.exists)S[seg[0]].set(seg[1],snap.data());else S[seg[0]].delete(seg[1]);}
       if(kind==="update"&&snap&&!snap.exists)toast("Ce dossier a été supprimé depuis un autre appareil.","err");
       else fail(err);
     }
@@ -1520,7 +1542,7 @@ function parse1(h){
   // « Leçons » : la section des gestes en vidéo. L'ancienne adresse #videos y mène aussi.
   if(h==="lecons"||h==="videos")return {name:"videos"};
   if(h.indexOf("v-")===0&&h.length>2)return {name:"video",id:h.slice(2)};
-  if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
+  if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"||h==="carnet"||h==="sortie"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
@@ -1611,7 +1633,7 @@ function chrome(){
     // Cinq onglets : la séance, la promo, les programmes, les leçons en vidéo, et le club pour les moniteurs, les réglages et les exports.
     $("#tabs").classList.add("cinq");
     ["tab-eleves","tab-palanquee","tab-tableau"].forEach(i=>{document.getElementById(i).hidden=true;});
-    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"],["tab-lecons",n==="videos"||n==="video"]].forEach(p=>{
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"||n==="carnet"||n==="sortie"],["tab-lecons",n==="videos"||n==="video"]].forEach(p=>{
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     $("#tab-prog").hidden=ro;
@@ -1690,6 +1712,8 @@ function view(){
   if(r.name==="programmes")return viewProgrammes();
   if(r.name==="fosse")return viewFosse();
   if(r.name==="niveau")return viewNiveau();
+  if(r.name==="carnet")return viewCarnet();
+  if(r.name==="sortie")return viewSortie();
   if(r.name==="eleve")return NAV2?viewEleve2(r.id):viewEleve(r.id);
   if(r.name==="comps")return viewComps(r.id);
   if(r.name==="fiche")return viewFiche(r.id);
@@ -2452,6 +2476,7 @@ const FAQ=[
   ["Comment montrer les gestes en vidéo aux élèves ?","L'onglet Leçons réunit les gestes du Niveau 1 en vidéo. Vos élèves y entrent par le lien du club, avec le code des élèves. Ce code n'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves."],
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
+  ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Programmes, ouvrez « Carnet des séances », puis « Enregistrer une séance ». Notez la date, le lieu, les participants avec leur niveau et ce qui a été fait. Les noms se tapent à la main, pas besoin qu'ils soient dans la liste des élèves. Tous les moniteurs du club lisent le même carnet. Il ne note aucune compétence."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
 ];
 function viewAide(){
@@ -3108,6 +3133,8 @@ function viewProgrammes(){
     +'<span class="info">'+(PV?"Dernière proposition. "+esc(teteSeance(PV))+". Touchez pour la relire.":"Niveau 1, 2 ou 3, seuls ou ensemble, avec ou sans scaphandre. En piscine de 2 m comme en fosse.")+'</span></a>'
     +'<a class="card lien" id="go-fosse" href="#fosse" data-go="fosse"><span class="nm">Programme fosse</span>'
     +'<span class="info">'+(PF?"Dernier programme. "+esc(cap(longDate(PF.cle)))+". Touchez pour le relire.":"Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur.")+'</span></a>'
+    +'<a class="card lien" id="go-carnet" href="#carnet" data-go="carnet"><span class="nm">Carnet des séances</span>'
+    +'<span class="info">'+(S.sorties.size?plur(S.sorties.size,"séance enregistrée","séances enregistrées")+". Dernière, "+esc(dateCarnet(sortiesTriees()[0][1].date))+".":"Après une sortie, gardez la trace du lieu, des participants et de ce qui a été fait.")+'</span></a>'
     +'<p class="hint mt16">Le suivi des élèves du Niveau 1 reste dans les onglets Séance et Promo.</p>';
 }
 
@@ -3170,6 +3197,8 @@ function planFosseHTML(P){
   h+='<details class="cadre fo-det" id="fo-plan-cadre"><summary>Le cadre réglementaire, '+plur((P.cadre.regles||[]).length,"règle","règles")+'</summary>'+cadreListe({alertes:[],regles:P.cadre.regles||[]},true,"fo-plan")+'</details>'
     +'<button type="button" class="btn primary wide go" id="fo-partager" data-action="fo-partager">Partager le programme</button>'
     +'<p class="hint center">Le texte part dans votre messagerie, sans les étapes écartées. Le programme reste aussi sur cet appareil.</p>'
+    +(S.carnetKo?"":'<button type="button" class="btn wide" id="fo-carnet" data-action="cn-depuis-fosse">Garder cette sortie dans le carnet</button>'
+      +'<p class="hint center">Avec les noms des participants, pour tous les moniteurs du club.</p>')
     +'<p class="center"><button type="button" class="link" id="fo-effacer" data-action="fo-effacer">Effacer ce programme</button></p></section>';
   return h;
 }
@@ -3371,6 +3400,7 @@ function planNiveauHTML(P){
   return h+(sansScaph(P)?"":'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')
     +'<button type="button" class="btn primary wide go" id="nv-partager" data-action="nv-partager">Partager la séance</button>'
     +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
+    +(S.carnetKo?"":'<button type="button" class="btn wide" id="nv-carnet" data-action="cn-depuis-niveau">Garder cette séance dans le carnet</button>')
     +'<p class="center"><button type="button" class="link" id="nv-effacer" data-action="nv-effacer">Effacer cette proposition</button></p></section>';
 }
 function viewNiveau(){
@@ -3471,6 +3501,122 @@ function lancerNiveau(){
   choix.forEach(x=>{comps[x.n]=x.cs.map(c=>c.id);});
   demanderProgramme(Z,"niveau",{demande:d.trim().slice(0,3000),fiche:ficheProgramme(C,blocs,true)},seancePrete(Z,{mode:"scaph",nivs:nivs,nivNoms:noms.join(", "),comps:comps,titre:titre,stade:Z.stade,lieu:Z.lieu,prof:Z.prof,eff:Z.eff,duree:Z.duree,
     sous:(un?"":cap(ensemble)+", ")+(un?cap(stade.split(",")[0].toLowerCase()):stade.split(",")[0].toLowerCase())+", "+lieu.toLowerCase()+", "+(bassin?"bassin de "+profLib(Z.prof):profLib(Z.prof)+" au plus")+", "+plur(+Z.eff,"plongeur","plongeurs")+", "+Z.duree+" minutes dans l'eau"},C));
+}
+/* ===== Le carnet des séances : ce qui a été fait, où, quand et avec qui =====
+   Demandé par un moniteur du LPC le 6 décembre 2026 : garder la trace d'une sortie en fosse, avec les noms de ceux qui y étaient.
+   Le carnet vit à part du suivi du Niveau 1. Les participants sont tapés à la main, avec leur niveau : la plupart préparent le
+   Niveau 2 ou le Niveau 3 et ne sont pas dans la liste des élèves. Tous les moniteurs du club lisent et tiennent le même carnet.
+   Une séance du carnet : {date, lieu, mon, monNom, parts:[{nom, niv}], fait, cree, maj}. Elle ne note aucune compétence. */
+const CN_NIVS=[["N1","Niveau 1"],["N2","Niveau 2"],["N3","Niveau 3"],["","Autre"]];
+const CN_MAX={lieu:80,nom:60,parts:40,fait:6000};
+const cnNiv=v=>CN_NIVS.some(x=>x[0]===v)?v:"";
+const cnCle=s=>String(s||"").trim().toLowerCase();
+const sortiesTriees=()=>Array.from(S.sorties).sort((a,b)=>String(b[1].date||"").localeCompare(String(a[1].date||""))||String(b[1].cree||"").localeCompare(String(a[1].cree||"")));
+/* La date d'une séance du carnet, avec l'année quand ce n'est pas celle en cours. */
+function dateCarnet(s){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||"")))return "date à préciser";
+  return longDate(s)+(s.slice(0,4)===todayISO().slice(0,4)?"":" "+s.slice(0,4));
+}
+/* Les noms déjà vus, pour ne pas les retaper : ceux du carnet avec leur dernier niveau, puis les élèves du Niveau 1 en formation. */
+function nomsConnus(){
+  const m=new Map();
+  sortiesTriees().forEach(p=>(p[1].parts||[]).forEach(x=>{const k=cnCle(x.nom);if(k&&!m.has(k))m.set(k,{nom:x.nom,niv:cnNiv(x.niv)});}));
+  enFormation().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:"N1"});});
+  return m;
+}
+const lieuxConnus=()=>Array.from(new Set(sortiesTriees().map(p=>String(p[1].lieu||"").trim()).filter(Boolean))).slice(0,12);
+/* Le brouillon de la séance en cours de saisie. Il reste en place tant qu'on n'a ni enregistré ni annulé. */
+function cnNouveau(o){
+  const der=sortiesTriees()[0];
+  S.ui.cn.b=Object.assign({id:"",date:todayISO(),lieu:der?String(der[1].lieu||""):"",mon:actifM()?S.actif:"",parts:[],fait:"",nom:"",niv:"N2"},o||{});
+  return S.ui.cn.b;
+}
+function cnReprendre(id){
+  const s=S.sorties.get(id);if(!s)return null;
+  S.ui.cn.b={id:id,date:s.date||todayISO(),lieu:s.lieu||"",mon:s.mon&&mon(s.mon)?s.mon:"",monNom:s.monNom||"",parts:(s.parts||[]).map(x=>({nom:String(x.nom||""),niv:cnNiv(x.niv)})),fait:s.fait||"",nom:"",niv:"N2",cree:s.cree||""};
+  return S.ui.cn.b;
+}
+/* Ajoute au brouillon le nom en cours de frappe. Rend vrai si la liste a changé. */
+function cnAjouter(){
+  const b=S.ui.cn.b;if(!b)return false;
+  const nom=String(b.nom||"").trim().replace(/\s+/g," ").slice(0,CN_MAX.nom);
+  if(!nom)return false;
+  if(b.parts.some(x=>cnCle(x.nom)===cnCle(nom))){toast("Ce participant est déjà dans la liste.","err");b.nom="";return true;}
+  if(b.parts.length>=CN_MAX.parts){toast("La liste est pleine.","err");return false;}
+  b.parts.push({nom:nom,niv:cnNiv(b.niv)});b.nom="";
+  // Le niveau venu avec un nom déjà connu ne vaut que pour lui : on revient au niveau choisi à la main.
+  if(b.nivAvant!==undefined){b.niv=b.nivAvant;delete b.nivAvant;}
+  return true;
+}
+function cnEnregistrer(){
+  const b=S.ui.cn.b;if(!b)return;
+  cnAjouter();
+  const fait=String(b.fait||"").trim().slice(0,CN_MAX.fait),lieu=String(b.lieu||"").trim().slice(0,CN_MAX.lieu);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(b.date||"")){toast("Indiquez la date de la séance.","err");return;}
+  if(!b.parts.length&&!fait){render();toast("Ajoutez au moins un participant, ou ce qui a été fait.","err");return;}
+  const m=b.mon?mon(b.mon):null,id=b.id||newId("s");
+  const data={date:b.date,lieu:lieu,mon:m?b.mon:"",monNom:m?m.nom:(b.id?String(b.monNom||""):""),parts:b.parts.map(x=>({nom:x.nom,niv:cnNiv(x.niv)})),fait:fait,cree:b.cree||now(),maj:now()};
+  S.ui.cn.b=null;S.ui.cn.q="";
+  go("carnet");
+  saved(setDoc("sorties",id,data));
+}
+function texteSortie(s){
+  const L=["Carnet des séances, "+(S.club.nom||"club"),cap(dateCarnet(s.date))+(s.lieu?", "+s.lieu:"")];
+  if(s.monNom)L.push("Avec "+s.monNom);
+  if((s.parts||[]).length)L.push("Participants. "+s.parts.map(x=>x.nom+(x.niv?" ("+x.niv+")":"")).join(", "));
+  if(s.fait)L.push("","Ce qui a été fait",s.fait);
+  return L.join("\n");
+}
+function viewCarnet(){
+  const ro=readOnly(),all=sortiesTriees(),Z=S.ui.cn,q=cnCle(Z.q);
+  let h='<a class="back" href="#programmes" data-go="programmes">Programmes</a><div class="tete"><h1>Carnet des séances</h1>'
+    +(ro||S.carnetKo?"":'<button type="button" class="btn small add'+(all.length?"":" primary")+'" id="cn-add" data-action="cn-nouveau">Enregistrer une séance</button>')+'</div>'
+    +'<p class="sub" id="cn-sub">Ce qui a été fait, où et avec qui. Tous les moniteurs du club tiennent le même carnet, à part du suivi du Niveau 1.</p>';
+  if(S.carnetKo)return h+'<p class="box warn" id="cn-ko">Le carnet n\'est pas encore ouvert pour ce club. Il le sera dès que les règles de la base auront été mises à jour.</p>';
+  if(!all.length)return h+'<p class="empty" id="cn-vide">Aucune séance enregistrée pour l\'instant. Après une sortie, notez ici le lieu, les participants et ce qui a été fait.</p>';
+  const texte=s=>cnCle([s.lieu,s.monNom,(s.parts||[]).map(x=>x.nom).join(" "),s.fait].join(" "));
+  const list=all.filter(p=>!q||texte(p[1]).indexOf(q)>=0);
+  if(all.length>4||q)h+='<label class="sr" for="cn-q">Chercher dans le carnet</label><input type="search" id="cn-q" class="search" placeholder="Chercher un prénom ou un lieu" value="'+esc(Z.q)+'" autocomplete="off">';
+  if(q)h+='<p class="sub" id="cn-compte">'+(list.length?plur(list.length,"séance","séances"):"Aucune séance")+' pour « '+esc(Z.q.trim())+' ». <button type="button" class="link" id="cn-tout" data-action="cn-filtre" data-q="">Tout afficher</button></p>';
+  h+='<div class="carnet" id="cn-liste">'+list.map(p=>{
+    const id=p[0],s=p[1],parts=s.parts||[];
+    return '<article class="sortie" id="cn-'+esc(id)+'"><h2>'+esc(cap(dateCarnet(s.date)))+'</h2>'
+      +'<p class="by">'+esc([s.lieu,s.monNom?"avec "+s.monNom:""].filter(Boolean).join(", ")||"Lieu à préciser")+'</p>'
+      +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+        :'<p class="hint">Aucun participant noté.</p>')
+      +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':"")
+      +'<p class="liens">'+(ro?"":'<button type="button" class="link" id="cn-mod-'+esc(id)+'" data-action="cn-modifier" data-id="'+esc(id)+'">Modifier</button>')
+      +'<button type="button" class="link" id="cn-part-'+esc(id)+'" data-action="cn-partager" data-id="'+esc(id)+'">Partager</button></p></article>';
+  }).join("")+'</div>';
+  return h;
+}
+function viewSortie(){
+  const retour='<a class="back" href="#carnet" data-go="carnet">Carnet des séances</a>';
+  if(readOnly()||S.carnetKo)return retour+'<h1>Enregistrer une séance</h1><p class="empty">'+(S.carnetKo?"Le carnet n\'est pas encore ouvert pour ce club.":"En lecture seule, on n\'enregistre pas de séance.")+'</p>';
+  const b=S.ui.cn.b||cnNouveau(),connus=nomsConnus(),deja=new Set(b.parts.map(x=>cnCle(x.nom)));
+  const mons=Array.from(S.moniteurs).filter(p=>p[1].actif!==false||p[0]===b.mon).sort(byNom);
+  let h=retour+'<h1>'+(b.id?"Modifier la séance":"Enregistrer une séance")+'</h1>'
+    +'<p class="sub">Une trace de la séance pour le club. Elle ne note aucune compétence.</p>'
+    +'<form data-form="sortie" id="cn-form" novalidate><div class="duo">'
+    +'<div class="field"><label for="cn-date">Date</label><input type="date" id="cn-date" value="'+esc(b.date)+'" max="'+todayISO()+'"></div>'
+    +'<div class="field"><label for="cn-mon">Moniteur</label><select id="cn-mon"><option value="">À préciser</option>'+mons.map(p=>'<option value="'+esc(p[0])+'"'+(b.mon===p[0]?" selected":"")+'>'+esc(p[1].nom)+'</option>').join("")+'</select></div></div>'
+    +'<div class="field"><label for="cn-lieu">Lieu</label><input id="cn-lieu" maxlength="'+CN_MAX.lieu+'" autocomplete="off" list="cn-lieux" placeholder="Le nom de la fosse ou de la piscine" value="'+esc(b.lieu)+'"></div>'
+    +'<datalist id="cn-lieux">'+lieuxConnus().map(l=>'<option value="'+esc(l)+'">').join("")+'</datalist>'
+    +'<h2>Participants</h2>'
+    +(b.parts.length?'<ul class="etiquettes cn-parts" id="cn-parts">'+b.parts.map((x,i)=>'<li><button type="button" class="etq retirer" id="cn-p-'+i+'" data-action="cn-retirer" data-i="'+i+'" aria-label="Retirer '+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+        +'<p class="hint">'+plur(b.parts.length,"participant","participants")+'. Touchez un nom pour le retirer.</p>'
+      :'<p class="hint" id="cn-aucun">Personne pour l\'instant.</p>')
+    +'<div class="duo cn-ajout"><div class="field"><label for="cn-nom">Prénom et initiale</label><input id="cn-nom" maxlength="'+CN_MAX.nom+'" autocomplete="off" autocapitalize="words" list="cn-noms" placeholder="Camille R." value="'+esc(b.nom)+'"></div>'
+    +'<div class="field"><label for="cn-niv">Niveau préparé</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'
+    +'<datalist id="cn-noms">'+Array.from(connus.values()).filter(x=>!deja.has(cnCle(x.nom))).slice(0,60).map(x=>'<option value="'+esc(x.nom)+'">').join("")+'</datalist>'
+    +'<button type="button" class="btn" id="cn-plus" data-action="cn-ajouter">Ajouter ce participant</button>'
+    +'<p class="hint">Comme pour les élèves, le prénom et l\'initiale du nom suffisent.</p>'
+    +'<div class="field mt16"><label for="cn-fait">Ce qui a été fait</label><textarea id="cn-fait" rows="9" maxlength="'+CN_MAX.fait+'">'+esc(b.fait)+'</textarea>'
+    +'<p class="hint">Les exercices, les profondeurs, ce qu\'il faudra reprendre la prochaine fois.</p></div>'
+    +'<div class="actions"><button type="submit" class="btn primary" id="cn-ok">Enregistrer</button><button type="button" class="btn" id="cn-annuler" data-action="cn-annuler">Annuler</button></div>'
+    +(b.id?'<div class="actions sep"><button type="button" class="btn danger" id="cn-suppr" data-action="cn-supprimer" data-id="'+esc(b.id)+'">Supprimer cette séance</button></div>':"")
+    +'</form>';
+  return h;
 }
 /* ===== Exports ===== */
 function sauver(filename,data){
@@ -3724,7 +3870,10 @@ function ecouter(){
     store.doc(base("club/config")).onSnapshot(opt,snap=>{
       if(snap.exists){regle=true;const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();}
       metas.c=snap.metadata;majSync();render();
-    },()=>{})
+    },()=>{}),
+    // Le carnet des séances. Tant que les règles de la base ne le connaissent pas, la lecture est refusée : le carnet reste
+    // fermé et le reste de l'appli continue comme avant.
+    store.collection(base("sorties")).onSnapshot(opt,snap=>{S.sorties=carte(snap);S.carnetKo=false;render();},()=>{S.carnetKo=true;render();})
   ];
   // Un club tout juste ouvert n'a pas encore ses réglages : il porte le nom donné à l'ouverture.
   let regle=false;
@@ -3769,7 +3918,7 @@ function echecBase(path,kind,e){
   else fail(e);
   // L'écran avait pris de l'avance : on le remet d'accord avec la base.
   store.doc(base(path)).get().then(s=>{
-    if(seg[0]==="eleves"||seg[0]==="moniteurs"){if(s.exists)S[seg[0]].set(seg[1],s.data());else S[seg[0]].delete(seg[1]);}
+    if(seg[0]==="eleves"||seg[0]==="moniteurs"||seg[0]==="sorties"){if(s.exists)S[seg[0]].set(seg[1],s.data());else S[seg[0]].delete(seg[1]);}
     render();
   }).catch(()=>render());
 }
@@ -3818,7 +3967,7 @@ function fermer(){
   if(S.modal){closeModal();S.after=null;}
   // On ne reste pas sur la section des élèves une fois sorti : le prochain code tapé arrive à l'accueil de son espace.
   if(S.route.name==="videos"||S.route.name==="video"){S.route=parse("");try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
-  S.mode="login";S.fatal="";S.uid="";S.eleve=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  S.mode="login";S.fatal="";S.uid="";S.eleve=false;S.eleves=new Map();S.moniteurs=new Map();S.sorties=new Map();S.carnetKo=false;S.ui.cn={q:"",b:null};S.loaded={e:false,m:false};
   S.login.busy=false;
   chercherClub();
   render();
@@ -4089,6 +4238,7 @@ const A={
     closeModal();
     Array.from(S.eleves).filter(p=>p[1].exemple).forEach(p=>delDoc("eleves",p[0]));
     Array.from(S.moniteurs).filter(p=>p[1].exemple).forEach(p=>{if(S.actif===p[0]){S.actif=null;lsSet(null);}delDoc("moniteurs",p[0]);});
+    Array.from(S.sorties).filter(p=>p[1].exemple).forEach(p=>delDoc("sorties",p[0]));
     toast("Exemples supprimés");
   },
   "niveau"(b){setNiveau(b.dataset.e,b.dataset.c,Number(b.dataset.n));},
@@ -4187,6 +4337,22 @@ const A={
   "nv-annuler"(){arreterProgramme(niveauS());render();},
   "nv-effacer"(){const Z=niveauS();Z.plan=null;niveauGarder();render();try{window.scrollTo(0,0);}catch(e){}},
   "nv-partager"(){const Z=niveauS();if(Z.plan)partagerTexte("Séance",texteNiveau(Z.plan));},
+  /* Le carnet des séances. */
+  "cn-nouveau"(){cnNouveau();go("sortie");},
+  "cn-depuis-fosse"(){
+    const Z=fosse(),P=Z.plan;if(!P)return;
+    const der=sortiesTriees().map(p=>String(p[1].lieu||"")).find(l=>/fosse/i.test(l));
+    cnNouveau({date:P.cle>todayISO()?todayISO():P.cle,lieu:der||"Fosse de "+Z.fond+" m",fait:texteFosse(P).slice(0,CN_MAX.fait)});go("sortie");
+  },
+  "cn-depuis-niveau"(){const P=niveauS().plan;if(!P)return;cnNouveau({fait:texteNiveau(P).slice(0,CN_MAX.fait)});go("sortie");},
+  "cn-modifier"(b){if(cnReprendre(b.dataset.id))go("sortie");},
+  "cn-ajouter"(){if(cnAjouter())render();const i=$("#cn-nom");if(i){try{i.focus();}catch(e){}}},
+  "cn-retirer"(b){const z=S.ui.cn.b,i=Number(b.dataset.i);if(!z||!z.parts[i])return;z.parts.splice(i,1);render();},
+  "cn-annuler"(){S.ui.cn.b=null;go("carnet");},
+  "cn-filtre"(b){S.ui.cn.q=b.dataset.q||"";render();try{window.scrollTo(0,0);}catch(e){}},
+  "cn-partager"(b){const s=S.sorties.get(b.dataset.id);if(s)partagerTexte("Séance du carnet",texteSortie(s));},
+  "cn-supprimer"(b){openConfirm("Supprimer cette séance ?","Elle disparaît du carnet pour tous les moniteurs du club, sans retour possible.","Supprimer la séance","cn-confirmer-suppression",b.dataset.id);},
+  "cn-confirmer-suppression"(b){const id=b.dataset.id;closeModal();S.ui.cn.b=null;go("carnet");if(S.sorties.has(id)){delDoc("sorties",id);toast("Séance supprimée");}},
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
@@ -4225,6 +4391,7 @@ const A={
   ,"autre-club"(){autreClub();}
 };
 const F={
+  sortie(){cnEnregistrer();},
   eleve(f){
     const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60);
     if(!nom){f.elements.nom.focus();toast("Écrivez le prénom de l'élève.","err");return;}
@@ -4301,6 +4468,19 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="q"){S.ui.q=t.value;render();return;}
+  if(t.id==="cn-q"){S.ui.cn.q=t.value;render();return;}
+  // La séance du carnet en cours de saisie : chaque champ rejoint le brouillon, sans redessiner.
+  if(S.ui.cn.b&&(t.id==="cn-lieu"||t.id==="cn-fait"||t.id==="cn-nom")){
+    S.ui.cn.b[t.id.slice(3)]=t.value;
+    // Un nom déjà connu arrive avec son niveau.
+    if(t.id==="cn-nom"){
+      const b=S.ui.cn.b,k=nomsConnus().get(cnCle(t.value)),s=$("#cn-niv");
+      if(k){if(b.nivAvant===undefined)b.nivAvant=b.niv;b.niv=k.niv;}
+      else if(b.nivAvant!==undefined){b.niv=b.nivAvant;delete b.nivAvant;}
+      if(s)s.value=b.niv;
+    }
+    return;
+  }
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
   if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
   if(t.dataset&&t.dataset.note){S.ui.drafts[draftKey(t.dataset.note)]=t.value;return;}
@@ -4317,6 +4497,7 @@ document.addEventListener("change",ev=>{
   if(t.id==="pf-voir"||t.id==="cc-voir"){const f=t.form||t.closest("form");if(f)f.querySelectorAll('input[name="moniteurs"],input[name="admin"],input[name="code"]').forEach(i=>{i.type=t.checked?"text":"password";});return;}
   if(t.id==="sea-theme"){const Z=sea();Z.theme=t.value;Z.fiche=false;render();if(Z.theme==="autre"){const i=$("#sea-libre");if(i){try{i.focus();}catch(e){}}}return;}
   if(t.id==="sea-stade"){S.ui.sea.stade=t.value;return;}
+  if(S.ui.cn.b&&(t.id==="cn-date"||t.id==="cn-mon"||t.id==="cn-niv")){S.ui.cn.b[t.id.slice(3)]=t.value;if(t.id==="cn-niv")delete S.ui.cn.b.nivAvant;return;}
   if(t.dataset&&t.dataset.stade){const Z=soir();Z.stades[t.dataset.stade]=t.value;soirGarder();render();return;}
   // Dans une carte de débrief, le mot part dès qu'on quitte le champ.
   if(t.dataset&&t.dataset.note){saveNote(t.dataset.note,{quiet:true,keep:true});return;}
@@ -4352,6 +4533,8 @@ document.addEventListener("visibilitychange",()=>{
   if(S.seanceAuto&&S.seance!==defaultSeance()){S.seance=defaultSeance();render();}
 });
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&S.modal){closeModal();S.after=null;}});
+// Dans le carnet, la touche Entrée sur un nom l'ajoute à la liste au lieu d'enregistrer la séance.
+document.addEventListener("keydown",ev=>{const t=ev.target;if(ev.key==="Enter"&&t&&t.id==="cn-nom"){ev.preventDefault();A["cn-ajouter"]();}});
 window.addEventListener("hashchange",()=>{
   const r=parse(location.hash);
   if(!same(r,S.route)){changerRoute(r);render();poserDefil();}
@@ -4360,7 +4543,7 @@ window.addEventListener("hashchange",()=>{
 /* ===== Démarrage ===== */
 function startDemo(hors){
   const ex=exemples();
-  S.mode="demo";S.hors=!!hors;S.eleves=new Map(ex.eleves);S.moniteurs=new Map(ex.moniteurs);S.club=ex.club;S.loaded={e:true,m:true};
+  S.mode="demo";S.hors=!!hors;S.eleves=new Map(ex.eleves);S.moniteurs=new Map(ex.moniteurs);S.sorties=new Map(ex.sorties);S.carnetKo=false;S.club=ex.club;S.loaded={e:true,m:true};
   if(S.seanceAuto)S.seance=defaultSeance();
   if(!actifM())S.actif=null;
   autoActif();render();
@@ -4373,6 +4556,8 @@ function subscribe(){
     err=>{clearTimeout(timer);S.slow=false;S.loaded.e=true;S.fatal=(err&&err.code)||"unavailable";render();});
   db.collection("moniteurs").onSnapshot(snap=>{S.moniteurs=toMap(snap);S.loaded.m=true;autoActif();render();},()=>{S.loaded.m=true;render();});
   db.doc("club/config").onSnapshot(snap=>{if(snap.exists){const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();render();}},()=>{});
+  // Le carnet des séances. S'il ne se lit pas, le reste de l'appli continue.
+  db.collection("sorties").onSnapshot(snap=>{S.sorties=toMap(snap);S.carnetKo=false;render();},()=>{S.carnetKo=true;render();});
 }
 function waitClaude(ms){
   return new Promise(res=>{const t0=Date.now();(function tick(){const c=window.claude;if(c&&typeof c.use==="function")return res(c);if(Date.now()-t0>ms)return res(null);setTimeout(tick,60);})();});
@@ -4391,7 +4576,7 @@ function connect(c){
   }).catch(()=>{});
   return Promise.resolve(c.use("db")).catch(()=>null).then(ns=>{
     if(!ns){startDemo(false);return;}
-    db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+    db=ns;S.mode="live";S.hors=false;S.eleves=new Map();S.moniteurs=new Map();S.sorties=new Map();S.loaded={e:false,m:false};
     Promise.resolve(c.use("user")).then(async u=>{
       if(!u)return;
       try{S.uid=(await u.id())||"";const cw=await u.can("data.write");if(cw===false)S.canWrite=false;}catch(e){}

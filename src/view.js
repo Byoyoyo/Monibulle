@@ -154,7 +154,7 @@ function parse1(h){
   // « Leçons » : la section des gestes en vidéo. L'ancienne adresse #videos y mène aussi.
   if(h==="lecons"||h==="videos")return {name:"videos"};
   if(h.indexOf("v-")===0&&h.length>2)return {name:"video",id:h.slice(2)};
-  if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"))return {name:h};
+  if(NAV2&&(h==="soir"||h==="promo"||h==="programmes"||h==="fosse"||h==="niveau"||h==="carnet"||h==="sortie"))return {name:h};
   if(h.indexOf("e-")===0&&h.length>2)return {name:"eleve",id:h.slice(2)};
   if(h.indexOf("c-")===0&&h.length>2)return {name:"comps",id:h.slice(2)};
   if(h.indexOf("d-")===0&&h.length>2)return {name:"fiche",id:h.slice(2)};
@@ -251,7 +251,7 @@ function chrome(){
     // Cinq onglets : la séance, la promo, les programmes, les leçons en vidéo, et le club pour les moniteurs, les réglages et les exports.
     $("#tabs").classList.add("cinq");
     ["tab-eleves","tab-palanquee","tab-tableau"].forEach(i=>{document.getElementById(i).hidden=true;});
-    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"],["tab-lecons",n==="videos"||n==="video"]].forEach(p=>{
+    [["tab-soir",n==="soir"||n==="seance"],["tab-promo",n==="promo"||n==="eleve"],["tab-prog",n==="programmes"||n==="fosse"||n==="niveau"||n==="carnet"||n==="sortie"],["tab-lecons",n==="videos"||n==="video"]].forEach(p=>{
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     $("#tab-prog").hidden=ro;
@@ -340,6 +340,8 @@ function view(){
   if(r.name==="programmes")return viewProgrammes();
   if(r.name==="fosse")return viewFosse();
   if(r.name==="niveau")return viewNiveau();
+  if(r.name==="carnet")return viewCarnet();
+  if(r.name==="sortie")return viewSortie();
   if(r.name==="eleve")return NAV2?viewEleve2(r.id):viewEleve(r.id);
   if(r.name==="comps")return viewComps(r.id);
   if(r.name==="fiche")return viewFiche(r.id);

@@ -190,7 +190,10 @@ function ecouter(){
     store.doc(base("club/config")).onSnapshot(opt,snap=>{
       if(snap.exists){regle=true;const v=snap.data()||{};S.club=lireClub(v);if(S.seanceAuto)S.seance=defaultSeance();}
       metas.c=snap.metadata;majSync();render();
-    },()=>{})
+    },()=>{}),
+    // Le carnet des séances. Tant que les règles de la base ne le connaissent pas, la lecture est refusée : le carnet reste
+    // fermé et le reste de l'appli continue comme avant.
+    store.collection(base("sorties")).onSnapshot(opt,snap=>{S.sorties=carte(snap);S.carnetKo=false;render();},()=>{S.carnetKo=true;render();})
   ];
   // Un club tout juste ouvert n'a pas encore ses réglages : il porte le nom donné à l'ouverture.
   let regle=false;
@@ -235,7 +238,7 @@ function echecBase(path,kind,e){
   else fail(e);
   // L'écran avait pris de l'avance : on le remet d'accord avec la base.
   store.doc(base(path)).get().then(s=>{
-    if(seg[0]==="eleves"||seg[0]==="moniteurs"){if(s.exists)S[seg[0]].set(seg[1],s.data());else S[seg[0]].delete(seg[1]);}
+    if(seg[0]==="eleves"||seg[0]==="moniteurs"||seg[0]==="sorties"){if(s.exists)S[seg[0]].set(seg[1],s.data());else S[seg[0]].delete(seg[1]);}
     render();
   }).catch(()=>render());
 }
@@ -284,7 +287,7 @@ function fermer(){
   if(S.modal){closeModal();S.after=null;}
   // On ne reste pas sur la section des élèves une fois sorti : le prochain code tapé arrive à l'accueil de son espace.
   if(S.route.name==="videos"||S.route.name==="video"){S.route=parse("");try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
-  S.mode="login";S.fatal="";S.uid="";S.eleve=false;S.eleves=new Map();S.moniteurs=new Map();S.loaded={e:false,m:false};
+  S.mode="login";S.fatal="";S.uid="";S.eleve=false;S.eleves=new Map();S.moniteurs=new Map();S.sorties=new Map();S.carnetKo=false;S.ui.cn={q:"",b:null};S.loaded={e:false,m:false};
   S.login.busy=false;
   chercherClub();
   render();
