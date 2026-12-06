@@ -1779,7 +1779,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 17);
+      assert.strictEqual(await page.locator('#faq details').count(), 18);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
@@ -2905,6 +2905,120 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await d.page.locator('#cn-form').count(), 0);
     });
     await d.ctx.close();
+  }
+
+  console.log('Le niveau préparé par un élève (fausse plateforme), sur téléphone');
+  {
+    const { ctx, page, errors } = await open(browser, { viewport: { width: 390, height: 780 }, dsf: 2, nav2: true });
+    const textes = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.textContent.trim()), sel);
+    const main = () => page.evaluate(() => document.getElementById('main').textContent);
+    let idLeo = '', n1 = 0;
+    await step('niveau : à l\'ajout d\'un élève, on choisit le niveau préparé, le Niveau 1 par défaut', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#soir-suite');
+      await page.click('#tab-promo');
+      await page.waitForSelector('#add-eleve');
+      n1 = await page.locator('.card.el').count();
+      assert.strictEqual(await page.locator('#nivs-f').count(), 0, 'un seul niveau au club, pas de filtre');
+      await page.click('#add-eleve');
+      await page.waitForSelector('#e-form');
+      assert.strictEqual(await page.inputValue('#e-form'), 'N1');
+      assert.deepStrictEqual(await textes('#e-form option'), ['Niveau 1', 'Niveau 2', 'Niveau 3']);
+      await page.fill('#e-nom', 'Léo M.');
+      await page.selectOption('#e-form', 'N2');
+      await page.click('form[data-form="eleve"] button[type="submit"]');
+      await page.waitForFunction(() => [...window.__MOCK.docs.entries()].some(e => e[0].startsWith('eleves/') && e[1].nom === 'Léo M.' && e[1].formation === 'N2'));
+      idLeo = await page.evaluate(() => [...window.__MOCK.docs.entries()].find(e => e[1].nom === 'Léo M.')[0].split('/')[1]);
+      await page.waitForSelector('#row-' + idLeo);
+      assert.match(await txt(page, '#row-' + idLeo), /^Léo M\.\s*N2\s*Pas encore de séance au carnet$/);
+      assert.strictEqual(await page.locator('#row-' + idLeo + ' .bar10').count(), 0, 'pas de grille pour le Niveau 2');
+      assert.strictEqual(await page.locator('.card.el').count(), n1 + 1);
+      assert.deepStrictEqual(await textes('#nivs-f .chip-s'), ['Tous les niveaux', 'Niveau 1', 'Niveau 2']);
+      await noOverflow(page);
+      await shot(page, 'niveau-1-liste');
+    });
+    await step('niveau : le filtre ne garde qu\'un niveau, et l\'ajout reprend le niveau affiché', async () => {
+      await page.click('#nivf-N2'); await settle(page);
+      assert.strictEqual(await page.locator('.card.el').count(), 1);
+      await page.click('#add-eleve');
+      await page.waitForSelector('#e-form');
+      assert.strictEqual(await page.inputValue('#e-form'), 'N2');
+      await page.click('#modal [data-action="fermer-modal"]');
+      await page.click('#nivf-N1'); await settle(page);
+      assert.strictEqual(await page.locator('.card.el').count(), n1);
+      await page.click('#nivf-tous'); await settle(page);
+      assert.strictEqual(await page.locator('.card.el').count(), n1 + 1);
+    });
+    await step('niveau : un élève du Niveau 2 reste hors de la palanquée, du tableau et des compétences à noter', async () => {
+      await page.click('#promo-tableau'); await settle(page);
+      assert.ok(!/Léo M\./.test(await main()), 'le tableau du groupe ne suit que le Niveau 1');
+      assert.ok(/Camille R\./.test(await main()));
+      await page.click('#promo-comps'); await settle(page);
+      assert.ok(!/Léo M\./.test(await main()));
+      await page.click('#tab-soir'); await settle(page);
+      assert.ok(!/Léo M\./.test(await main()), 'la palanquée du soir ne propose que le Niveau 1');
+      await page.click('#tab-promo');
+      await page.click('#promo-eleves'); await settle(page);
+      await page.waitForSelector('#row-' + idLeo);
+    });
+    await step('niveau : sa page montre le niveau et ses séances du carnet, sans grille', async () => {
+      await page.click('#row-' + idLeo);
+      await page.waitForSelector('#pl-niv');
+      assert.strictEqual(await txt(page, 'h1'), 'Léo M.');
+      assert.strictEqual(await txt(page, '#pl-niv'), 'Niveau 2');
+      assert.match(await txt(page, '#fiche-meta'), /^Saison 2026-2027, inscrit depuis le \d\d\/11\/2026$/);
+      assert.match(await txt(page, '#pl-note'), /^Le suivi des dix compétences vaut pour le Niveau 1\. Pour le Niveau 2, l'appli garde les séances du carnet\.$/);
+      assert.strictEqual(await page.locator('ol.comps, #noter-eleve, #exp-fiche').count(), 0);
+      assert.strictEqual(await page.getAttribute('#tab-promo', 'aria-current'), 'page');
+      await page.waitForSelector('#pl-vide');
+      // Les anciennes adresses de la fiche et des compétences mènent à la même page.
+      await page.evaluate(id => { location.hash = '#c-' + id; }, idLeo);
+      await page.waitForSelector('#pl-niv');
+      await page.evaluate(id => { location.hash = '#e-' + id; }, idLeo);
+      await page.waitForSelector('#pl-seance');
+      // Une séance s'enregistre depuis sa page : il y est déjà inscrit, avec son niveau.
+      await page.click('#pl-seance');
+      await page.waitForSelector('#cn-form');
+      assert.deepStrictEqual(await textes('#cn-parts .etq'), ['Léo M.N2']);
+      await page.fill('#cn-lieu', 'Fosse de Villeneuve');
+      await page.fill('#cn-fait', 'Stabilisation à 10 m.');
+      await page.click('#cn-ok');
+      await page.waitForSelector('.sortie');
+      await page.click('#tab-promo');
+      await page.waitForSelector('#row-' + idLeo);
+      assert.match(await txt(page, '#row-' + idLeo), /^Léo M\.\s*N2\s*1 séance au carnet, la dernière le 28\/11$/);
+      await page.click('#row-' + idLeo);
+      await page.waitForSelector('#pl-liste .sortie');
+      assert.strictEqual(await txt(page, '#pl-compte'), '1 séance au carnet.');
+      assert.strictEqual(await txt(page, '#pl-liste .sortie .by'), 'Fosse de Villeneuve, avec Seb');
+      await noOverflow(page);
+      await shot(page, 'niveau-2-page');
+      // Dans le carnet, les élèves inscrits sont proposés avec leur niveau.
+      await page.click('#pl-liste .cn-parts .etq');
+      await page.waitForSelector('#cn-compte');
+      assert.match(await txt(page, '#cn-compte'), /^1 séance pour « Léo M\. »\./);
+    });
+    await step('niveau : il se change sur la fiche, et l\'élève retrouve alors la grille du Niveau 1', async () => {
+      await page.click('#tab-promo');
+      await page.waitForSelector('#row-' + idLeo);
+      await page.click('#row-' + idLeo);
+      await page.waitForSelector('#edit-eleve');
+      await page.click('#edit-eleve');
+      await page.waitForSelector('#e-form');
+      assert.strictEqual(await page.inputValue('#e-form'), 'N2');
+      await page.selectOption('#e-form', 'N1');
+      await page.click('form[data-form="eleve"] button[type="submit"]');
+      await page.waitForFunction(id => { const d = window.__MOCK.docs.get('eleves/' + id); return !!d && d.formation === 'N1'; }, idLeo);
+      await page.waitForSelector('ol.comps');
+      assert.strictEqual(await page.locator('#pl-niv').count(), 0);
+      await page.click('.back');
+      await page.waitForSelector('#row-' + idLeo);
+      assert.strictEqual(await page.locator('#nivs-f').count(), 0);
+      assert.strictEqual(await page.locator('#row-' + idLeo + ' .bar10').count(), 1);
+    });
+    await step('niveau : aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
   }
 
   await browser.close();

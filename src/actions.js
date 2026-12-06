@@ -88,6 +88,7 @@ const A={
   "clore"(b){clore(b.dataset.id,b.dataset.r==="valide"?"valide":"non");},
   "nouvelle-saison"(){openSaison();},
   "saison-filtre"(b){S.ui.saison=b.dataset.g||"";render();},
+  "form-filtre"(b){S.ui.niv=b.dataset.n||"";render();},
   "faq"(){closeModal();go("aide");},
   "geste-fiche"(b){openGesteFiche(b.dataset.e,b.dataset.t);},
   "geste-n"(b){poserGesteFiche(b.dataset.e,b.dataset.t,Number(b.dataset.n));},
@@ -170,7 +171,8 @@ const A={
   "cn-ajouter"(){if(cnAjouter())render();const i=$("#cn-nom");if(i){try{i.focus();}catch(e){}}},
   "cn-retirer"(b){const z=S.ui.cn.b,i=Number(b.dataset.i);if(!z||!z.parts[i])return;z.parts.splice(i,1);render();},
   "cn-annuler"(){S.ui.cn.b=null;go("carnet");},
-  "cn-filtre"(b){S.ui.cn.q=b.dataset.q||"";render();try{window.scrollTo(0,0);}catch(e){}},
+  "cn-filtre"(b){S.ui.cn.q=b.dataset.q||"";if(S.route.name==="carnet")render();else go("carnet");try{window.scrollTo(0,0);}catch(e){}},
+  "cn-pour"(b){const e=S.eleves.get(b.dataset.id);if(!e)return;cnNouveau({parts:[{nom:e.nom,niv:formId(e)}]});go("sortie");},
   "cn-partager"(b){const s=S.sorties.get(b.dataset.id);if(s)partagerTexte("Séance du carnet",texteSortie(s));},
   "cn-supprimer"(b){openConfirm("Supprimer cette séance ?","Elle disparaît du carnet pour tous les moniteurs du club, sans retour possible.","Supprimer la séance","cn-confirmer-suppression",b.dataset.id);},
   "cn-confirmer-suppression"(b){const id=b.dataset.id;closeModal();S.ui.cn.b=null;go("carnet");if(S.sorties.has(id)){delDoc("sorties",id);toast("Séance supprimée");}},
@@ -192,7 +194,7 @@ const A={
   "aller-archives"(){S.ui.arch=true;S.ui.defil.eleves=0;go("eleves");},
   "export-csv"(){sauver("suivi-n1-"+todayISO()+".csv",csvGroupe());},
   "export-json"(){
-    const o={exporte:now(),club:S.club,moniteurs:Array.from(S.moniteurs).map(p=>Object.assign({id:p[0]},p[1])),eleves:Array.from(S.eleves).map(p=>Object.assign({id:p[0]},p[1]))};
+    const o={exporte:now(),club:S.club,moniteurs:Array.from(S.moniteurs).map(p=>Object.assign({id:p[0]},p[1])),eleves:Array.from(S.eleves).map(p=>Object.assign({id:p[0]},p[1])),sorties:Array.from(S.sorties).map(p=>Object.assign({id:p[0]},p[1]))};
     sauver("sauvegarde-suivi-n1-"+todayISO()+".json",JSON.stringify(o,null,1));
   },
   "export-fiche"(){const e=S.eleves.get(S.route.id);if(e)sauver("fiche-n1-"+slug(e.nom)+".html",ficheHTML(e));},
@@ -216,14 +218,15 @@ const A={
 const F={
   sortie(){cnEnregistrer();},
   eleve(f){
-    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60);
+    const id=f.dataset.id,nom=f.elements.nom.value.trim().slice(0,60),fo=f.elements.formation&&FORMATIONS[f.elements.formation.value]?f.elements.formation.value:"N1";
     if(!nom){f.elements.nom.focus();toast("Écrivez le prénom de l'élève.","err");return;}
     closeModal();
     if(id){
-      patchDoc("eleves",id,{nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()});toast("Élève mis à jour");
+      const e=S.eleves.get(id);
+      patchDoc("eleves",id,Object.assign({nom:nom,ref:f.elements.ref?f.elements.ref.value:"",maj:now()},e&&formId(e)!==fo?{formation:fo}:{}));toast("Élève mis à jour");
     }else{
       const nid=newId("e");
-      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",formation:"N1",debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
+      setDoc("eleves",nid,{nom:nom,groupe:S.club.groupe||"",formation:fo,debut:S.seance,archive:false,comp:{},j:{},cree:now(),maj:now()});
       toast("Élève ajouté");
     }
   },

@@ -19,6 +19,8 @@ Le projet est né au club LPC sous le nom « Suivi Niveau 1 LPC ». Il est maint
 - Un espace étanche par club, avec deux codes d'accès. Celui des moniteurs sert à préparer et noter les séances,
   celui de l'administrateur du club sert en plus à gérer les élèves et les moniteurs.
 - Le tableau de la promotion et des exports.
+- Le niveau préparé par chaque élève, choisi à l'ajout. Le suivi des dix compétences vaut pour le Niveau 1. Un élève du Niveau 2
+  ou du Niveau 3 est dans la liste du club avec son niveau, sans grille. Sa page montre ses séances du carnet.
 - Un carnet des séances, dans l'onglet Programmes. Après une sortie en fosse ou une séance, un moniteur y note la date, le lieu,
   les participants avec leur niveau et ce qui a été fait. Les noms se tapent à la main, la plupart ne sont pas dans la liste
   des élèves. Tous les moniteurs du club lisent le même carnet. Il ne note aucune compétence.

@@ -13,11 +13,13 @@ function dateCarnet(s){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||"")))return "date à préciser";
   return longDate(s)+(s.slice(0,4)===todayISO().slice(0,4)?"":" "+s.slice(0,4));
 }
-/* Les noms déjà vus, pour ne pas les retaper : ceux du carnet avec leur dernier niveau, puis les élèves du Niveau 1 en formation. */
+/* Les séances du carnet où figure un élève, les plus récentes d'abord. Le lien se fait par le nom, écrit de la même façon. */
+const seancesDe=e=>{const k=cnCle(e&&e.nom);return k?sortiesTriees().filter(p=>(p[1].parts||[]).some(x=>cnCle(x.nom)===k)):[];};
+/* Les noms déjà vus, pour ne pas les retaper : ceux du carnet avec leur dernier niveau, puis les élèves inscrits au club. */
 function nomsConnus(){
   const m=new Map();
   sortiesTriees().forEach(p=>(p[1].parts||[]).forEach(x=>{const k=cnCle(x.nom);if(k&&!m.has(k))m.set(k,{nom:x.nom,niv:cnNiv(x.niv)});}));
-  enFormation().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:"N1"});});
+  inscrits().forEach(p=>{const k=cnCle(p[1].nom);if(k&&!m.has(k))m.set(k,{nom:p[1].nom,niv:formId(p[1])});});
   return m;
 }
 const lieuxConnus=()=>Array.from(new Set(sortiesTriees().map(p=>String(p[1].lieu||"").trim()).filter(Boolean))).slice(0,12);
@@ -74,16 +76,38 @@ function viewCarnet(){
   const list=all.filter(p=>!q||texte(p[1]).indexOf(q)>=0);
   if(all.length>4||q)h+='<label class="sr" for="cn-q">Chercher dans le carnet</label><input type="search" id="cn-q" class="search" placeholder="Chercher un prénom ou un lieu" value="'+esc(Z.q)+'" autocomplete="off">';
   if(q)h+='<p class="sub" id="cn-compte">'+(list.length?plur(list.length,"séance","séances"):"Aucune séance")+' pour « '+esc(Z.q.trim())+' ». <button type="button" class="link" id="cn-tout" data-action="cn-filtre" data-q="">Tout afficher</button></p>';
-  h+='<div class="carnet" id="cn-liste">'+list.map(p=>{
-    const id=p[0],s=p[1],parts=s.parts||[];
-    return '<article class="sortie" id="cn-'+esc(id)+'"><h2>'+esc(cap(dateCarnet(s.date)))+'</h2>'
-      +'<p class="by">'+esc([s.lieu,s.monNom?"avec "+s.monNom:""].filter(Boolean).join(", ")||"Lieu à préciser")+'</p>'
-      +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
-        :'<p class="hint">Aucun participant noté.</p>')
-      +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':"")
-      +'<p class="liens">'+(ro?"":'<button type="button" class="link" id="cn-mod-'+esc(id)+'" data-action="cn-modifier" data-id="'+esc(id)+'">Modifier</button>')
-      +'<button type="button" class="link" id="cn-part-'+esc(id)+'" data-action="cn-partager" data-id="'+esc(id)+'">Partager</button></p></article>';
-  }).join("")+'</div>';
+  return h+'<div class="carnet" id="cn-liste">'+list.map(p=>carteSortie(p[0],p[1],ro)).join("")+'</div>';
+}
+/* Une séance du carnet, telle qu'elle se lit dans la liste et sur la page d'un élève. */
+function carteSortie(id,s,ro){
+  const parts=s.parts||[];
+  return '<article class="sortie" id="cn-'+esc(id)+'"><h2>'+esc(cap(dateCarnet(s.date)))+'</h2>'
+    +'<p class="by">'+esc([s.lieu,s.monNom?"avec "+s.monNom:""].filter(Boolean).join(", ")||"Lieu à préciser")+'</p>'
+    +(parts.length?'<ul class="etiquettes cn-parts">'+parts.map(x=>'<li><button type="button" class="etq" data-action="cn-filtre" data-q="'+esc(x.nom)+'">'+esc(x.nom)+(x.niv?'<span class="etq-niv">'+esc(x.niv)+'</span>':"")+'</button></li>').join("")+'</ul>'
+      :'<p class="hint">Aucun participant noté.</p>')
+    +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':"")
+    +'<p class="liens">'+(ro?"":'<button type="button" class="link" id="cn-mod-'+esc(id)+'" data-action="cn-modifier" data-id="'+esc(id)+'">Modifier</button>')
+    +'<button type="button" class="link" id="cn-part-'+esc(id)+'" data-action="cn-partager" data-id="'+esc(id)+'">Partager</button></p></article>';
+}
+/* La page d'un élève du Niveau 2 ou du Niveau 3 : qui il est, puis ses séances du carnet. Pas de grille de compétences. */
+function viewPlongeur(id){
+  const e=S.eleves.get(id);
+  if(!e)return introuvable();
+  const F=formationDe(e),ss=S.carnetKo?[]:seancesDe(e),ro=readOnly();
+  // L'étiquette de saison du club parle souvent du Niveau 1 : pour un autre niveau, on n'en garde que les années.
+  const saison=String(e.groupe||"").replace(/^N1\s+/,"");
+  const meta=[saison?"saison "+saison:"","inscrit depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
+  let h=(NAV2?'<a class="back" href="#promo" data-go="promo">Promo</a>':'<a class="back" href="#eleves" data-go="eleves">Élèves</a>')
+    +'<div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'+(ro?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
+    +'<p class="lead" id="pl-niv">'+esc(F.nom)+(e.archive?", dossier archivé":"")+'</p>'
+    +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
+  if(e.archive)h+='<section class="box'+(e.fin&&e.fin.r==="valide"?" ok":"")+'" id="issue"><p>'+esc(issueTexte(e))+'.'
+    +(peutGerer()&&!ro?' <button type="button" class="link" id="remettre" data-action="archiver-eleve" data-id="'+esc(id)+'">Remettre en formation</button>':"")+'</p></section>';
+  h+='<p class="hint" id="pl-note">Le suivi des dix compétences vaut pour le Niveau 1. Pour le '+esc(F.nom)+', l\'appli garde les séances du carnet.</p>';
+  if(!ro&&!e.archive&&!S.carnetKo)h+='<div class="actions"><button type="button" class="btn primary" id="pl-seance" data-action="cn-pour" data-id="'+esc(id)+'">Enregistrer une séance</button></div>';
+  h+='<h2>Ses séances</h2>'+(S.carnetKo?'<p class="box warn" id="cn-ko">Le carnet n\'est pas encore ouvert pour ce club.</p>'
+    :ss.length?'<p class="sub" id="pl-compte">'+plur(ss.length,"séance","séances")+' au carnet.</p><div class="carnet" id="pl-liste">'+ss.map(p=>carteSortie(p[0],p[1],ro)).join("")+'</div>'
+    :'<p class="empty" id="pl-vide">Aucune séance au carnet pour l\'instant.</p>');
   return h;
 }
 function viewSortie(){

@@ -20,7 +20,7 @@ function sauver(filename,data){
 function csvCell(v){v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function csvGroupe(){
   const rows=[["Élève","Groupe","Entrée en formation","Moniteur référent"].concat(COMPS.map((c,i)=>(i+1)+". "+c.t)).concat(["Compétences acquises","État","Échéance des 15 mois"])];
-  Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom).forEach(p=>{
+  enFormation().forEach(p=>{
     const e=p[1],st=stats(e);
     rows.push([e.nom,e.groupe||"",fmt(e.debut),e.ref&&mon(e.ref)?monNom(e.ref):""].concat(COMPS.map(c=>{const s=compOf(e,c.id);return NIV[s.n]+(s.n&&s.d?" "+fmt(s.d):"");})).concat([st.acq+"/"+NC,ETATS[st.etat],fmt(st.limite)]));
   });

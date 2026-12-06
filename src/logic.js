@@ -202,7 +202,7 @@ const S={
   sorties:new Map(),carnetKo:false,
   canWrite:true,uid:"",actif:null,seance:todayISO(),seanceAuto:true,inflight:0,
   route:{name:"eleves"},after:null,dl:false,modal:false,
-  ui:{q:"",arch:false,saison:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
+  ui:{q:"",arch:false,saison:"",niv:"",drafts:{},dateOpen:false,aide:false,ouverture:null,
     /* La palanquée du soir : qui en fait partie, quelle compétence est dépliée, et le mot commun en cours d'écriture. */
     pal:{cle:"",ids:[],choix:false,open:"",mot:null},
     /* Dans le tableau du groupe, la compétence dépliée pour préparer la séance. */
@@ -429,9 +429,15 @@ function palIds(){
     try{const o=JSON.parse(localStorage.getItem(LS_PAL)||"null");if(o&&o.d===S.seance&&o.m===(S.actif||"")&&Array.isArray(o.ids))ids=o.ids.filter(x=>typeof x==="string");}catch(e){}
     P.cle=palCle();P.ids=ids;P.choix=false;P.open="";P.mot=null;
   }
-  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive;}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+  return P.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&estN1(e);}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
 }
-const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom);
+/* Le niveau préparé par un élève : le Niveau 1 quand rien n'est dit. Le suivi des dix compétences ne vaut que pour lui.
+   Un élève du Niveau 2 ou du Niveau 3 est dans la liste du club, sans grille : l'appli garde ses séances du carnet. */
+const formId=e=>{const f=e&&e.formation;return f==="N2"||f==="N3"?f:"N1";};
+const estN1=e=>formId(e)==="N1";
+/* Les élèves du Niveau 1 en formation, ceux que l'on note. Puis tous les inscrits, quel que soit leur niveau. */
+const enFormation=()=>Array.from(S.eleves).filter(p=>!p[1].archive&&estN1(p[1])).sort(byNom);
+const inscrits=()=>Array.from(S.eleves).filter(p=>!p[1].archive).sort(byNom);
 /* ===== Écritures ===== */
 function toast(msg,kind){
   const box=$("#toast"),el=document.createElement("div");
