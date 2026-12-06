@@ -214,7 +214,7 @@ const S={
     /* L'assistant de séance : le thème et les conditions choisis, la fiche dépliée ou non, et la séance proposée. */
     sea:{cle:"",theme:"",libre:"",stade:"1",lieu:"grand",fond:"plus",prof:"2",duree:"60",info:"",fiche:false,regles:false,etat:"",n:0,ctl:null,delai:false,plan:null},
     /* La soirée du moniteur dans la nouvelle navigation : l'étape (palanquée, préparer, débrief), les compétences prévues, la carte dépliée. */
-    soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false},
+    soir:{cle:"",etape:1,comps:[],plus:"",gestes:[],stades:{},tout:false,niv:"D",lieu:"",fait:"",sortie:"",pret:""},
     /* Le carnet des séances : ce que l'on cherche, et la séance en cours de saisie. */
     cn:{q:"",b:null},
     /* La vue ouverte dans l'onglet Promo. */

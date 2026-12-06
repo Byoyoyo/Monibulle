@@ -440,7 +440,7 @@ function viewProgrammes(){
     +'<span class="info">'+(PF?"Dernier programme. "+esc(cap(longDate(PF.cle)))+". Touchez pour le relire.":"Une sortie en fosse avec plusieurs groupes, chacun avec son encadrant et sa profondeur.")+'</span></a>'
     +'<a class="card lien" id="go-carnet" href="#carnet" data-go="carnet"><span class="nm">Carnet des séances</span>'
     +'<span class="info">'+(S.sorties.size?plur(S.sorties.size,"séance enregistrée","séances enregistrées")+". Dernière, "+esc(dateCarnet(sortiesTriees()[0][1].date))+".":"Après une sortie, gardez la trace du lieu, des participants et de ce qui a été fait.")+'</span></a>'
-    +'<p class="hint mt16">Le suivi des élèves du Niveau 1 reste dans les onglets Séance et Promo.</p>';
+    +'<p class="hint mt16" id="prog-note">Avec vos élèves, quel que soit leur niveau, la séance se prépare et se garde dans l\'onglet Séance. Leur suivi se lit dans l\'onglet Élèves.</p>';
 }
 
 /* ===== Le programme d'une séance en fosse ===== */
@@ -693,7 +693,8 @@ function texteNiveau(P){
   L.push("","Proposition préparée avec Monibulle à partir "+mftDe(P)+" de la FFESSM. Le moniteur l'adapte et reste responsable de sa séance.");
   return L.join("\n");
 }
-function planNiveauHTML(P){
+/* o.seance : la proposition est lue dans l'onglet Séance, où le débrief garde la trace. Le bouton du carnet n'a pas lieu d'être. */
+function planNiveauHTML(P,o){
   const V=sansScaph(P)?{secs:planSections(P.txt),ecartees:[]}:seanceVerifiee(P);
   let h='<section class="plan" id="nv-plan"><h2>Séance proposée</h2><p class="by">'+esc(teteSeance(P))+'</p><p class="by">'+insec(P.sous)+'</p>'+(encSeance(P)?'<p class="by" id="nv-plan-enc">'+esc(encSeance(P))+'</p>':"")
     +'<p class="box warn">Proposition de l\'IA à partir '+esc(mftDe(P))+' de la FFESSM. Relisez-la et adaptez-la, vous restez responsable de votre séance.</p>';
@@ -705,19 +706,28 @@ function planNiveauHTML(P){
   return h+(sansScaph(P)?"":'<h3>Avant chaque séance</h3><ul class="rappels">'+RAPPELS_SEANCE.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')
     +'<button type="button" class="btn primary wide go" id="nv-partager" data-action="nv-partager">Partager la séance</button>'
     +'<p class="hint center">Cette proposition reste sur cet appareil pour ce soir, même sans réseau.</p>'
-    +(S.carnetKo?"":'<button type="button" class="btn wide" id="nv-carnet" data-action="cn-depuis-niveau">Garder cette séance dans le carnet</button>')
+    +(o&&o.seance?'<p class="hint center" id="soir-apres">Après la plongée, touchez « Débrief » en haut de l\'écran pour garder la trace de la séance.</p>'
+      :S.carnetKo?"":'<button type="button" class="btn wide" id="nv-carnet" data-action="cn-depuis-niveau">Garder cette séance dans le carnet</button>')
     +'<p class="center"><button type="button" class="link" id="nv-effacer" data-action="nv-effacer">Effacer cette proposition</button></p></section>';
 }
 function viewNiveau(){
   const retour='<a class="back" href="#programmes" data-go="programmes">Programmes</a><h1>Séance tous niveaux</h1>';
   if(readOnly())return retour+'<p class="empty">En lecture seule, on ne prépare pas de séance.</p>';
+  return retour+niveauCorps();
+}
+/* Le choix des compétences dans les MFT, les conditions, le cadre et la proposition de l'assistant.
+   Le même écran sert dans Programmes, sans élève, et à l'étape Préparer de l'onglet Séance, où le MFT du niveau
+   de la palanquée est déjà choisi (o.seance). */
+function niveauCorps(o){
+  const ici=!!(o&&o.seance),retour="";
   const Z=niveauS(),nivs=nivsDe(Z),pmt=Z.mode==="pmt",att=Z.etat==="attente";
   const profs=pmt?PROFS_BASSIN:profsNiveau(nivs,Z.lieu),bassin=pmt||Z.lieu==="bassin";
   // La profondeur ne survit pas à un changement de lieu : on repart de la plus courante, 2 m en piscine, 20 m au-delà.
   if(profs.indexOf(Z.prof)<0)Z.prof=bassin?"2":profs.indexOf("20")>=0?"20":profs[profs.length-1];
   const C=cadreNv();
-  let h=retour+'<p class="sub">L\'assistant propose un déroulé à partir des MFT de la FFESSM. Cette séance ne touche pas au suivi des élèves.</p>'
-    +'<h2>Niveaux présents</h2><p class="sub">Un seul, ou plusieurs ensemble.</p><ul class="etiquettes" id="nv-nivs">'
+  let h=retour+(ici?'<h2>MFT de référence</h2><p class="sub" id="nv-ref">Celui du niveau de la palanquée est déjà choisi. Vous pouvez en changer.</p>'
+      :'<p class="sub">L\'assistant propose un déroulé à partir des MFT de la FFESSM. Cette séance ne touche pas au suivi des élèves.</p>'
+      +'<h2>Niveaux présents</h2><p class="sub">Un seul, ou plusieurs ensemble.</p>')+'<ul class="etiquettes" id="nv-nivs">'
     +NIV_F.map(n=>'<li><button type="button" class="etq geste" id="nv-niv-'+n+'" data-action="nv-niv" data-n="'+n+'" aria-pressed="'+(Z.nivs.indexOf(n)>=0)+'">'+niveauMFT(n).nom+'</button></li>').join("")+'</ul>'
     +'<h2>Avec ou sans scaphandre</h2><div class="duo nv-mode" role="group" aria-label="Avec ou sans scaphandre">'
     +[["scaph","Avec scaphandre"],["pmt","Sans scaphandre"]].map(x=>'<button type="button" id="nv-mode-'+x[0]+'" data-action="nv-mode" data-m="'+x[0]+'" aria-pressed="'+(Z.mode===x[0])+'">'+x[1]+'</button>').join("")+'</div>';
@@ -761,7 +771,7 @@ function viewNiveau(){
   if(S.ia)h+='<button type="button" class="btn primary wide go" id="nv-go" data-action="nv-go"'+(att?' disabled aria-busy="true"':"")+'>'+(att?"L'assistant prépare la séance…":Z.plan?"Proposer une autre séance":"Proposer une séance")+'</button>'
     +(att?'<p class="center"><button type="button" class="link" id="nv-annuler" data-action="nv-annuler">Annuler</button></p>':'<p class="hint center">Comptez une vingtaine de secondes.</p>');
   else h+='<p class="box">L\'assistant n\'est pas disponible ici. Les MFT restent consultables.</p>';
-  if(Z.plan)h+=planNiveauHTML(Z.plan);
+  if(Z.plan)h+=planNiveauHTML(Z.plan,o);
   return h;
 }
 function seancePrete(Z,conf,C){
@@ -769,7 +779,7 @@ function seancePrete(Z,conf,C){
     Z.plan=Object.assign({cadre:{alertes:C.alertes,regles:C.regles},requis:C.requis,txt:res.slice(0,6000),ts:now()},conf);
     niveauGarder();render();
     const p=$("#nv-plan");
-    if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet Programmes.");
+    if(p){try{p.scrollIntoView({block:"start"});}catch(e){}}else toast("La séance proposée est prête, dans l'onglet "+(NAV2&&soirNiv()!=="D"&&soir().etape===2?"Séance":"Programmes")+".");
   };
 }
 function lancerNiveau(){

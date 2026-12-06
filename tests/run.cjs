@@ -1475,7 +1475,7 @@ const LONGWAIT = { timeout: 12000 };
     await sans.ctx.close();
   }
 
-  console.log('Nouvelle navigation, Séance et Promo (fausse plateforme), sur téléphone');
+  console.log('Nouvelle navigation, Séance et Élèves (fausse plateforme), sur téléphone');
   {
     const { ctx, page, errors } = await open(browser, { viewport: { width: 390, height: 780 }, dsf: 2, nav2: true });
     const textes = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.textContent.trim()), sel);
@@ -1488,7 +1488,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#qui-mseb');
       await page.waitForSelector('#soir-suite');
       assert.strictEqual(await txt(page, 'h1'), 'Séance');
-      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Programmes', 'Leçons', 'Club']);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Élèves', 'Programmes', 'Leçons', 'Club']);
       assert.strictEqual(await page.getAttribute('#tab-soir', 'aria-current'), 'page');
       assert.deepStrictEqual(await textes('.steps .step'), ['Palanquée', 'Préparer', 'Débrief']);
       assert.strictEqual(await etape(), 'Palanquée');
@@ -1651,7 +1651,7 @@ const LONGWAIT = { timeout: 12000 };
       assert.ok((await page.evaluate(() => window.__MOCK.sampleCalls.slice(-1)[0].input)).endsWith('<note>\nremontée a revoir avec [E1]\n</note>'));
       await page.click('#ia-garder');
     });
-    await step('« Terminer la séance » : tout est enregistré, on arrive sur la promo', async () => {
+    await step('« Terminer la séance » : tout est enregistré, on arrive sur les élèves', async () => {
       // On complète un mot et on appuie aussitôt : quitter le champ enregistre le mot, et l'appui ne doit pas se perdre.
       await page.waitForTimeout(300);
       await page.fill('#note-ex1', "À l'aise. Lestage à revoir. Bonne séance.");
@@ -1669,10 +1669,10 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await etape(), 'Palanquée');
       assert.strictEqual(await page.getAttribute('#pal-ex1', 'aria-pressed'), 'true');
     });
-    await step('Promo : trois vues sans changer d\'onglet', async () => {
+    await step('Élèves : trois vues sans changer d\'onglet', async () => {
       await page.click('#tab-promo');
       await page.waitForSelector('#promo-comps');
-      assert.deepStrictEqual(await textes('.steps .step'), ['Élèves', 'Compétences', 'Tableau']);
+      assert.deepStrictEqual(await textes('.steps .step'), ['Liste', 'Compétences', 'Tableau']);
       assert.strictEqual(await txt(page, 'h1'), 'Élèves');
       await page.click('#promo-comps');
       await page.waitForSelector('.prep');
@@ -1699,7 +1699,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('#row-ex4');
       await page.waitForSelector('#comp-c1');
       assert.match(await txt(page, 'h1'), /^Hugo T\./);
-      assert.strictEqual((await txt(page, 'a.back')).trim(), 'Promo');
+      assert.strictEqual((await txt(page, 'a.back')).trim(), 'Élèves');
       assert.strictEqual(await page.locator('.steps').count(), 0, 'plus de sous-onglets');
       assert.strictEqual(await page.locator('.comps .comp').count(), 10);
       assert.ok(await page.locator('.journal > li').count() >= 1);
@@ -1779,7 +1779,7 @@ const LONGWAIT = { timeout: 12000 };
       await page.click('h2 .info-b'); await settle(page);
       assert.strictEqual(await txt(page, '#mt'), 'Gestes et compétences');
       await page.click('#info-faq'); await settle(page);
-      assert.strictEqual(await page.locator('#faq details').count(), 18);
+      assert.strictEqual(await page.locator('#faq details').count(), 19);
       await page.click('#faq-2 summary');
       assert.match(await txt(page, '#faq-2 p'), /choisissez «\u00a0Acquis\u00a0»/);
       await page.screenshot({ path: path.join(SHOTS, 'nav2-4d-faq.png') });
@@ -1883,9 +1883,9 @@ const LONGWAIT = { timeout: 12000 };
     });
     await ctx.close();
     const ro = await open(browser, { viewport: { width: 390, height: 780 }, nav2: true, opt: { canWrite: false } });
-    await step('en lecture seule : la promo se lit, la séance ne se note pas', async () => {
+    await step('en lecture seule : les élèves se lisent, la séance ne se note pas', async () => {
       await ro.page.waitForFunction(() => /lecture seule/.test(document.getElementById('main').textContent), null, LONGWAIT);
-      assert.match(await txt(ro.page, '.empty'), /^En lecture seule, on ne note pas de séance\. Le suivi se lit dans l'onglet Promo\.$/);
+      assert.match(await txt(ro.page, '.empty'), /^En lecture seule, on ne note pas de séance\. Le suivi se lit dans l'onglet Élèves\.$/);
       await ro.page.click('#tab-promo');
       await ro.page.waitForSelector('#row-ex1');
       await ro.page.click('#row-ex1');
@@ -2723,7 +2723,7 @@ const LONGWAIT = { timeout: 12000 };
       await d.page.waitForSelector('#qui-mseb');
       await d.page.click('#qui-mseb');
       await d.page.waitForSelector('#tab-lecons');
-      assert.deepStrictEqual(await d.page.$$eval('#tabs .tab:not([hidden])', a => a.map(x => x.textContent.trim())), ['Séance', 'Promo', 'Programmes', 'Leçons', 'Club']);
+      assert.deepStrictEqual(await d.page.$$eval('#tabs .tab:not([hidden])', a => a.map(x => x.textContent.trim())), ['Séance', 'Élèves', 'Programmes', 'Leçons', 'Club']);
       await noOverflow(d.page);
       await d.page.click('#tab-lecons');
       await d.page.waitForSelector('#videos-partage');
@@ -3063,6 +3063,146 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await page.locator('#row-' + idLeo + ' .bar10').count(), 1);
     });
     await step('niveau : aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
+    await ctx.close();
+  }
+
+  console.log('La séance par niveau, du choix des élèves au carnet (fausse plateforme), sur téléphone');
+  {
+    const { ctx, page, errors } = await open(browser, { viewport: { width: 390, height: 780 }, dsf: 2, nav2: true });
+    const textes = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.textContent.trim()), sel);
+    const toastDit = async re => { await page.waitForFunction(src => [...document.querySelectorAll('#toast .toast')].some(t => new RegExp(src).test(t.textContent)), re.source); };
+    const sorties = () => page.evaluate(() => [...window.__MOCK.docs.entries()].filter(e => e[0].startsWith('sorties/')).map(e => e[1]));
+    const ajouter = async (nom, niv) => {
+      await page.click('#add-eleve'); await page.waitForSelector('#e-niv');
+      await page.fill('#e-nom', nom); await page.selectOption('#e-niv', niv);
+      await page.click('form[data-form="eleve"] button[type="submit"]');
+      await page.waitForFunction(nom => [...window.__MOCK.docs.entries()].some(e => e[0].startsWith('eleves/') && e[1].nom === nom), nom);
+      return page.evaluate(nom => [...window.__MOCK.docs.entries()].find(e => e[1].nom === nom)[0].split('/')[1], nom);
+    };
+    let leo = '', sarah = '';
+    await step('séance par niveau : l\'onglet Élèves porte ce nom, et la séance s\'ouvre sur le choix du niveau', async () => {
+      await page.waitForSelector('#qui-mseb', LONGWAIT);
+      await page.click('#qui-mseb');
+      await page.waitForSelector('#soir-suite');
+      assert.deepStrictEqual(await textes('#soir-niv .chip-s'), ['Débutants', 'Niveau 1', 'Niveau 2', 'Niveau 3']);
+      assert.strictEqual(await page.getAttribute('#soir-niv-D', 'aria-pressed'), 'true', 'les débutants par défaut, rien ne change pour eux');
+      assert.ok(await page.locator('.pal-el').count() > 0);
+      await page.click('#soir-niv-N2'); await settle(page);
+      assert.match(await txt(page, '#soir-vide'), /^Aucun élève Niveau 2 pour l'instant\. Ils s'ajoutent dans l'onglet Élèves\.$/);
+      assert.match(await txt(page, '#soir-sans'), /« Séance tous niveaux » dans l'onglet Programmes\.$/);
+      assert.strictEqual(await page.isDisabled('#soir-2'), true);
+      await page.click('#tab-promo');
+      await page.waitForSelector('#add-eleve');
+      assert.strictEqual((await txt(page, '#tab-promo')).trim(), 'Élèves');
+      leo = await ajouter('Léo M.', 'N2'); sarah = await ajouter('Sarah K.', 'N2');
+      await ajouter('Tom V.', 'N3');
+    });
+    await step('séance par niveau : la palanquée ne montre que les élèves du niveau choisi, chaque niveau garde la sienne', async () => {
+      await page.click('#tab-soir'); await settle(page);
+      assert.strictEqual(await page.getAttribute('#soir-niv-N2', 'aria-pressed'), 'true');
+      assert.deepStrictEqual(await textes('.pal-el .nm'), ['Léo M.', 'Sarah K.']);
+      assert.match(await txt(page, '#pal-' + leo), /^Léo M\.\s*Pas encore de séance$/);
+      await page.click('#pal-' + leo); await settle(page);
+      await page.click('#pal-' + sarah); await settle(page);
+      assert.strictEqual(await txt(page, '#soir-suite'), 'Continuer avec 2 élèves');
+      assert.strictEqual(await txt(page, '#tab-soir-n'), '2');
+      assert.strictEqual(await page.locator('.dernieres').count(), 0, 'rien à rappeler tant que le carnet est vide');
+      // Les débutants gardent leur écran et leur propre palanquée.
+      await page.click('#soir-niv-D'); await settle(page);
+      assert.ok(!(await textes('.pal-el .nm')).includes('Léo M.'));
+      assert.strictEqual(await page.locator('#tab-soir-n:not([hidden])').count(), 0);
+      await page.click('#soir-niv-N2'); await settle(page);
+      assert.strictEqual(await page.getAttribute('#pal-' + leo, 'aria-pressed'), 'true');
+      await noOverflow(page);
+      await shot(page, 'seance-niv-1-palanquee');
+    });
+    await step('séance par niveau : Préparer s\'appuie sur le MFT du niveau, et l\'assistant propose la séance', async () => {
+      await page.click('#soir-suite');
+      await page.waitForSelector('#nv-nivs');
+      assert.strictEqual(await txt(page, 'h1'), 'Séance');
+      assert.deepStrictEqual(await textes('.pal-qui .tags li'), ['Léo M.', 'Sarah K.']);
+      assert.match(await txt(page, '#nv-ref'), /^Celui du niveau de la palanquée est déjà choisi\. Vous pouvez en changer\.$/);
+      assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#nv-nivs .etq[aria-pressed="true"]')].map(b => b.id)), ['nv-niv-N2']);
+      assert.deepStrictEqual(await textes('.fo-g h3'), ['Niveau 2']);
+      assert.strictEqual(await page.inputValue('#nv-eff'), '2', 'l\'effectif est celui de la palanquée');
+      await page.click('#nv-c-n2e1'); await settle(page);
+      await page.click('#nv-go');
+      await page.waitForSelector('#nv-plan');
+      const envoi = await page.evaluate(() => { const c = window.__MOCK.sampleCalls; return c[c.length - 1].input; });
+      assert.ok(envoi.includes('Niveau en formation : Niveau 2') && envoi.includes('Plongeurs : 2'));
+      assert.ok(!/Léo|Sarah/.test(envoi), 'aucun prénom ne part chez l\'assistant');
+      assert.match(await txt(page, '#nv-plan .box.warn'), /^Proposition de l'IA à partir du MFT Niveau 2 de la FFESSM\./);
+      assert.strictEqual(await page.locator('#nv-carnet').count(), 0, 'ici, c\'est le débrief qui garde la trace');
+      assert.match(await txt(page, '#soir-apres'), /touchez « Débrief » en haut de l'écran pour garder la trace de la séance\.$/);
+      // Le moniteur peut changer de MFT, par exemple pour des Niveau 2 qui préparent le Niveau 3.
+      await page.click('#nv-niv-N3'); await settle(page);
+      await page.click('#nv-niv-N2'); await settle(page);
+      assert.deepStrictEqual(await textes('.fo-g h3'), ['Niveau 3']);
+      await page.click('#nv-niv-N2'); await settle(page);
+      await page.click('#nv-niv-N3'); await settle(page);
+      assert.deepStrictEqual(await textes('.fo-g h3'), ['Niveau 2']);
+      await noOverflow(page);
+      await shot(page, 'seance-niv-2-preparer');
+    });
+    await step('séance par niveau : le débrief garde ce qui a été fait, avec les noms, dans le carnet', async () => {
+      await page.click('#soir-3');
+      await page.waitForSelector('#soir-fait');
+      assert.match(await txt(page, '#soir-deb'), /^Gardez la trace de la séance, avec les noms\./);
+      assert.strictEqual(await page.inputValue('#soir-fait'), 'Compétences travaillées\n- Ventiler et s\'équilibrer\n');
+      await page.fill('#soir-lieu', 'Fosse de Villeneuve-la-Garenne');
+      await page.fill('#soir-fait', 'Compétences travaillées\n- Ventiler et s\'équilibrer\nLâcher et reprise d\'embout à 10 m. Stabilisation à revoir pour Léo.');
+      await noOverflow(page);
+      await shot(page, 'seance-niv-3-debrief');
+      // Le texte tient si l'on quitte l'écran avant d'enregistrer.
+      await page.click('#soir-2'); await page.waitForSelector('#nv-nivs');
+      await page.click('#soir-3'); await page.waitForSelector('#soir-fait');
+      assert.match(await page.inputValue('#soir-fait'), /Stabilisation à revoir pour Léo\.$/);
+      assert.strictEqual(await txt(page, '#soir-carnet'), 'Enregistrer la séance');
+      await page.click('#soir-carnet');
+      await toastDit(/^Enregistré$/);
+      await page.waitForSelector('#cn-liste .sortie');
+      const s = await sorties();
+      assert.strictEqual(s.length, 1);
+      assert.deepStrictEqual([s[0].lieu, s[0].mon, s[0].monNom, s[0].parts], ['Fosse de Villeneuve-la-Garenne', 'mseb', 'Seb', [{ nom: 'Léo M.', niv: 'N2' }, { nom: 'Sarah K.', niv: 'N2' }]]);
+      assert.match(s[0].fait, /^Compétences travaillées\n- Ventiler et s'équilibrer\nLâcher et reprise d'embout à 10 m\./);
+      assert.deepStrictEqual(Object.keys(s[0]).sort(), ['cree', 'date', 'fait', 'lieu', 'maj', 'mon', 'monNom', 'parts']);
+      assert.match(await txt(page, '#cn-liste .sortie'), /Fosse de Villeneuve-la-Garenne, avec Seb[\s\S]*Léo M\.\s*N2[\s\S]*Sarah K\.\s*N2/);
+    });
+    await step('séance par niveau : la séance est sur la page de chaque élève, et la fois suivante elle est rappelée', async () => {
+      await page.click('#tab-promo');
+      await page.waitForSelector('#row-' + leo);
+      assert.match(await txt(page, '#row-' + leo), /^Léo M\.\s*N2\s*1 séance au carnet, la dernière le /);
+      await page.click('#row-' + leo);
+      await page.waitForSelector('#pl-liste .sortie');
+      assert.match(await page.evaluate(() => document.getElementById('pl-liste').textContent), /Stabilisation à revoir pour Léo\./);
+      assert.strictEqual((await txt(page, 'a.back')).trim(), 'Élèves');
+      await page.click('#tab-soir'); await settle(page);
+      assert.strictEqual(await page.getAttribute('#soir-1', 'aria-current'), 'step');
+      assert.match(await txt(page, '#pal-' + leo), /^Léo M\.\s*1 séance au carnet$/);
+      assert.match(await page.evaluate(id => document.getElementById('dern-' + id).textContent, leo), /Fosse de Villeneuve-la-Garenne, avec Seb\s*Ce qui a été fait\s*Compétences travaillées[\s\S]*Stabilisation à revoir pour Léo\.$/);
+      // Revenir au débrief le même jour reprend la même ligne du carnet.
+      await page.click('#soir-3'); await page.waitForSelector('#soir-deja');
+      assert.strictEqual(await txt(page, '#soir-carnet'), 'Mettre à jour le carnet');
+      await page.fill('#soir-fait', 'Séance écourtée, eau froide.');
+      await page.click('#soir-carnet');
+      await page.waitForFunction(() => [...window.__MOCK.docs.entries()].some(e => e[0].startsWith('sorties/') && e[1].fait === 'Séance écourtée, eau froide.'));
+      assert.strictEqual(await hash(page), '#carnet');
+      const s = await sorties();
+      assert.deepStrictEqual([s.length, s[0].fait, s[0].mon], [1, 'Séance écourtée, eau froide.', 'mseb']);
+    });
+    await step('séance par niveau : les débutants gardent leur parcours, gestes à préparer et compétences au débrief', async () => {
+      await page.click('#tab-soir'); await settle(page);
+      await page.click('#soir-niv-D'); await settle(page);
+      await page.click('.pal-el'); await settle(page);
+      await page.click('#soir-suite');
+      await page.waitForSelector('.gr-comp');
+      assert.strictEqual(await page.locator('#nv-nivs').count(), 0);
+      await page.click('#soir-3');
+      await page.waitForSelector('.carte-el');
+      assert.strictEqual(await page.locator('#soir-fait').count(), 0);
+      assert.strictEqual(await page.locator('#soir-termine').count(), 1);
+    });
+    await step('séance par niveau : aucune erreur JavaScript', async () => assert.deepStrictEqual(errors, []));
     await ctx.close();
   }
 

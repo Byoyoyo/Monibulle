@@ -3,7 +3,33 @@ const A={
   "choisir-moniteur"(){S.after=null;openChooser();},
   "copier-lien"(b){copierLien(b.dataset.texte||"");},
   /* Nouvelle navigation : la soirée en trois temps, la promo en trois vues */
-  "soir-etape"(b){const Z=soir(),e=+b.dataset.e;if(e>1&&!palIds().length)return;if(Z.etape===3&&e!==3)soirNotes({keep:true});Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}},
+  "soir-etape"(b){
+    const Z=soir(),e=+b.dataset.e,deb=soirNiv()==="D";if(e>1&&!soirIds().length)return;
+    if(deb&&Z.etape===3&&e!==3)soirNotes({keep:true});
+    if(!deb&&e===3)soirDebrief();
+    Z.etape=e;Z.plus="";soirGarder();render();try{window.scrollTo(0,0);}catch(x){}
+  },
+  /* Le niveau de la séance se choisit en tête de la palanquée. Chaque niveau retrouve ses élèves déjà choisis. */
+  "soir-niveau"(b){const Z=soir(),n=b.dataset.n;Z.niv=NIV_SOIR.indexOf(n)>=0?n:"D";Z.etape=1;Z.plus="";soirGarder();render();},
+  "soir-recopier"(){
+    const Z=soir(),P=niveauS().plan;if(!P)return;
+    Z.fait=((String(Z.fait||"").trim()?String(Z.fait).trim()+"\n\n":"")+texteNiveau(P)).slice(0,CN_MAX.fait);soirGarder();render();
+  },
+  /* Le débrief d'une séance Niveau 1, 2 ou 3 : une ligne du carnet, avec la palanquée pour participants.
+     Enregistrée deux fois le même jour, c'est la même ligne qui est mise à jour. */
+  "soir-carnet"(){
+    const Z=soir(),niv=soirNiv(),ids=soirIds();
+    if(niv==="D"||!ids.length||S.carnetKo||readOnly())return;
+    if(!actifM()){S.after=()=>A["soir-carnet"]();openChooser();return;}
+    const vu=Z.sortie?S.sorties.get(Z.sortie):null,avant=vu&&peutModifierSortie(vu)?vu:null;
+    const fait=String(Z.fait||"").trim().slice(0,CN_MAX.fait),lieu=String(Z.lieu||"").trim().slice(0,CN_MAX.lieu);
+    const id=avant?Z.sortie:newId("s"),date=S.seance>todayISO()?todayISO():S.seance;
+    const data={date:date,lieu:lieu,mon:avant?String(avant.mon||""):S.actif,monNom:avant?String(avant.monNom||""):actifM().nom,
+      parts:ids.map(i=>({nom:S.eleves.get(i).nom,niv:niv})),fait:fait,cree:avant?avant.cree||now():now(),maj:now()};
+    Z.sortie=id;Z.etape=1;soirGarder();
+    go("carnet");
+    saved(setDoc("sorties",id,data));
+  },
   "soir-geste"(b){const Z=soir(),t=b.dataset.t,i=Z.gestes.indexOf(t);if(i>=0){Z.gestes.splice(i,1);delete Z.stades[t];}else Z.gestes.push(t);soirGarder();render();},
   "soir-tout"(){const Z=soir();Z.tout=!Z.tout;render();},
   "geste"(b){poserGeste(b.dataset.id,b.dataset.t,+b.dataset.n);},
@@ -13,7 +39,7 @@ const A={
     if(!soir().gestes.length&&!sea().plan){toast("Choisissez d'abord un geste.","err");return;}
     go("seance");
   },
-  "sea-gestes"(){const Z=soir();Z.etape=2;soirGarder();go("soir");},
+  "sea-gestes"(){const Z=soir();Z.niv="D";Z.etape=2;soirGarder();go("soir");},
   "sea-noter"(){
     // Après la plongée : le débrief s'ouvre sur les gestes de la séance proposée.
     const Z=soir(),P=sea().plan;
@@ -33,7 +59,7 @@ const A={
     // Un élève seul est une palanquée de un : on arrive au débrief, toutes ses compétences dépliées.
     const id=S.route.id;if(!S.eleves.get(id))return;
     palIds();const P=S.ui.pal;P.ids=[id];P.choix=false;P.mot=null;palGarder();
-    const Z=soir();Z.etape=3;Z.comps=[];Z.plus=id;soirGarder();go("soir");
+    const Z=soir();Z.niv="D";Z.etape=3;Z.comps=[];Z.plus=id;soirGarder();go("soir");
   },
   "etiquette"(b){
     const id=b.dataset.id,e=S.eleves.get(id);if(!e)return;
@@ -122,7 +148,7 @@ const A={
     palGarder();
     const Z=sea(),t=themeDeComp(c);
     Z.theme=t?t.id:"";Z.fiche=false;
-    if(NAV2){const Y=soir();Y.etape=2;Y.comps=[c];soirGarder();}
+    if(NAV2){const Y=soir();Y.niv="D";Y.etape=2;Y.comps=[c];soirGarder();}
     go("seance");
   },
   /* Assistant de séance */
@@ -181,14 +207,14 @@ const A={
   "cadre-voir"(){const Z=sea();Z.regles=!Z.regles;render();},
   "sea-annuler"(){arreterSeance();render();},
   "sea-effacer"(){const Z=sea();Z.plan=null;seaGarder();render();try{window.scrollTo(0,0);}catch(e){}},
-  "sea-eleves"(){palIds();if(NAV2){const Z=soir();Z.etape=1;soirGarder();go("soir");return;}S.ui.pal.choix=true;go("palanquee");},
+  "sea-eleves"(){palIds();if(NAV2){const Z=soir();Z.niv="D";Z.etape=1;soirGarder();go("soir");return;}S.ui.pal.choix=true;go("palanquee");},
   "prep-palanquee"(b){
     const c=b.dataset.c,ids=enFormation().filter(p=>compOf(p[1],c).n<2).map(p=>p[0]);
     if(!ids.length)return;
     palIds();
     const P=S.ui.pal;P.ids=ids;P.choix=false;P.open=c;P.mot=null;
     palGarder();
-    if(NAV2){const Y=soir();Y.etape=3;Y.comps=[c];Y.plus="";soirGarder();go("soir");return;}
+    if(NAV2){const Y=soir();Y.niv="D";Y.etape=3;Y.comps=[c];Y.plus="";soirGarder();go("soir");return;}
     go("palanquee");
   },
   "date-ouvrir"(){S.ui.dateOpen=!S.ui.dateOpen;render();if(S.ui.dateOpen){const i=$("#seance-date");if(i){try{i.focus();}catch(e){}}}},
@@ -313,6 +339,8 @@ document.addEventListener("input",ev=>{
     }
     return;
   }
+  // Le débrief d'une séance Niveau 1, 2 ou 3 : le lieu et ce qui a été fait restent sur l'appareil jusqu'à l'enregistrement.
+  if(t.id==="soir-lieu"||t.id==="soir-fait"){const Z=soir();Z[t.id.slice(5)]=t.value;soirGarder();return;}
   if(t.id==="pal-mot"){S.ui.pal.mot=t.value;return;}
   if(t.id==="sea-libre"){S.ui.sea.libre=t.value;return;}
   if(t.dataset&&t.dataset.note){S.ui.drafts[draftKey(t.dataset.note)]=t.value;return;}

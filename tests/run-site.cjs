@@ -645,9 +645,9 @@ const idDe = async (page, nom) => (await carte(page, nom).getAttribute('id')).re
     await pn.waitForSelector('#add-mon');
     await ajouterMoniteur(pn, 'Seb', 'E1');
     await pn.waitForSelector('#tab-promo');
-    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Promo', 'Programmes', 'Leçons', 'Club']);
+    assert.deepStrictEqual(await pn.evaluate(() => [...document.querySelectorAll('#tabs .tab')].filter(a => !a.hidden).map(a => a.textContent.trim())), ['Séance', 'Élèves', 'Programmes', 'Leçons', 'Club']);
     assert.strictEqual(await txt(pn, 'h1'), 'Séance');
-    assert.match(await txt(pn, '.empty'), /Aucun élève en formation pour l'instant\. Ajoutez-les dans l'onglet Promo\./);
+    assert.match(await txt(pn, '.empty'), /Aucun élève en formation pour l'instant\. Ajoutez-les dans l'onglet Élèves\./);
     await pn.click('#tab-promo');
     await pn.waitForSelector('#add-eleve');
     await ajouterEleve(pn, 'Camille R.');

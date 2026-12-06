@@ -255,8 +255,8 @@ function chrome(){
       const a=document.getElementById(p[0]);a.hidden=false;if(p[1])a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     });
     $("#tab-prog").hidden=ro;
-    const sn=$("#tab-soir-n");sn.hidden=!np;sn.textContent=np?String(np):"";
-    $("#tab-soir-sr").textContent=np?", "+plur(np,"élève choisi","élèves choisis"):"";
+    const ns=ro||$("#tabs").hidden?0:soirIds().length,sn=$("#tab-soir-n");sn.hidden=!ns;sn.textContent=ns?String(ns):"";
+    $("#tab-soir-sr").textContent=ns?", "+plur(ns,"élève choisi","élèves choisis"):"";
   }
   let b="";
 /*SITE*/

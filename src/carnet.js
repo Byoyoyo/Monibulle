@@ -111,7 +111,7 @@ function viewPlongeur(id){
   // L'étiquette de saison du club parle souvent du Niveau 1 : pour un autre niveau, on n'en garde que les années.
   const saison=String(e.groupe||"").replace(/^N1\s+/,"");
   const meta=[saison?"saison "+saison:"","inscrit depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
-  let h=(NAV2?'<a class="back" href="#promo" data-go="promo">Promo</a>':'<a class="back" href="#eleves" data-go="eleves">Élèves</a>')
+  let h=(NAV2?'<a class="back" href="#promo" data-go="promo">Élèves</a>':'<a class="back" href="#eleves" data-go="eleves">Élèves</a>')
     +'<div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'+(ro?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
     +'<p class="lead" id="pl-niv">'+esc(niv)+(e.archive?", dossier archivé":"")+'</p>'
     +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
@@ -146,7 +146,7 @@ function viewSortie(){
     +'<h3 class="cn-t">Les élèves du club</h3>'
     +(nivs.length>1?'<div class="saisons" id="cn-fl" role="group" aria-label="Niveau">'+[""].concat(nivs).map(n=>'<button type="button" class="chip-s" id="cn-fl-'+(n||"tous")+'" data-action="cn-niveau" data-n="'+n+'" aria-pressed="'+(b.fl===n)+'">'+(n?NIVEAUX.find(x=>x[0]===n)[2]:"Tous")+'</button>').join("")+'</div>':"")
     +(vus.length?'<ul class="etiquettes cn-choix" id="cn-choix">'+vus.map(p=>'<li><button type="button" class="etq ajouter" id="cn-e-'+esc(p[0])+'" data-action="cn-choisir" data-id="'+esc(p[0])+'" aria-label="Ajouter '+esc(p[1].nom)+'">'+esc(p[1].nom)+'<span class="etq-niv">'+esc(nivCourt(niveauDe(p[1])))+'</span></button></li>').join("")+'</ul>'
-      :'<p class="hint" id="cn-choix-vide">'+(club.length?"Tous les élèves du club sont déjà dans la séance.":"Aucun élève dans la liste du club pour l\'instant. Ils s\'ajoutent dans l\'onglet Promo.")+'</p>')
+      :'<p class="hint" id="cn-choix-vide">'+(club.length?"Tous les élèves du club sont déjà dans la séance.":"Aucun élève dans la liste du club pour l\'instant. Ils s\'ajoutent dans l\'onglet Élèves.")+'</p>')
     +'<h3 class="cn-t">Quelqu\'un d\'autre</h3>'
     +'<div class="duo cn-ajout"><div class="field"><label for="cn-nom">Prénom et initiale</label><input id="cn-nom" maxlength="'+CN_MAX.nom+'" autocomplete="off" autocapitalize="words" list="cn-noms" placeholder="Camille R." value="'+esc(b.nom)+'"></div>'
     +'<div class="field"><label for="cn-niv">Niveau</label><select id="cn-niv">'+CN_NIVS.map(x=>'<option value="'+x[0]+'"'+(b.niv===x[0]?" selected":"")+'>'+x[1]+'</option>').join("")+'</select></div></div>'

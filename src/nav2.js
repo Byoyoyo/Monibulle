@@ -25,28 +25,103 @@ function soir(){
     Z.comps=ok&&Array.isArray(o.comps)?o.comps.filter(c=>COMPS.some(x=>x.id===c)):[];
     Z.gestes=ok&&Array.isArray(o.gestes)?o.gestes.filter(t=>!!themeDe(t)):[];
     Z.stades=ok&&o.stades&&typeof o.stades==="object"?o.stades:{};Z.tout=false;
+    Z.niv=ok&&NIV_SOIR.indexOf(o.niv)>=0?o.niv:"D";
+    ["lieu","fait","sortie","pret"].forEach(k=>{Z[k]=ok&&typeof o[k]==="string"?o[k]:"";});
   }
   return Z;
 }
-function soirGarder(){try{const Z=S.ui.soir;localStorage.setItem(LS_SOIR,JSON.stringify({cle:Z.cle,etape:Z.etape,comps:Z.comps,gestes:Z.gestes,stades:Z.stades}));}catch(e){}}
+function soirGarder(){try{const Z=S.ui.soir;localStorage.setItem(LS_SOIR,JSON.stringify({cle:Z.cle,etape:Z.etape,comps:Z.comps,gestes:Z.gestes,stades:Z.stades,niv:Z.niv,lieu:Z.lieu,fait:Z.fait,sortie:Z.sortie,pret:Z.pret}));}catch(e){}}
+/* ===== Le niveau de la séance =====
+   Une séance se fait avec des débutants, qui préparent le Niveau 1 et dont on note les gestes et les dix compétences,
+   ou avec des élèves Niveau 1, 2 ou 3. Le parcours est le même, Palanquée, Préparer, Débrief. Pour ces derniers,
+   Préparer s'appuie sur le MFT de leur niveau et le débrief garde ce qui a été fait, avec les noms, dans le carnet du club. */
+const NIV_SOIR=["N1","N2","N3"];
+const soirNiv=()=>{const n=soir().niv;return NIV_SOIR.indexOf(n)>=0?n:"D";};
+/* La palanquée du soir pour le niveau choisi. Chaque niveau garde la sienne quand on passe de l'un à l'autre. */
+function soirIds(){
+  const n=soirNiv(),d=palIds();
+  if(n==="D")return d;
+  return S.ui.pal.ids.filter(id=>{const e=S.eleves.get(id);return e&&!e.archive&&niveauDe(e)===n;}).sort((a,b)=>byNom([0,S.eleves.get(a)],[0,S.eleves.get(b)]));
+}
+const soirChips=niv=>'<div class="saisons" id="soir-niv" role="group" aria-label="Niveau de la séance">'
+  +NIVEAUX.map(n=>'<button type="button" class="chip-s" id="soir-niv-'+n[0]+'" data-action="soir-niveau" data-n="'+n[0]+'" aria-pressed="'+(niv===n[0])+'">'+n[2]+'</button>').join("")+'</div>';
+/* Le haut de l'écran, le même pour tous les niveaux : la date et les trois temps. */
+function soirTete(et,n){
+  let h='<h1>Séance</h1>'
+    +'<div class="seance pal-date"><p class="lead">'+cap(longDate(S.seance))+'</p><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
+  if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
+  return h+'<nav class="steps" aria-label="Les trois temps de la séance">'
+    +[[1,"Palanquée"],[2,"Préparer"],[3,"Débrief"]].map(x=>'<button type="button" class="step" id="soir-'+x[0]+'" data-action="soir-etape" data-e="'+x[0]+'"'
+      +(et===x[0]?' aria-current="step"':"")+(x[0]>1&&!n?" disabled":"")+'>'+x[1]+'</button>').join("")+'</nav>';
+}
+/* En arrivant au débrief, le lieu de la dernière fois et les compétences prévues sont déjà écrits. Le moniteur complète. */
+function soirDebrief(){
+  const Z=soir(),V=niveauS();
+  if(Z.sortie&&S.sorties.get(Z.sortie))return;
+  if(!Z.lieu&&!S.carnetKo){const e=S.eleves.get(soirIds()[0]),d=(e&&seancesDe(e)[0])||sortiesTriees()[0];Z.lieu=d?String(d[1].lieu||""):"";}
+  if(!Z.fait){
+    const L=V.mode==="pmt"?PMT_THEMES.filter(x=>V.themes.indexOf(x.id)>=0).map(x=>x.t)
+      :nivsDe(V).reduce((a,n)=>a.concat(niveauMFT(n).comps.filter(c=>V.comps[n].indexOf(c.id)>=0).map(compNom)),[]);
+    if(L.length)Z.fait=(V.mode==="pmt"?"Thèmes travaillés":"Compétences travaillées")+"\n"+L.map(x=>"- "+x).join("\n")+"\n";
+  }
+}
+/* La séance des élèves Niveau 1, 2 ou 3. */
+function viewSoirNiveau(Z,niv){
+  const ids=soirIds(),nom=NIVEAUX.find(x=>x[0]===niv)[1];
+  if(!ids.length)Z.etape=1;
+  const et=Z.etape,els=ids.map(id=>[id,S.eleves.get(id)]);
+  let h=soirTete(et,ids.length);
+  if(et===1){
+    const tous=inscrits().filter(p=>niveauDe(p[1])===niv);
+    h+='<h2>Qui est avec vous ?</h2>'+soirChips(niv);
+    if(!tous.length)return h+'<p class="empty" id="soir-vide">Aucun élève '+nom+' pour l\'instant. Ils s\'ajoutent dans l\'onglet Élèves.</p>'
+      +'<p class="hint" id="soir-sans">Pour préparer une séance sans inscrire personne, ouvrez « Séance tous niveaux » dans l\'onglet Programmes.</p>';
+    h+='<p class="sub">Touchez vos élèves de ce soir. Un seul suffit.</p><ul class="pal-choix">'+tous.map(p=>{
+        const on=ids.indexOf(p[0])>=0,n=S.carnetKo?0:seancesDe(p[1]).length;
+        return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+(n?plur(n,"séance","séances")+" au carnet":"Pas encore de séance")+'</small></button></li>';
+      }).join("")+'</ul>';
+    // Dès qu'un élève est choisi, ce que le carnet garde de sa dernière séance. Sans aucune séance au carnet, la rubrique n'apparaît pas.
+    if(ids.length&&!S.carnetKo&&els.some(p=>seancesDe(p[1]).length))h+='<h2>La dernière fois</h2><ul class="dernieres">'+els.map(p=>{
+        const d=seancesDe(p[1])[0],s=d&&d[1];
+        return '<li id="dern-'+esc(p[0])+'"><h3>'+esc(p[1].nom)+'</h3>'+(s?'<p class="by">'+esc(cap(dateCarnet(s.date))+(s.lieu?", "+s.lieu:"")+(s.monNom?", avec "+s.monNom:""))+'</p>'
+          +(s.fait?'<details class="cn-fait"><summary>Ce qui a été fait</summary><p>'+esc(s.fait)+'</p></details>':""):'<p class="by">Pas encore de séance au carnet.</p>')+'</li>';
+      }).join("")+'</ul>';
+    return h+'<button type="button" class="btn primary wide go" id="soir-suite" data-action="soir-etape" data-e="2"'+(ids.length?"":" disabled")+'>'+(ids.length?"Continuer avec "+plur(ids.length,"élève","élèves"):"Continuer")+'</button>';
+  }
+  const qui='<div class="pal-qui"><ul class="tags">'+els.map(p=>'<li>'+esc(p[1].nom)+'</li>').join("")+'</ul></div>';
+  if(et===2){
+    // Le MFT du niveau de la palanquée est choisi d'avance, l'effectif aussi. Une seule fois : le moniteur peut ensuite en changer.
+    const V=niveauS(),cle=Z.cle+"|"+niv;
+    if(Z.pret!==cle){V.nivs=[niv];V.fiche="";if(NV_EFF.indexOf(String(ids.length))>=0)V.eff=String(ids.length);Z.pret=cle;soirGarder();}
+    return h+qui+niveauCorps({seance:true});
+  }
+  const deja=Z.sortie&&!S.carnetKo?S.sorties.get(Z.sortie):null;
+  h+=qui+'<h2>Débrief</h2>';
+  if(S.carnetKo)return h+'<p class="box warn" id="cn-ko">Le carnet n\'est pas encore ouvert pour ce club. Il le sera dès que les règles de la base auront été mises à jour.</p>';
+  return h+'<p class="sub" id="soir-deb">Gardez la trace de la séance, avec les noms. Elle rejoint le carnet du club et la page de chaque élève.</p>'
+    +'<div class="field"><label for="soir-lieu">Lieu</label><input id="soir-lieu" maxlength="'+CN_MAX.lieu+'" autocomplete="off" list="cn-lieux" placeholder="Le nom de la fosse ou de la piscine" value="'+esc(Z.lieu)+'"></div>'
+    +'<datalist id="cn-lieux">'+lieuxConnus().map(l=>'<option value="'+esc(l)+'">').join("")+'</datalist>'
+    +'<div class="field"><label for="soir-fait">Ce qui a été fait</label><textarea id="soir-fait" rows="9" maxlength="'+CN_MAX.fait+'">'+esc(Z.fait)+'</textarea>'
+    +'<p class="hint">Les exercices, les profondeurs, ce qu\'il faudra reprendre la prochaine fois.</p></div>'
+    +(niveauS().plan?'<p><button type="button" class="link" id="soir-recopier" data-action="soir-recopier">Recopier la séance proposée par l\'assistant</button></p>':"")
+    +(deja?'<p class="box ok" id="soir-deja">Cette séance est déjà au carnet. Un nouvel enregistrement la met à jour.</p>':"")
+    +'<button type="button" class="btn primary wide go" id="soir-carnet" data-action="soir-carnet">'+(deja?"Mettre à jour le carnet":"Enregistrer la séance")+'</button>';
+}
 /* Les mots en cours sur les cartes du débrief partent tous ensemble, sans rien changer à l'écran si on le demande. */
 function soirNotes(o){palIds().forEach(id=>saveNote(id,Object.assign({quiet:true},o||{})));}
 
 function viewSoir(){
-  if(readOnly())return '<h1>Séance</h1><p class="empty">En lecture seule, on ne note pas de séance. Le suivi se lit dans l\'onglet Promo.</p>';
-  const Z=soir(),ids=palIds(),tous=enFormation();
+  if(readOnly())return '<h1>Séance</h1><p class="empty">En lecture seule, on ne note pas de séance. Le suivi se lit dans l\'onglet Élèves.</p>';
+  const Z=soir();
+  if(soirNiv()!=="D")return viewSoirNiveau(Z,soirNiv());
+  const ids=palIds(),tous=enFormation();
   if(!ids.length)Z.etape=1;
   const et=Z.etape,els=ids.map(id=>[id,S.eleves.get(id)]);
-  let h='<h1>Séance</h1>'
-    +'<div class="seance pal-date"><p class="lead">'+cap(longDate(S.seance))+'</p><button type="button" class="link" id="date-btn" data-action="date-ouvrir">Changer la date</button></div>';
-  if(S.ui.dateOpen)h+='<p class="datebox"><label for="seance-date">Date de la séance</label><input type="date" id="seance-date" value="'+esc(S.seance)+'"></p>';
-  h+='<nav class="steps" aria-label="Les trois temps de la séance">'
-    +[[1,"Palanquée"],[2,"Préparer"],[3,"Débrief"]].map(x=>'<button type="button" class="step" id="soir-'+x[0]+'" data-action="soir-etape" data-e="'+x[0]+'"'
-      +(et===x[0]?' aria-current="step"':"")+(x[0]>1&&!ids.length?" disabled":"")+'>'+x[1]+'</button>').join("")+'</nav>';
+  let h=soirTete(et,ids.length);
 
   if(et===1){
-    h+='<h2>Qui est avec vous ?</h2>';
-    if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant. Ajoutez-les dans l\'onglet Promo.</p>';
+    h+='<h2>Qui est avec vous ?</h2>'+soirChips("D");
+    if(!tous.length)return h+'<p class="empty">Aucun élève en formation pour l\'instant. Ajoutez-les dans l\'onglet Élèves.</p>';
     h+='<p class="sub">Touchez vos élèves de ce soir. Un seul suffit.</p><ul class="pal-choix">'+tous.map(p=>{
         const on=ids.indexOf(p[0])>=0;
         return '<li><button type="button" class="pal-el" id="pal-'+esc(p[0])+'" data-action="pal-eleve" data-id="'+esc(p[0])+'" aria-pressed="'+on+'"><span class="nm">'+esc(p[1].nom)+'</span><small>'+stats(p[1]).acq+'/'+NC+' acquises</small></button></li>';
@@ -170,7 +245,7 @@ function openInfo(k){
 const FAQ=[
   ["Comment noter une séance ?","Dans l'onglet Séance, choisissez les élèves de la palanquée et les gestes du soir. Après la plongée, notez chaque geste et, si besoin, les compétences, puis touchez « Terminer la séance »."],
   ["Quelle différence entre un geste et une compétence ?",INFOS.gestes[1]+" "+INFOS.gestes[2]],
-  ["Comment valider un geste déjà acquis ?","Ouvrez la fiche de l'élève dans Promo, dépliez « Les gestes » sous la compétence, puis touchez le geste et choisissez « Acquis ». C'est noté à votre nom et à la date de séance."],
+  ["Comment valider un geste déjà acquis ?","Ouvrez la fiche de l'élève dans l'onglet Élèves, dépliez « Les gestes » sous la compétence, puis touchez le geste et choisissez « Acquis ». C'est noté à votre nom et à la date de séance."],
   ["Comment valider une compétence ?","Sur la fiche de l'élève, touchez « Acquise » sous la compétence. La date et votre nom sont enregistrés. Seul un moniteur E1 ou plus peut le faire."],
   ["Qu'est-ce qu'un prérequis ?",INFOS.prq[1]+" "+INFOS.prq[2]],
   ["D'où viennent les prérequis ?","Le MFT ne fixe pas de liste de prérequis. Ils viennent des supports de la formation initiateur E1 et de comités départementaux FFESSM. La source est indiquée sous chaque prérequis. Ceux marqués « Choix pédagogique » restent à valider par le club."],
@@ -184,7 +259,8 @@ const FAQ=[
   ["À quoi sert l'onglet Programmes ?","À préparer un déroulé à partager, à part du suivi du Niveau 1. « Séance tous niveaux » propose une séance pour un, deux ou trois niveaux ensemble, avec ou sans scaphandre, en piscine de 2 m comme en fosse. « Programme fosse » couvre une sortie avec plusieurs groupes, chacun avec son encadrant et sa profondeur maximale. Rien n'y est noté sur les élèves."],
   ["Peut-on préparer le Niveau 2 ou le Niveau 3 dans un bassin de 2 m ?","Oui, c'est le quotidien de beaucoup de clubs. L'assistant y prépare les gestes de base de la compétence, à l'horizontale ou en surface, et dit ce qui restera pour la fosse ou le milieu naturel. Le MFT demande que les compétences du Niveau 2 et du Niveau 3 soient acquises en milieu naturel. En bassin, on s'entraîne."],
   ["Peut-on ajouter un élève du Niveau 2 ou du Niveau 3 ?","Oui. En ajoutant un élève, l'administrateur choisit son niveau, Débutant, Niveau 1, Niveau 2 ou Niveau 3. Un débutant prépare le Niveau 1, avec tout le suivi des dix compétences. Un plongeur Niveau 1, 2 ou 3 apparaît dans la liste du club avec son niveau, et sa page montre ses séances du carnet. Il n'entre ni dans la palanquée du soir ni dans le tableau du groupe."],
-  ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Programmes, ouvrez « Carnet des séances », puis « Enregistrer une séance ». Notez la date, le lieu et ce qui a été fait, puis choisissez les participants dans la liste du club. Quelqu'un qui n'y est pas se tape à la main, avec son niveau. Tous les moniteurs du club lisent le carnet, chacun ne modifie que les séances qu'il a enregistrées. Le carnet ne note aucune compétence."],
+  ["Comment garder la trace d'une sortie en fosse ?","Dans l'onglet Séance, touchez le niveau de vos élèves, choisissez-les, puis ouvrez « Débrief » après la plongée. Notez le lieu et ce qui a été fait, la séance rejoint le carnet avec leurs noms. Pour une séance avec quelqu'un qui n'est pas dans la liste du club, ouvrez « Carnet des séances » dans l'onglet Programmes, puis « Enregistrer une séance ». Tous les moniteurs du club lisent le carnet, chacun y modifie ses propres séances."],
+  ["Comment préparer une séance pour des élèves Niveau 1, 2 ou 3 ?","Dans l'onglet Séance, touchez leur niveau en haut de l'écran, puis vos élèves de ce soir. À l'étape « Préparer », choisissez une ou deux compétences du MFT et l'assistant propose la séance. Après la plongée, « Débrief » garde ce qui a été fait, avec les noms, dans le carnet du club. Le suivi des dix compétences reste réservé aux débutants, qui préparent le Niveau 1."],
   ["Que vérifie l'appli dans un programme fosse ?","La profondeur de chaque étape. Elle calcule la limite de chaque groupe d'après le fond de la fosse, le niveau en formation et l'encadrant, selon le Code du sport et le MFT. Une étape qui dépasse cette limite est écartée et signalée. Le directeur de plongée relit toujours le programme, il reste responsable de la plongée."]
 ];
 function viewAide(){
@@ -315,8 +391,8 @@ function noteCarte(id,e){
 /* Promo : la saison en trois vues, sans changer d'onglet. */
 function viewPromo(){
   const v=S.ui.promo;
-  const h='<nav class="steps" aria-label="Les vues de la promo">'
-    +[["eleves","Élèves"],["comps","Compétences"],["tableau","Tableau"]].map(x=>'<button type="button" class="step" id="promo-'+x[0]+'" data-action="promo-vue" data-v="'+x[0]+'"'+(v===x[0]?' aria-current="step"':"")+'>'+x[1]+'</button>').join("")+'</nav>';
+  const h='<nav class="steps" aria-label="Les vues de l\'onglet Élèves">'
+    +[["eleves","Liste"],["comps","Compétences"],["tableau","Tableau"]].map(x=>'<button type="button" class="step" id="promo-'+x[0]+'" data-action="promo-vue" data-v="'+x[0]+'"'+(v===x[0]?' aria-current="step"':"")+'>'+x[1]+'</button>').join("")+'</nav>';
   return h+(v==="comps"?viewTableau("comps"):v==="tableau"?viewTableau("tableau"):viewEleves());
 }
 
@@ -372,7 +448,7 @@ function viewEleve2(id){
   if(!e)return introuvable();
   const st=stats(e),ro=readOnly()||!!e.archive,js=parJour(e);
   const meta=[e.groupe||"","en formation depuis le "+fmt(e.debut),e.ref&&mon(e.ref)?"moniteur référent "+monNom(e.ref):""].filter(Boolean).join(", ");
-  let h='<a class="back" href="#promo" data-go="promo">Promo</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
+  let h='<a class="back" href="#promo" data-go="promo">Élèves</a><div class="tete"><h1>'+esc(e.nom)+chipEx(e)+'</h1>'
     +(readOnly()?"":'<button type="button" class="btn small" id="edit-eleve" data-action="modifier-eleve">Modifier</button>')+'</div>'
     +'<p class="lead">'+st.acq+(st.acq>1?" compétences acquises":" compétence acquise")+' sur '+NC+(e.archive?", dossier archivé":"")+'</p>'+bar10(e)
     +'<p class="sub" id="fiche-meta">'+esc(cap(meta))+'</p>';
