@@ -1,0 +1,84 @@
+[
+  {"id":"tuba","fam":"tuba","f":"tuba","vignette":2.26,"t":"Le tuba","st":"Respirer et vider le tube","s":29,"son":true,"acc":"Respirer et vider le tube",
+    "temps":[
+      ["Respire par la bouche","Laisse le haut du tuba hors de l’eau. Serre les lèvres autour de l’embout et respire par le tube."],
+      ["De l’eau entre dans le tube","Une vague peut remplir le tuba. Ne cherche pas à inspirer dans l’eau."],
+      ["Souffle d’un coup sec","Le haut du tuba doit être hors de l’eau. Souffle comme pour dire « tu »."],
+      ["Vérifie que le tube est vide","Souffle encore légèrement, puis inspire avec précaution. S’il reste de l’eau, vide à nouveau le tube."]
+    ],
+    "fin":["Si tu manques d’air pour souffler","Relève la tête et retire le tuba pour respirer à l’air libre, avec ton moniteur."]},
+  {"id":"passage","fam":"tuba","f":"passage-embout-tuba","vignette":8.29,"t":"Du détendeur au tuba","st":"En surface, gilet gonflé","s":32,"son":true,"acc":"En surface, gilet gonflé",
+    "temps":[
+      ["Inspire sur le détendeur","En surface, assure ta flottabilité. Prépare le tuba à portée de bouche."],
+      ["Retire le détendeur","Garde-le en main, embout vers le bas, pour éviter qu’il ne fuse."],
+      ["Passe au tuba et souffle","Embout en bouche et haut du tube à l’air, chasse l’eau avant de reprendre de l’air."],
+      ["Respire par le tuba","Inspire d’abord doucement pour vérifier que le tube est vide."],
+      ["Reprends le détendeur","Inspire au tuba, change d’embout, puis souffle pour chasser l’eau du détendeur avant d’inspirer doucement."]
+    ],
+    "fin":["Dans les deux sens","À chaque changement d’embout, souffle avant d’inspirer."]},
+  {"id":"dbn-tuba","fam":"masque","f":"dissociation-bucco-nasale-tuba","vignette":18.18,"t":"Dissociation bucco-nasale","st":"Au tuba, en surface","s":31,"son":true,"acc":"Au tuba, en surface",
+    "temps":[
+      ["Mets le visage dans l’eau","Avec ton moniteur, là où tu as pied, garde le tuba en bouche, sans masque."],
+      ["Pince doucement ton nez","Pour commencer, inspire et souffle par la bouche dans le tuba."],
+      ["Relâche le nez","Laisse l’eau toucher tes narines. Continue d’inspirer par la bouche."],
+      ["Souffle par le nez","Inspire par la bouche, puis expire par le nez. De petites bulles s’échappent des narines."]
+    ],
+    "fin":["À ton rythme","Si tu es gêné, relève la tête. Reprends avec ton moniteur quand tu es prêt."]},
+  {"id":"dbn-detendeur","fam":"masque","f":"dissociation-bucco-nasale-detendeur","vignette":1.65,"t":"Dissociation bucco-nasale","st":"Au détendeur","s":31,"son":true,"acc":"Au détendeur",
+    "temps":[
+      ["Retire ton masque","Avec ton moniteur, garde le détendeur en bouche et enlève ton masque."],
+      ["Inspire par la bouche","Ton nez est dans l’eau. Seule ta bouche aspire l’air du détendeur."],
+      ["Souffle par la bouche, puis essaie par le nez","Entre les deux, inspire uniquement par la bouche. Quand tu souffles par le nez, des bulles sortent des narines."],
+      ["Remets le masque et vide-le","Vérifie la jupe, appuie en haut et inspire par la bouche. Souffle par le nez et relève légèrement la tête en fin de souffle."]
+    ],
+    "fin":["Le repère à garder","Avec ou sans masque, inspire par la bouche sur le détendeur."]},
+  {"id":"eau-masque","fam":"masque","f":"eau-dans-le-masque","vignette":2.09,"t":"De l’eau dans le masque","st":"Garder une respiration calme","s":30,"son":true,"acc":"Garder une respiration calme",
+    "temps":[
+      ["Laisse entrer un peu d’eau","Avec ton moniteur, décolle brièvement le haut du masque, puis replace-le."],
+      ["Inspire par la bouche","L’eau touche ton nez. Garde le détendeur en bouche et respire calmement."],
+      ["N’inspire pas par le nez","L’air arrive par le détendeur. En inspirant par le nez, tu aspirerais de l’eau."],
+      ["Vide le masque","Appuie en haut. Inspire par la bouche et souffle par le nez. Relève légèrement la tête en fin de souffle."]
+    ],
+    "fin":["Tu peux prendre ton temps","Si de l’eau reste dans le masque, recommence calmement avec ton moniteur."]},
+  {"id":"vidage","fam":"masque","f":"vidage-de-masque","vignette":4.12,"t":"Vidage de masque","st":"","s":33,"son":true,"acc":"Le geste en quatre temps",
+    "temps":[
+      ["Appuyer en haut du masque","Maintenir le bord supérieur contre le front."],
+      ["Relever légèrement la tête","Continuer à respirer calmement sur le détendeur."],
+      ["Inspirer uniquement par la bouche","En inspirant aussi par le nez, on risque d’aspirer de l’eau."],
+      ["Souffler uniquement par le nez","L’air remplit le masque et chasse l’eau par le bas. Si on souffle aussi par la bouche, moins d’air entre dans le masque."]
+    ],
+    "fin":["Masque vide","S'il reste de l'eau, on recommence calmement."]},
+  {"id":"lre-souffle","fam":"detendeur","f":"lre-en-soufflant","vignette":10.36,"t":"Lâcher et reprise d’embout","st":"En soufflant","s":34,"son":true,"acc":"En soufflant",
+    "temps":[
+      ["Inspire, puis retire l’embout","Garde le détendeur en main, ouverture vers le bas. Laisse sortir un filet de bulles."],
+      ["Souffle tout doucement","Les petites bulles sortent de la bouche. Ne bloque jamais ta respiration."],
+      ["Remets l’embout en bouche","Continue à laisser filer un peu d’air, puis referme les lèvres autour de l’embout."],
+      ["Souffle dans le détendeur","Chasse l’eau, puis inspire avec précaution. S’il reste de l’eau, souffle à nouveau."]
+    ],
+    "fin":["D’abord vider, puis inspirer","Répète le geste avec ton moniteur, en respirant sans te presser."]},
+  {"id":"lre-bouton","fam":"detendeur","f":"lre-au-bouton","vignette":15.58,"t":"Lâcher et reprise d’embout","st":"Avec le bouton de surpression","s":35,"son":true,"acc":"Avec le bouton de surpression",
+    "temps":[
+      ["Repère le bouton, puis retire l’embout","Garde le détendeur en main, ouverture vers le bas. Laisse sortir un filet de bulles."],
+      ["Souffle sans te bloquer","S’il te reste trop peu d’air pour vider le détendeur, utilise le bouton."],
+      ["Remets l’embout et appuie brièvement","Referme les lèvres autour de l’embout. Appuie légèrement sur le bouton pour chasser l’eau, puis relâche-le."],
+      ["Inspire doucement","S’il reste de l’eau, vide à nouveau l’embout."]
+    ],
+    "fin":["Le geste à retenir","Avec ton moniteur, entraîne-toi à doser une pression brève et légère."]},
+  {"id":"oreilles","fam":"profondeur","f":"equilibrer-ses-oreilles","vignette":12.02,"t":"Équilibrer ses oreilles","st":"À la descente","s":34,"son":true,"acc":"À la descente",
+    "temps":[
+      ["Commence dès la surface","Équilibre avant de sentir une gêne, puis souvent pendant la descente."],
+      ["Essaie de déglutir","Avale ta salive ou avance doucement la mâchoire, comme pour bâiller."],
+      ["Autre méthode, le nez pincé","Pince le nez à travers le masque et souffle très doucement, sans forcer. Relâche dès que les oreilles s’équilibrent."],
+      ["Recommence régulièrement","Descends lentement avec ton moniteur, sans attendre d’avoir mal."],
+      ["En cas de gêne, arrête la descente","Préviens ton moniteur, remonte un peu avec lui et réessaie sans forcer. Si la gêne persiste, ne redescends pas."]
+    ],
+    "fin":["Anticipe, sans jamais forcer","À la remontée, ne souffle pas nez pincé."]},
+  {"id":"remontee","fam":"profondeur","f":"remonter-en-expirant","vignette":12.4,"t":"Remonter en expirant","st":"Exercice encadré avec le détendeur","s":34,"son":true,"acc":"Exercice encadré avec le détendeur",
+    "temps":[
+      ["Attends le signal du moniteur","Stabilisé au fond, inspire normalement. Garde le détendeur en bouche et commence à souffler dès le départ."],
+      ["Souffle en continu","Laisse sortir l’air sans bloquer ta respiration. Tu peux faire le son « aaa »."],
+      ["Maîtrise ta vitesse","Reste avec ton moniteur et suis son rythme. Regarde au-dessus de toi en continuant à souffler."],
+      ["Fais un tour d’horizon","Regarde tout autour de toi en continuant d’expirer. Ne sors que sur le signe de ton moniteur."]
+    ],
+    "fin":["Le réflexe à garder","À chaque remontée, laisse l’air s’échapper. Ne bloque jamais ta respiration."]}
+]

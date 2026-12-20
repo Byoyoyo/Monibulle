@@ -299,6 +299,13 @@ function render(){
   // Une vidéo en cours de lecture n'est pas redessinée tant que sa page ne change pas.
   const html=view();
   if(S.route.name==="video"&&vuVideo===html)return;
+  // Libérer le flux de la leçon quittée, même si sa lecture est en pause.
+  const film=main.querySelector("video#film");
+  if(film){
+    film.pause();
+    film.removeAttribute("src");
+    film.load();
+  }
   vuVideo=S.route.name==="video"?html:"";
   main.innerHTML=html;
   Object.keys(vals).forEach(k=>{const i=document.getElementById(k);if(i)i.value=vals[k];});

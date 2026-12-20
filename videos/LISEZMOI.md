@@ -4,19 +4,22 @@ Les gestes du Niveau 1 sont rangés dans la section Leçons de l'appli.
 
 ## Les vidéos
 
-Carré de 1080 px, 30 images par seconde. Seul le vidage de masque est sonorisé.
+Les dix leçons sont au format carré de 1080 px à 30 images par seconde, avec une ambiance de plongée stéréo sans voix off. Les durées tiennent compte de la lecture des consignes et ne fixent aucun rythme respiratoire.
 
-- `vidage-de-masque.mp4`, 33 secondes. La V5 est montée séparément. Le fichier `sources/vidage-de-masque.html` correspond à l'ancienne version. Pour la V5, les temps viennent de `sources/extraire.cjs` et la vignette est extraite à 4,12 s. Sons de plongée sous licence CC0 de [timsc](https://freesound.org/people/timsc/sounds/274491/) et [davi-sh](https://freesound.org/people/davi-sh/sounds/490661/).
-- `lre-en-soufflant.mp4`, 20 secondes. Lâcher et reprise d'embout quand il reste de l'air dans les poumons. On souffle dans l'embout pour chasser l'eau.
-- `lre-au-bouton.mp4`, 20 secondes. Lâcher et reprise d'embout quand les poumons sont vides. On appuie légèrement sur le bouton de surpression pendant que l'embout arrive en bouche.
+| Leçon | Fichier | Durée |
+| --- | --- | ---: |
+| Le tuba | `tuba.mp4` | 29 s |
+| Du détendeur au tuba | `passage-embout-tuba.mp4` | 32 s |
+| Dissociation bucco-nasale · Au tuba, en surface | `dissociation-bucco-nasale-tuba.mp4` | 31 s |
+| Dissociation bucco-nasale · Au détendeur | `dissociation-bucco-nasale-detendeur.mp4` | 31 s |
+| De l’eau dans le masque | `eau-dans-le-masque.mp4` | 30 s |
+| Vidage de masque | `vidage-de-masque.mp4` | 33 s |
+| Lâcher et reprise d’embout · En soufflant | `lre-en-soufflant.mp4` | 34 s |
+| Lâcher et reprise d’embout · Avec le bouton de surpression | `lre-au-bouton.mp4` | 35 s |
+| Équilibrer ses oreilles | `equilibrer-ses-oreilles.mp4` | 34 s |
+| Remonter en expirant | `remonter-en-expirant.mp4` | 34 s |
 
-- `eau-dans-le-masque.mp4`, 24 secondes. Respirer avec de l'eau dans le masque. L'eau entre par le haut de la jupe, comme au club de Seb. Le livre conseille plutôt le bas de la jupe et juge l'entrée par le haut délicate, parce que le masque peut se remplir en entier. La vidéo montre donc un haut de masque soulevé un court instant.
-- `dissociation-bucco-nasale-detendeur.mp4`, 25 secondes. Sans masque, sous l'eau, au détendeur.
-- `dissociation-bucco-nasale-tuba.mp4`, 25 secondes. En surface, au tuba, sans masque, là où l'on a pied. Fiche 13 du livre.
-- `tuba.mp4`, 24 secondes. Respirer sur le tuba, puis le vider d'un coup sec. Fiche 16 du livre.
-- `passage-embout-tuba.mp4`, 30 secondes. De l'embout au tuba, puis du tuba à l'embout. Fiche 17 du livre.
-- `equilibrer-ses-oreilles.mp4`, 33 secondes. Deux méthodes. D'abord avaler sa salive ou bouger la mâchoire, comme pour bâiller, sans effort, surtout dans les tout premiers mètres. Cette méthode vient de Seb (6 décembre 2026), le livre ne la détaille pas. Puis pincer le nez et souffler doucement, tout au long de la descente. Si ça ne passe pas, on fait signe, on montre l'oreille, on remonte un peu et on réessaie. Fiche 41 du livre, pages 157, 161 et 163.
-- `remonter-en-expirant.mp4`, 26 secondes. La remontée en expiration contrôlée du Niveau 1, embout en bouche. Fiche 29 du livre. La vidéo ne parle jamais de panne d'air, le livre demande de ne pas justifier l'exercice ainsi.
+Les enregistrements sous licence CC0 sont de [timsc](https://freesound.org/people/timsc/sounds/274491/) et [davi-sh](https://freesound.org/people/davi-sh/sounds/490661/). La version du vidage de masque est la V5.
 
 Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb le 5 décembre 2026.
 
@@ -35,7 +38,7 @@ Seb a voulu une section à part, avec un code dédié aux élèves, un par club.
 
 Une limite. Le code ouvre la section, il ne protège pas les fichiers. Une vidéo reste un fichier du site, lisible par qui en connaît l'adresse exacte.
 
-- `src/videos.js` porte la liste des vidéos, leurs temps et les deux écrans. Les titres et les temps sont tirés des scènes par `sources/extraire.cjs`, on ne les retouche pas à la main. Une nouvelle vidéo s'ajoute à la fin de la liste, avec sa famille.
+- `src/videos.js` porte la liste des vidéos, leurs temps et les deux écrans. La liste est générée depuis `videos/sources/catalogue.json`. Pour corriger une fiche, modifier le catalogue en conservant les identifiants des leçons, puis lancer `node videos/sources/extraire.cjs --ecrire` et `python3 build.py` depuis la racine du dépôt.
 - Quatre familles, « Le tuba », « Le masque », « Le détendeur » et « Descendre et remonter ».
 - Chaque vidéo a sa vignette, un `.jpg` du même nom, découpée dans une image de la vidéo.
 - `python3 build.py` vérifie que chaque fichier nommé existe et écrit `build/fichiers-maquette.txt`, la liste des fichiers à publier à côté de la maquette.
@@ -47,13 +50,17 @@ Seb a demandé toutes les vidéos des gestes du Niveau 1, par séries qu'il vali
 - Le gros plan du visage. Le masque (fiche 12), surveiller son air. Les signes demandent un personnage vu de face et les photos de la fiche 28.
 - Le plongeur en entier, à dessiner d'abord. Mises à l'eau, canard, phoque, palmages, gilet, poumon-ballast, stabilisation, remontée, panne d'air.
 
-## Le style
+## La série sonorisée
 
-Seb a d'abord retenu une illustration en volume, puis l'a trouvée trop enfantine. La charte actuelle, du 5 décembre 2026, vise un dessin plus réaliste, avec un visage aux proportions d'adulte, un œil de profil, des ombres, un matériel plus fidèle et un décor de piscine carrelée. Le premier style est gardé dans `sources/premier-style`.
+Les illustrations, les flèches et les bulles sont montées séparément des anciennes scènes HTML. Les sources de rendu figurent dans l’archive de production `Monibulle-Niveau-1-Sources.zip`. Pour une nouvelle version, remplacer le MP4 et sa vignette, vérifier la durée et les étapes dans le catalogue et régénérer le site.
 
-## Les sources
+## Le style de la série précédente
 
-- `sources/charte.css` et `sources/charte.js` portent la charte commune. Le personnage, son matériel, les mains, le décor, le titre, les temps et le panneau du bas y sont définis une fois. Retoucher la charte change toutes les vidéos, il suffit de les refilmer.
+Seb a d'abord retenu une illustration en volume, puis l'a trouvée trop enfantine. La charte du 5 décembre 2026, vise un dessin plus réaliste, avec un visage aux proportions d'adulte, un œil de profil, des ombres, un matériel plus fidèle et un décor de piscine carrelée. Le premier style est gardé dans `sources/premier-style`.
+
+## Les sources de la série précédente
+
+- `sources/charte.css` et `sources/charte.js` portent la charte commune. Le personnage, son matériel, les mains, le décor, le titre, les temps et le panneau du bas y sont définis une fois. Cette charte concerne les anciennes scènes HTML.
 - Une scène par geste. Elle donne son titre et ses temps à `CH.monter`, puis dessine le geste dans `render(t)`, qui pose l'image de la seconde `t`.
 - `sources/lacher-et-reprise-embout.html` sert aux deux techniques, avec `?v=souffle` ou `?v=bouton`.
 - Pour les gestes faits en surface, la charte porte aussi la ligne d'eau, le bord du bassin, le buste du plongeur penché et le tuba. Le tuba est porté à gauche, il passe donc derrière la tête vue de profil.
