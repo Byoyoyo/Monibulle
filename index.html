@@ -1357,8 +1357,8 @@ const VIDEOS=[
   {id:"eau-masque",fam:"masque",f:"eau-dans-le-masque",t:"De l'eau dans le masque",st:"Continuer à respirer",s:24,
    temps:[["Soulever le haut du masque", "Un court instant, pour laisser entrer un peu d'eau."], ["Respirer lentement par la bouche", "Quelques respirations sur le détendeur, sans se presser."], ["Ne rien inspirer par le nez", "Le nez est dans l'eau, l'air arrive par la bouche."], ["Puis vider le masque", "On souffle par le nez, la tête s'incline à la fin."]],
    fin:["Masque vidé", "Si l'eau entre un jour toute seule, on sait quoi faire."]},
-  {id:"vidage",fam:"masque",f:"vidage-de-masque",t:"Vidage de masque",st:"",s:24,
-   temps:[["Rester calme", "On continue à respirer par la bouche, sur le détendeur."], ["Tenir le haut du masque", "La paume le plaque contre le front."], ["Inspirer, puis souffler par le nez", "L'air chasse l'eau vers le bas du masque."], ["Incliner la tête en fin de souffle", "Seulement à la fin, pour chasser le reste d'eau."]],
+  {id:"vidage",fam:"masque",f:"vidage-de-masque",t:"Vidage de masque",st:"",s:33,son:true,
+   temps:[["Appuyer en haut du masque", "Maintenir le bord supérieur contre le front."], ["Relever légèrement la tête", "Continuer à respirer calmement sur le détendeur."], ["Inspirer uniquement par la bouche", "En inspirant aussi par le nez, on risque d’aspirer de l’eau."], ["Souffler uniquement par le nez", "L’air remplit le masque et chasse l’eau par le bas. Si on souffle aussi par la bouche, moins d’air entre dans le masque."]],
    fin:["Masque vide", "S'il reste de l'eau, on recommence calmement."]},
   {id:"lre-souffle",fam:"detendeur",f:"lre-en-soufflant",t:"Lâcher et reprise d'embout",st:"En soufflant",s:20,
    temps:[["Inspirer, puis retirer l'embout", "On le garde en main, tourné vers le bas."], ["Souffler un filet de bulles", "En continu. On ne bloque jamais sa respiration."], ["Remettre l'embout en bouche", "Il reste de l'air dans les poumons."], ["Souffler pour chasser l'eau", "L'air qui reste vide l'embout, puis on inspire."]],
@@ -1395,7 +1395,7 @@ function viewVideo(id){
   const v=videoDe(id),retour='<a class="back" href="#lecons" data-go="lecons">Leçons</a>';
   if(!v)return retour+'<p class="empty" id="video-absente">Cette vidéo n\'existe pas ou a changé de nom.</p>';
   const sv=VIDEOS[VIDEOS.indexOf(v)+1];
-  return retour+'<h1 id="video-titre">'+esc(v.t)+'</h1><p class="sub" id="video-sub">'+esc((v.st?v.st+". ":"")+v.s+" secondes, sans son.")+'</p>'
+  return retour+'<h1 id="video-titre">'+esc(v.t)+'</h1><p class="sub" id="video-sub">'+esc((v.st?v.st+". ":"")+v.s+" secondes, "+(v.son?"avec son.":"sans son."))+'</p>'
     +'<video class="film" id="film" controls playsinline preload="metadata" poster="videos/'+v.f+'.jpg" src="videos/'+v.f+'.mp4"></video>'
     +'<h2>Les temps du geste</h2><ol class="temps" id="video-temps">'+v.temps.map((e,k)=>'<li><span class="num">'+(k+1)+'</span><div><h3>'+esc(e[0])+'</h3><p>'+esc(e[1])+'</p></div></li>').join("")+'</ol>'
     +'<p class="box ok" id="video-fin">'+esc(v.fin[0]+". "+v.fin[1])+'</p>'

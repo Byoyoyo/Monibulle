@@ -2698,7 +2698,10 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await d.page.getAttribute('#film', 'src'), 'videos/vidage-de-masque.mp4');
       assert.strictEqual(await d.page.getAttribute('#film', 'poster'), 'videos/vidage-de-masque.jpg');
       assert.strictEqual(await d.page.locator('#video-temps li').count(), 4);
-      assert.match(await txt(d.page, '#video-temps'), /Tenir le haut du masque[\s\S]*Inspirer, puis souffler par le nez[\s\S]*Incliner la tête en fin de souffle/);
+      assert.strictEqual(await txt(d.page, '#video-sub'), '33 secondes, avec son.');
+      assert.deepStrictEqual(await d.page.locator('#video-temps h3').allInnerTexts(), [
+        'Appuyer en haut du masque', 'Relever légèrement la tête', 'Inspirer uniquement par la bouche', 'Souffler uniquement par le nez'
+      ]);
       assert.match(await txt(d.page, '#video-fin'), /^Masque vide\. /);
       // La vidéo n'est pas redessinée quand la page reçoit des données : on garde le même élément.
       await d.page.evaluate(() => { document.getElementById('film').dataset.temoin = '1'; });

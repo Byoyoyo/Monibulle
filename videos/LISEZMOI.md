@@ -1,12 +1,12 @@
 # Les gestes en vidéo
 
-Schémas animés du Niveau 1. Ils sont rangés dans la section Leçons de l'appli, qui n'est pas encore en ligne.
+Les gestes du Niveau 1 sont rangés dans la section Leçons de l'appli.
 
 ## Les vidéos
 
-Carré de 1080 px, 30 images par seconde, sans son.
+Carré de 1080 px, 30 images par seconde. Seul le vidage de masque est sonorisé.
 
-- `vidage-de-masque.mp4`, 24 secondes.
+- `vidage-de-masque.mp4`, 33 secondes. La V5 est montée séparément. Le fichier `sources/vidage-de-masque.html` correspond à l'ancienne version. Pour la V5, les temps viennent de `sources/extraire.cjs` et la vignette est extraite à 4,12 s. Sons de plongée sous licence CC0 de [timsc](https://freesound.org/people/timsc/sounds/274491/) et [davi-sh](https://freesound.org/people/davi-sh/sounds/490661/).
 - `lre-en-soufflant.mp4`, 20 secondes. Lâcher et reprise d'embout quand il reste de l'air dans les poumons. On souffle dans l'embout pour chasser l'eau.
 - `lre-au-bouton.mp4`, 20 secondes. Lâcher et reprise d'embout quand les poumons sont vides. On appuie légèrement sur le bouton de surpression pendant que l'embout arrive en bouche.
 
@@ -22,7 +22,7 @@ Les deux techniques du lâcher et reprise d'embout ont été décrites par Seb l
 
 ## La page des élèves
 
-Depuis le 5 décembre 2026, l'appli porte une section pour les élèves. Seb a demandé le 6 décembre un nom plus parlant, elle s'appelle « Leçons » et se trouve à l'adresse `#lecons` (`#videos` marche toujours). Elle ne montre aucun élève ni aucune donnée du club. Rien n'est en ligne tant que Seb ne l'a pas demandé.
+Depuis le 5 décembre 2026, l'appli porte une section pour les élèves. Seb a demandé le 6 décembre un nom plus parlant, elle s'appelle « Leçons » et se trouve à l'adresse `#lecons` (`#videos` marche toujours). Elle ne montre aucun élève ni aucune donnée du club.
 
 Seb a voulu une section à part, avec un code dédié aux élèves, un par club. Chaque club a donc un troisième compte, `eleves.<identifiant>@…`, à côté de ceux des moniteurs et de l'administrateur.
 
