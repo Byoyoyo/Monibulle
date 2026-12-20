@@ -2680,8 +2680,8 @@ const LONGWAIT = { timeout: 12000 };
     await step('élèves : la page des vidéos s\'ouvre sans choisir de moniteur et ne montre aucun élève', async () => {
       await d.page.waitForSelector('#videos-titre');
       assert.strictEqual(await txt(d.page, 'h1'), 'Leçons du Niveau 1');
-      assert.strictEqual(await d.page.locator('.vid').count(), 10);
-      assert.deepStrictEqual(await d.page.locator('#main h2').allInnerTexts(), ['Le tuba', 'Le masque', 'Le détendeur', 'Descendre et remonter']);
+      assert.strictEqual(await d.page.locator('.vid').count(), 57);
+      assert.deepStrictEqual(await d.page.locator('#main h2').allInnerTexts(), ["Le tuba","Le masque","Le détendeur","Descendre et remonter","Se mettre à l’eau et sortir","S’immerger","Se déplacer avec les palmes","Équilibre et stabilisation","S’équiper et se déséquiper","Communiquer par signes","Sécurité en palanquée","Remontée et fin de plongée","Plongée libre","Découvrir le milieu","Comprendre la plongée"]);
       assert.strictEqual(await d.page.locator('#videos-partage').count(), 0, 'le lien à copier est réservé aux moniteurs');
       assert.strictEqual(await d.page.locator('.card.el, .pick').count(), 0);
       assert.strictEqual(await d.page.locator('#tabs').isHidden(), true);
@@ -2689,6 +2689,14 @@ const LONGWAIT = { timeout: 12000 };
       assert.strictEqual(await d.page.getAttribute('#vid-tuba img', 'src'), 'videos/tuba.jpg');
       await noOverflow(d.page);
       await shot(d.page, 'videos-1-liste');
+      await d.page.fill('#lecons-recherche', 'decapelage');
+      assert.strictEqual(await d.page.locator('.vid:visible').count(), 1);
+      await d.page.selectOption('#lecons-theme','signes');
+      assert.strictEqual(await d.page.locator('.vid:visible').count(), 0);
+      await d.page.fill('#lecons-recherche', '');
+      assert.strictEqual(await d.page.locator('.vid:visible').count(), 3);
+      await d.page.selectOption('#lecons-theme','');
+      assert.strictEqual(await d.page.locator('.vid:visible').count(), 57);
     });
     await step('élèves : une vidéo, ses temps, sa conclusion et le geste suivant', async () => {
       await d.page.click('#vid-vidage');

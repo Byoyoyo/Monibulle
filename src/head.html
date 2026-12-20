@@ -568,6 +568,10 @@ form.inline{display:grid;gap:4px;margin-top:4px}
 /* Cinq onglets tiennent sur un petit écran en resserrant un peu leurs libellés. */
 @media (max-width:420px){.tabs.cinq .tab{font-size:.8rem;font-stretch:80%;padding-left:1px;padding-right:1px}}
 /* Les leçons : les gestes en vidéo, pour les élèves */
+.lecons-filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:10px;margin:18px 0 8px}
+.lecons-filtres label{min-width:0;margin:0;font-size:14px;font-weight:600}
+.lecons-filtres :is(input,select){display:block;width:100%;min-width:0;margin:4px 0 0;font-size:16px;min-height:44px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:8px 11px;font-weight:500}
+.vids[hidden],.vids li[hidden],h2[id^="fam-"][hidden]{display:none!important}
 .vids{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .vids.un{grid-template-columns:minmax(0,230px)}
 @media (min-width:640px){.vids{grid-template-columns:repeat(3,minmax(0,1fr))}.vids.un{grid-template-columns:minmax(0,230px)}}
