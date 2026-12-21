@@ -1,38 +1,30 @@
-name: Rendu de la séquence du phoque
+name: Vérification du film du phoque
 on:
   push:
     branches: [video/phoque-impulsion-v4]
-    paths: ['montage-phoque/rendu.js']
+    paths: ['.github/workflows/phoque-v4.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  film:
+  controle:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            montage-phoque
-            videos/phoque.mp4
+          persist-credentials: false
+          sparse-checkout: videos/phoque.mp4
           sparse-checkout-cone-mode: false
-      - name: Préparer FFmpeg
+      - name: Vérifier les images et le son
         run: |
           if ! command -v ffmpeg; then
             sudo apt-get -qq update
             sudo apt-get -qq install ffmpeg
           fi
-      - name: Monter et contrôler les 1 290 images
-        run: |
-          set -eo pipefail
-          node montage-phoque/rendu.js
-          ffmpeg -v error -xerror -i sortie.mp4 -f null -
-          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 sortie.mp4)" = 1290
-          test "$(ffmpeg -v error -i sortie.mp4 -map 0:a -c:a copy -f hash -)" = "$(ffmpeg -v error -i videos/phoque.mp4 -map 0:a -c:a copy -f hash -)"
-          ffmpeg -v error -i sortie.mp4 -ss 13.95 -frames:v 1 -vf scale=540:540 montage-phoque/impulsion.jpg
-          mv sortie.mp4 videos/phoque.mp4
-      - name: Conserver le film sur la branche de montage
-        run: |
-          git add --sparse montage-phoque/impulsion.jpg videos/phoque.mp4
-          git -c user.name="Monibulle" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Rendu du phoque V4 à vérifier"
-          git push origin HEAD:refs/heads/video/phoque-impulsion-v4
+          test "$(git hash-object videos/phoque.mp4)" = "0937c68e537306ef4b16c54bd9bd44e231a92c0d"
+          ffprobe -loglevel error -show_entries stream=codec_name,width,height,nb_frames,duration -of csv=p=0 videos/phoque.mp4
+          ffmpeg -v error -i videos/phoque.mp4 -map 0:a -c:a copy -f hash -
+          ffmpeg -v error -ss 9.05 -i videos/phoque.mp4 -vf "fps=2,scale=290:290,tile=4x4" -frames:v 1 -q:v 3 planche.jpg
+          echo "DEBUTPLANCHE"
+          base64 -w 2048 planche.jpg
+          echo "FINPLANCHE"
