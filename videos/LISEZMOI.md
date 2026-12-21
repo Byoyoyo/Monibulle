@@ -26,7 +26,7 @@ Les 15 thèmes suivent les compétences du [MFT Plongeur Niveau 1 de décembre 2
 | Se mettre à l’eau et sortir | L’entrée assise | `entree-assise.mp4` | 34 s |
 | Se mettre à l’eau et sortir | Sortir à l’échelle | `sortie-echelle.mp4` | 33 s |
 | S’immerger | Le canard | `canard.mp4` | 34 s |
-| S’immerger | Le phoque | `phoque.mp4` | 34 s |
+| S’immerger | Le phoque | `phoque.mp4` | 43 s |
 | Se déplacer avec les palmes | Le palmage ventral | `palmage-ventral.mp4` | 34 s |
 | Se déplacer avec les palmes | Le palmage dorsal | `palmage-dorsal.mp4` | 34 s |
 | Se déplacer avec les palmes | La sustentation | `palmage-sustentation.mp4` | 34 s |

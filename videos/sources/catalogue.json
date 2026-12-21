@@ -544,28 +544,36 @@
   "acc": "S’immerger pieds en premier, en scaphandre",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 43,
   "temps": [
    [
-    "Place-toi à la verticale",
-    "Au signal, garde le détendeur en bouche. Lève le tuyau de l’inflateur et purge le gilet."
+    "Prépare ton immersion",
+    "Au signal, reste vertical, détendeur en bouche. Lève l’inflateur et vide l’air de ton gilet."
    ],
    [
-    "Donne une brève impulsion",
-    "Palme pour soulever un peu tes épaules, puis arrête de palmer et souffle doucement."
+    "Sors les épaules de l’eau",
+    "Donne quelques coups de palmes énergiques. Garde le corps droit et regarde devant toi."
    ],
    [
-    "Laisse-toi descendre",
-    "Garde les palmes vers le bas. Respire en continu. Équilibre tes oreilles dès le début."
+    "Arrête de palmer et expire",
+    "Expire à fond, sans forcer, dans le détendeur. Joins les mains au-dessus de la tête en soufflant."
    ],
    [
-    "Reste avec ton moniteur",
-    "Souffle un peu par le nez dans le masque. Contrôle ta vitesse et stabilise-toi avec lui."
+    "Pourquoi descends-tu ?",
+    "En expirant, tu réduis le volume de tes poumons. Les bras hors de l’eau, tu t’immerges plus facilement."
+   ],
+   [
+    "Équilibre tes oreilles",
+    "Dès le début de la descente, compense sans forcer. Respire normalement, sans bloquer ton souffle."
+   ],
+   [
+    "Maîtrise ta descente",
+    "Souffle un peu par le nez dans le masque. Contrôle ta vitesse et stabilise-toi avec ton guide."
    ]
   ],
   "fin": [
-   "Ne force jamais",
-   "En cas de gêne, arrête-toi, préviens ton moniteur et remonte un peu. Si elle persiste, renonce."
+   "Si tes oreilles te gênent",
+   "Arrête la descente, préviens ton guide et remonte un peu avec lui. Si la gêne persiste, renonce."
   ]
  },
  {
