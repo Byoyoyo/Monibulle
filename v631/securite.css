@@ -4,7 +4,7 @@
 .sn-bloc [hidden]{display:none!important}
 .sn-bloc p,.sn-rappel p{margin:0;color:inherit;font-size:.97rem;line-height:1.48}
 .sn-bloc svg,.sn-rappel svg{flex:none}
-.sn-entete{background:#092b46;color:white;display:flex;align-items:flex-start;gap:12px;padding:12px 16px}
+.sn-entete{background:#092b46;color:white;display:flex;align-items:center;gap:12px;padding:12px 16px}
 .sn-regles{flex:1;min-width:0;background:none;color:white;margin:0;padding:0;border:0}
 .sn-regles summary,.sn-bloc .sn-action,.sn-liens a,.sn-rappel strong,.sn-ligne,.sn-suite{display:flex;align-items:center;gap:10px}
 .sn-regles summary{cursor:pointer;min-height:44px;list-style:none;padding:0;font-size:1.1rem;line-height:1.25;font-weight:720;color:white}
@@ -21,7 +21,16 @@
 .sn-regles li p,.sn-regles p.sn-note{margin-top:4px;color:#d4e5ef}
 .sn-bloc .sn-action{font:inherit;font-weight:700;line-height:1.3;letter-spacing:normal;min-height:44px;justify-content:center;cursor:pointer;border:none;background:#006e73;color:white;padding:11px 16px;border-radius:12px;white-space:normal;width:auto;margin:0}
 .sn-bloc .sn-entete .sn-action{background:#5ce2d5;color:#092b46}
-.sn-entete .sn-action span{font-size:.82rem;border-left:1px solid #197b7c;padding-left:10px;font-weight:550}
+.sn-modes{display:flex;gap:10px;flex-wrap:wrap;max-width:100%}
+.sn-bloc .sn-modes .sn-action{flex:1;flex-direction:column;gap:1px;padding:8px 15px;min-width:145px;line-height:1.28}
+.sn-bloc .sn-modes .sn-action[data-sn=complet]{background:#e2f6ff}
+.sn-modes .sn-action span{font-size:.84rem;font-weight:550}
+.sn-bloc .sn-theme{font-weight:710;color:#00666d;font-size:.95rem;margin-bottom:-6px}
+.sn-correction a{display:inline-flex;gap:4px;align-items:center;min-height:44px;color:#00595f;font-weight:660;font-size:.9rem}
+.sn-correction svg{width:16px}
+.sn-jeu .sn-revoir>p{margin:8px 0}
+.sn-jeu .sn-revoir summary{padding:5px 0}
+.sn-jeu .sn-revoir .sn-correction{padding-bottom:6px}
 .sn-bloc .sn-action:hover{filter:brightness(.95)}
 .sn-bloc :focus-visible{outline:3px solid #1770c6;outline-offset:2px}
 .sn-entete :focus-visible{outline-color:#ffab57}
@@ -51,9 +60,11 @@
 .sn-revoir p{padding-top:8px}
 .sn-suite{flex-wrap:wrap}
 .sn-jeu:not([hidden])+.sn-liens{border-top:1px solid #dbe5ed}
-@container (max-width:630px){
+@container (max-width:720px){
+  .sn-modes{width:100%;gap:8px}
+  .sn-bloc .sn-modes .sn-action{padding:9px 5px;min-width:min(116px,100%);font-size:.94rem}
   .sn-entete{flex-direction:column;gap:9px;padding:12px 14px 14px}
-  .sn-regles,.sn-bloc .sn-entete .sn-action,.sn-suite .sn-action{width:100%}
+  .sn-regles,.sn-suite .sn-action{width:100%}
   .sn-regles summary{font-size:1.03rem}
   .sn-jeu{padding:14px}
   .sn-liens{justify-content:space-between;gap:0 6px;padding:2px 12px}
