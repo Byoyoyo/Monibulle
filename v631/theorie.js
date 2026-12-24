@@ -1,5 +1,5 @@
 // Supports de révision Monibulle. Les repères du MFT renvoient à la compétence
-// concernée. Les schémas, exemples et textes sont propres à Monibulle.
+// concernée. Visuels des fiches 4 et 5 générés avec ImageGen, légendes et repères en SVG.
 window.theorieN1 = (() => {
   'use strict';
   const blanc='#f6ffff', turquoise='#5de4d3', orange='#ffb166', gris='#bcdae7';
@@ -55,7 +55,7 @@ window.theorieN1 = (() => {
       `<circle cx="${a}" cy="${b}" r="${r}"/><path d="M${a-.65*r} ${b}q0 ${-.65*r} ${.65*r} ${-.65*r}" fill="none" stroke="#fff"/>`).join('')}
   </g>`;
 
-  // Vue de face commune aux schémas de pression et de désaturation.
+  // Vue simplifiée pour le trajet de l’azote pendant la désaturation.
   function plongeur(){
     return `<defs>
       <linearGradient id="@id-neoprene" x2=".8" y2=".6">
@@ -115,29 +115,46 @@ window.theorieN1 = (() => {
     <use xlink:href="#@id-bronche"/><use xlink:href="#@id-bronche" transform="translate(360 0) scale(-1 1)"/>`;
   }
   function baros(){
-    const repere=(x,y,ligne,c=turquoise)=>`<path d="${ligne}" stroke="#062839" stroke-width="4" fill="none"/>
-      <path d="${ligne}" stroke="${c}" stroke-width="2" fill="none"/>
-      ${disque(x,y,9,c+'45')}${disque(x,y,5,'#08263f')}${disque(x,y,3.5,c)}`;
-    const phase=(y,dy,c,nom)=>`<rect x="10" y="${y}" width="113" height="32" rx="16" fill="#06253b"/>
+    const repere=(x,y,ligne,c=turquoise)=>`<path d="${ligne}" stroke="#042236" stroke-width="4" fill="none"/>
+      <path d="${ligne}" stroke="${c}" stroke-width="1.8" fill="none"/>
+      ${disque(x,y,9,c+'45')}${disque(x,y,5.5,'#08263f')}${disque(x,y,3.8,c)}`;
+    const phase=(y,dy,c,nom)=>`<rect x="10" y="${y}" width="113" height="32" rx="16" fill="#06253b" stroke="${c}" stroke-opacity=".6"/>
       ${fleche(27,y+(dy>0?9:23),dy,c)}${texte(40,y+21,nom,14,c,'start')}`;
-    return planche('À la descente, repère les oreilles, les sinus et le masque. À la remontée, attention aux poumons.',284,mer+
-      plongeur()+bulles(223,119,.63)+bulles(89,109,.52)+
-      phase(14,14,turquoise,'Descente')+phase(211,-14,orange,'Remontée')+
-      repere(130,87,'M130 87L110 70H81')+texte(72,75,'Oreilles',15,blanc,'end')+
-      repere(186,52,'M186 52L216 33H269')+texte(278,38,'Sinus',15,blanc,'start')+
-      repere(216,86,'M216 86L238 70H269')+texte(278,75,'Masque',15,blanc,'start')+
-      '<rect x="246" y="204" width="110" height="37" rx="12" fill="#061f36" opacity=".91"/>'+
-      repere(220,241,'M220 241L241 222H258',orange)+texte(266,227,'Poumons',15,blanc,'start'));
+    return planche('Plongeuse de face. À la descente, repère les oreilles, les sinus et le masque. À la remontée, les poumons et les bronches sont visibles en transparence.',360,
+      `<image href="/v631/plongeuse-poumons.webp" width="360" height="360"/>`+
+      phase(14,14,turquoise,'Descente')+phase(181,-14,orange,'Remontée')+
+      repere(124,88,'M124 88L106 101H80')+texte(72,106,'Oreilles',15,blanc,'end')+
+      repere(180,51,'M180 51L206 28H271')+texte(278,33,'Sinus',15,blanc,'start')+
+      repere(224,90,'M224 90L244 101H271')+texte(278,106,'Masque',15,blanc,'start')+
+      '<rect x="255" y="262" width="101" height="33" rx="12" fill="#061f36" opacity=".92"/>'+
+      repere(221,253,'M221 253L246 278H262',orange)+texte(268,283,'Poumons',15,blanc,'start'));
   }
-  function azote(){
-    const points=[[24,15],[50,12],[74,17],[16,38],[43,32],[67,42],[30,53],[51,58],[80,61],[19,70],[61,75],[35,80]];
-    return schema('L’azote dissous dans un tissu augmente progressivement sous pression et diminue pendant la désaturation.',
-      [3,12,6].map((n,i)=>{
-        const x=10+i*104;
-        return texte(x+46,27,['Avant','Au fond','Retour'][i],14,blanc)+
-          `<rect x="${x}" y="41" rx="12" width="92" height="94" fill="#164967"/>`+
-          points.slice(0,n).map(([a,b])=>disque(x+a,41+b,3.8,turquoise)).join('');
-      }).join('')+texte(160,158,'Points · azote dissous dans un tissu',12,turquoise)+texte(160,175,'Schéma qualitatif, sans échelle',11,gris));
+  function azote(etape){
+    const [titre,phrase,nbSang,nbMuscle]=[
+      ['Avant la plongée','Ton corps contient déjà de l’azote dissous.',3,3],
+      ['Après un moment au fond','Le muscle absorbe peu à peu plus d’azote.',8,9],
+      ['En remontant puis en surface','L’excès quitte le muscle progressivement.',4,6]
+    ][etape];
+    const sang=[[99,46],[161,86],[293,99],[183,32],[245,49],[312,31],[66,67],[43,104]];
+    const muscle=[[31,167],[173,213],[319,177],[113,185],[207,155],[266,210],[59,190],[155,161],[231,193]];
+    const molecule=(x,y,i)=>`<g transform="translate(${x} ${y}) rotate(${[25,-38,0,57][i%4]})">
+      <path d="M-3.6 0H3.6" stroke="#041d30" stroke-width="12"/>
+      ${disque(-3.5,0,4.4,'#67ffed')}${disque(3.5,0,4.4,'#26c8ca')}</g>`;
+    const flux=etape===0?'': [94,182,270].map(x=>{
+      const y=etape===1?101:149,dy=etape===1?48:-48;
+      return `<path d="M${x} ${y}v${dy}m-6 ${-Math.sign(dy)*7}l6 ${Math.sign(dy)*7} 6 ${-Math.sign(dy)*7}" fill="none" stroke="#061d32" stroke-width="6"/>`+fleche(x,y,dy,blanc);
+    }).join('');
+    const legende=(y,t)=>`<rect x="9" y="${y}" width="78" height="27" rx="9" fill="#041e34" opacity=".92"/>${texte(48,y+19,t,15)}`;
+    return planche(titre+'. '+phrase+' En haut, le sang. En bas, le muscle. Les paires turquoise représentent les molécules d’azote dissoutes. Schéma sans échelle.',348,
+      `<image href="/v631/azote-muscle.webp" width="360" height="240"/>
+      <rect width="360" height="240" fill="#190c21" opacity=".16"/>
+      ${legende(10,'Sang')}${legende(207,'Muscle')}
+      ${sang.slice(0,nbSang).map(([x,y],i)=>molecule(x,y,i)).join('')}
+      ${muscle.slice(0,nbMuscle).map(([x,y],i)=>molecule(x,y,i)).join('')}${flux}
+      <rect y="240" width="360" height="36" fill="#061e36"/>
+      ${molecule(26,258,0)}${texte(46,263,'Azote dissous (N₂)',14,turquoise,'start')}
+      ${texte(345,263,'Sans échelle',12,gris,'end')}
+      ${texte(180,303,titre,17)}${texte(180,327,phrase,14,gris)}`);
   }
   function poussee(charge){
     const masse=charge?'2 500':'2 000';
@@ -275,10 +292,10 @@ window.theorieN1 = (() => {
       'En cas de douleur à l’oreille ou aux sinus, arrête la descente et préviens le guide. À la remontée, l’air des poumons se dilate. Si tu le bloques, il peut provoquer une surpression pulmonaire.',
       'Ne poursuis jamais une descente douloureuse. Respire librement pendant toute la remontée, même près de la surface.'],
     ['L’azote dissous',14,azote,
-      'Où va l’azote que je respire ?',
-      'En profondeur, la pression de l’azote inspiré augmente. Davantage d’azote peut alors se dissoudre dans les tissus, progressivement. C’est le principe de la loi de Henry. L’azote ne se liquéfie pas dans ton corps.',
-      'Pense à une bouteille d’eau gazeuse. Le gaz dissous devient visible sous forme de bulles quand tu l’ouvres et que la pression baisse. Cette image illustre le changement de pression. Le gaz de la boisson est du CO₂ et le corps élimine l’azote en respirant.',
-      'La profondeur et la durée comptent toutes les deux. Respecte les limites fixées par ton guide.'],
+      'Comment un gaz peut-il entrer dans un muscle ?',
+      'Pense au sucre dans ton café. Les grains disparaissent, mais le sucre est toujours là, réparti dans le liquide. Il s’est dissous. De même, des molécules d’azote de l’air que tu respires passent des poumons dans le sang, puis dans les tissus, comme les muscles.',
+      'À 10 m en mer, tu respires de l’air à environ deux fois la pression de surface. La pression de l’azote double aussi. Ton muscle peut alors contenir davantage d’azote dissous. C’est la loi de Henry. Le changement prend du temps. Plus tu restes au fond, plus ton muscle se rapproche de ce nouvel équilibre.',
+      'Compare les trois étapes. À la remontée, l’excès d’azote repasse peu à peu dans le sang et rejoint les poumons. Tu l’élimines en expirant. Une remontée trop rapide peut favoriser la formation de bulles. Suis ton guide et respecte la vitesse de remontée et les paliers requis.'],
     ['La poussée d’Archimède',9,poussee,
       'Pourquoi un paquebot en acier peut-il flotter ?',
       'Son poids l’attire vers le bas. L’eau le pousse vers le haut avec une force égale au poids de l’eau déplacée. Plus le volume immergé est grand, plus cette poussée est forte.',
@@ -310,6 +327,7 @@ window.theorieN1 = (() => {
   }
   const commandes=new Map([
     [ballon,['metres','Profondeur du ballon',[[0,'Surface'],[10,'10 m'],[20,'20 m']]]],
+    [azote,['azote','Étapes de la plongée',[[0,'Surface'],[1,'Au fond'],[2,'Remontée']]]],
     [poussee,['charge','Chargement du paquebot',[[0,'Peu chargé'],[1,'Plus chargé']]]],
     [ordinateur,['lecture','Zone à lire sur l’ordinateur',[[0,'Profondeur'],[1,'Sans palier'],[2,'Durée']]]]
   ]);
@@ -330,6 +348,7 @@ window.theorieN1 = (() => {
         ${dessin===poussee?forces():''}
       </div>
       <div class="th-texte"><h3>${titre}</h3><p>${texte1}</p><p>${texte2}</p>
+        ${dessin===azote?'<p><strong>Dissous ou liquide ?</strong> Les paires turquoise représentent des molécules dispersées, sans gouttes ni bulles. Pour liquéfier de l’azote pur à la pression atmosphérique, il faudrait le refroidir à environ −196 °C. À la température du corps, la pression seule ne peut pas le liquéfier.</p>':''}
         ${dessin===poussee?'<p>Choisis « Plus chargé ». Un mètre cube (1 m³) d’eau douce pèse environ une tonne. Avec 500 tonnes de plus, la coque s’enfonce et déplace 500 m³ de plus. La ligne de charge fixe une limite de sécurité pour garder une réserve de flottabilité.</p>':''}
       </div></div>
       <div class="sn-correction"><strong>En plongée</strong><p>${geste}</p></div>

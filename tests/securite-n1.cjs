@@ -177,6 +177,20 @@ for(const [d,volume] of [[10,'50 %'],[20,'≈ 33 %'],[0,'100 %']]){
 }
 clic('fiche-3');
 for(const mot of ['Oreilles','Sinus','Masque','Poumons','Descente','Remontée'])assert.ok(cours.innerHTML.includes(mot));
+assert.ok(cours.innerHTML.includes('/v631/plongeuse-poumons.webp'));
+clic('fiche-4');
+assert.ok(cours.innerHTML.includes('/v631/azote-muscle.webp'));
+assert.ok(cours.innerHTML.includes('−196 °C'));
+for(const path of ['v631/plongeuse-poumons.webp','v631/azote-muscle.webp']){
+  const image=fs.readFileSync(path);
+  assert.equal(image.toString('ascii',8,12),'WEBP');
+}
+for(const [n,message] of [[1,'Après un moment au fond'],[2,'En remontant puis en surface'],[0,'Avant la plongée']]){
+  clic('azote-'+n);
+  assert.ok(figure.innerHTML.includes(message));
+  assert.ok(figure.innerHTML.includes('Azote dissous (N₂)'));
+  assert.ok(figure.innerHTML.includes('/v631/azote-muscle.webp'));
+}
 clic('fiche-6');
 for(const mot of ['Tissus','Sang','Poumons','Air expiré','Azote dissous'])assert.ok(cours.innerHTML.includes(mot));
 clic('fiche-5');
@@ -198,7 +212,8 @@ assert.equal(cours.hidden,true);
 assert.equal(modes.hidden,false);
 for(const page of ['index.html','gestion.html','src/head.html']){
   const html=lire(page);
-  for(const asset of ['securite.css','theorie.js','securite.js'])assert.ok(html.includes(asset+'?v=n1-2'));
+  assert.ok(html.includes('securite.css?v=n1-2'));
+  for(const asset of ['theorie.js','securite.js'])assert.ok(html.includes(asset+'?v=n1-3'));
   assert.ok(html.indexOf('theorie.js')<html.indexOf('securite.js'));
 }
-console.log('OK · 2 catalogues, 3 profils, 57 rappels, 2 000 quiz, 200 cycles de 100 questions, 2 ou 3 notions de théorie, 10 sujets distincts, scores et rechargement, 8 fiches, ballon, paquebot et écran interactif.');
+console.log('OK · 2 catalogues, 3 profils, 57 rappels, 2 000 quiz, 200 cycles de 100 questions, 2 ou 3 notions de théorie, 10 sujets distincts, scores et rechargement, 8 fiches, illustrations WebP, azote, ballon, paquebot et écran interactif.');

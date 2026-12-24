@@ -392,7 +392,7 @@ window.securiteN1 = (() => {
       afficher(cours,action==='fiches'?window.theorieN1.menu():window.theorieN1.fiche(Number(action.slice(-1)),mft));
       return;
     }
-    if(/^(metres|charge|lecture)-/.test(action)){
+    if(/^(metres|azote|charge|lecture)-/.test(action)){
       window.theorieN1.illustrer(cours,action);
       return;
     }
