@@ -1,0 +1,128 @@
+
+.wrapline{flex-wrap:wrap;gap:6px}
+.marks i.part{background:#ffb35a}
+.identity{margin:12px 0 24px;gap:14px}
+.identity h1{font-size:2rem}
+.identity .avatar{width:64px}
+.identity .progress{min-width:155px}
+.identity .marks{flex:1;max-width:125px}
+.criterion{border-top:1px solid var(--line);padding:19px 0 10px;margin-top:6px}
+.criterion:first-of-type{margin-top:20px}
+.criterion .grade{margin:10px 0 2px}
+.criterion .grade button{font-weight:620}
+.criterion .grade button:first-child[aria-pressed=true]{background:#f9edeb;color:#883f34;box-shadow:inset 0 0 0 1px #e3bdb3}
+.detailToggle[aria-expanded=true] svg,.up svg{transform:rotate(180deg)}
+.breakdown{border-radius:14px;background:#f6fafc;padding:14px 16px}
+.breakdown>.stack+.stack{border-top:1px solid var(--line);padding-top:10px;margin-top:13px}
+.breakdown .grade{margin-top:0}
+.breakdown .grade button:not([aria-pressed=true]){background:white;border:1px solid var(--line)}
+.breakdown>.secondary{margin-top:12px}
+.trace{border-top:1px solid var(--line);padding-top:12px;font-size:.95rem}
+.trace small,.criterion small{font-size:.82rem}
+.tagged{padding:5px 9px;border-radius:8px;display:inline-flex;font-size:.84rem;font-weight:650;flex-shrink:0}
+.r2{background:#def6f0;color:#056557}
+.r1{background:#ffefcf;color:#885103}
+.r0{background:#ecf2f7;color:#486075}
+.learner,.outings{margin-top:22px}
+.lessonlink{text-align:left}
+.reports,.formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.reports button{justify-content:flex-start;text-align:left;background:white}
+.reports button[aria-pressed=true]{background:var(--ink);color:white}
+.reports strong{font-size:1.9rem;min-width:34px}
+.format{display:flex;flex-direction:column;text-align:left;padding:0 0 21px;overflow:hidden;align-items:stretch;justify-content:flex-start;gap:7px;transition:box-shadow .16s}
+.format:hover,.reports button:hover{border-color:var(--aqua);box-shadow:0 5px 16px #11355716}
+.format img{width:100%;height:142px;object-fit:cover;object-position:50% 40%;margin-bottom:10px}
+.format span,.format small{margin:0 20px}
+.format img[src$="piscine-municipale.webp"]{object-position:68% 44%}
+.trip.pool-trip{background-image:linear-gradient(90deg,rgba(0,27,56,.82),rgba(4,44,58,.28)),url(piscine-municipale.webp);background-position:65% 49%}
+.format strong{font-size:1.27rem;letter-spacing:-.03em}
+.format svg,.outings .pick svg{color:var(--teal)}
+.draftBox{margin-bottom:18px;border-color:#94d7d4}
+.draftBox .kicker{margin-bottom:6px}
+.outform,.outform .stack,.outform label,.outform .stack>*,.fields>*,.depth>*,.fields,.depth{min-width:0}
+.outform .label{margin-top:0}
+.outform .panel{scroll-margin:20px}
+.outform .fields,.depth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+.depth .actions{gap:6px;min-height:46px}
+.depth .chip{flex:1;padding-inline:5px;border-color:#b3dfdb;color:var(--teal);background:var(--pale)}
+.newgroup{background:#e5f7f6;color:var(--teal);border:1px dashed #88c7c5}
+.newgroup:hover,.depth .chip:hover{background:#c9eeeb}
+.task{gap:5px}
+.task .num{font-size:.9rem;color:var(--muted);padding-right:4px}
+.task .iconbtn{min-width:35px}
+.trip{margin-top:12px;background-image:linear-gradient(90deg,rgba(0,27,56,.85),rgba(4,44,58,.38)),url(/videos/stabilisation.jpg)}
+.trip,.draftBox,.outings,.title,.outform,.format{overflow-wrap:anywhere}
+dialog .pick .grow,.outings .pick .grow{display:block}
+dialog .pick.on{border-color:var(--teal)}
+@media(min-width:731px) and (max-width:970px){
+ nav{gap:14px}
+ nav button{gap:4px;font-size:.88rem}
+ nav button svg{display:none}
+ .head .demo{display:none}
+}
+@media(max-width:880px){
+ .learner aside{order:-1}
+ .format span,.format small{margin-inline:13px}
+ .format img{height:110px}
+ .format strong{font-size:1.12rem}
+ .reports,.formats{gap:11px}
+}
+@media(max-width:730px){
+ nav{padding-inline:3px}
+ nav button{font-size:clamp(.65rem,3.05vw,.8rem);flex-basis:0}
+ nav button:nth-child(3){flex-grow:1.32}
+ #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+ .reports button{flex-direction:column;padding:13px 8px;align-items:flex-start;font-size:.85rem}
+ .reports strong{font-size:1.55rem}
+ .identity h1{font-size:1.6rem}
+ .identity .avatar{width:54px}
+ .identity .subtle{padding:8px 11px;min-height:40px;font-size:.88rem}
+ .formats{grid-template-columns:1fr}
+ .format{display:grid;padding:0;gap:0;grid-template-columns:93px 1fr;grid-template-rows:auto 1fr}
+ .format img{grid-row:span 2;margin:0;height:100%;min-height:92px;max-height:124px}
+ .format span{margin-top:14px}
+ .format small{margin-top:3px;margin-bottom:12px;font-size:.88rem}
+ .criterion .grade{gap:4px}
+ .criterion .grade button{font-size:clamp(.72rem,3.45vw,.91rem);padding:4px;white-space:nowrap}
+ .criterion .grade button:nth-child(2){flex-grow:1.23}
+ .breakdown{padding:8px 7px}
+ .criterion h3{font-size:1.03rem}
+ .tagged{font-size:.75rem}
+ .outform .panel{gap:13px}
+ .fields,.depth{gap:10px}
+ .outform input,.outform select{font-size:16px}
+ .outform input[type=date],.outform input[type=time]{padding-inline:6px}
+ .outform .chip{font-size:.82rem}
+}
+@media(max-width:540px){
+ .outform .fields:not(:has(input[type=date])),.outform .depth{grid-template-columns:minmax(0,1fr)}
+ .outform .depth{gap:7px}
+ .outform .actions{min-height:38px}
+ .depth .chip{min-height:38px}
+}
+@media(max-width:370px){
+ .task{gap:1px}
+ .task .num{display:none}
+ .criterion .grade button{font-size:11px;padding:3px}
+ .format{grid-template-columns:72px 1fr}
+}
+
+.format img[src$="fosse-ucpa-profondeur.webp"]{object-position:50% 65%}
+.hero.fosse-trip,.hero.fosse-session{
+ background-color:#032c50;
+ background-image:linear-gradient(90deg,#032c50 0%,#032c50 29%,rgba(3,44,80,.72) 48%,rgba(3,44,80,.08) 80%),var(--fosse-photo);
+ background-size:cover,72% auto;
+ background-repeat:no-repeat;
+ background-position:center,right var(--fosse-y)
+}
+.hero.fosse-trip{--fosse-photo:url(fosse-ucpa-bassin.webp);--fosse-y:56%}
+.hero.fosse-session{--fosse-photo:url(fosse-ucpa-plateformes.webp);--fosse-y:52%}
+.hero.fosse-trip h1,.hero.fosse-trip p{max-width:65%;text-shadow:0 1px 5px #00223e}
+@media(max-width:730px){
+ .format img[src$="fosse-ucpa-profondeur.webp"]{object-position:center 61%}
+ .hero.fosse-trip,.hero.fosse-session{
+  background-image:linear-gradient(90deg,rgba(0,27,56,.93),rgba(0,27,56,.64) 48%,rgba(0,27,56,.15)),var(--fosse-photo);
+  background-size:cover,cover
+ }
+ .hero.fosse-trip h1,.hero.fosse-trip p{max-width:95%}
+}

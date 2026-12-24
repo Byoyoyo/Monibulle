@@ -1,0 +1,26 @@
+.contexte{display:flex;align-items:center;gap:14px;padding-block:12px 0;color:var(--muted);font-size:.875rem}
+.contexte button{color:var(--teal);display:flex;gap:6px;align-items:center;font-weight:650;min-height:32px}
+.sync{margin-left:auto}.testinfo{border-left:1px solid #bdceda;padding-left:14px}
+.head .demo{background:#e5f6f7;color:#09676d;font-size:.81rem;border:1px solid #c5e8e9}
+main.wrap{padding-top:16px}
+.actions.collection,.ficheTools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.collection .secondary{margin-left:auto}
+.ficheTools{justify-content:space-between}
+input[type=checkbox]{height:20px;width:20px;accent-color:var(--teal)}
+.nature-session.hero{background-image:linear-gradient(90deg,#001e3adb,transparent),url(/videos/bascule-arriere.jpg)}
+#failure{color:#8e3418;background:#fff2e8;border-radius:12px;padding:12px;margin:12px 0}
+.waiting{cursor:progress}.waiting .contexte{opacity:.68}
+.waiting:before{content:'';position:fixed;top:0;width:100%;height:4px;background:var(--teal);z-index:20}
+button.danger{color:#983d28}.initiales.avatar{display:grid;place-items:center;color:#fff;background:var(--teal)}
+.panel h2,.panel h3,.panel .name,.contexte,.panel p,.students,.grow{overflow-wrap:anywhere;min-width:0}
+#toast{z-index:40}.hasDock #toast{bottom:calc(145px + env(safe-area-inset-bottom))}
+@media(max-width:730px){.contexte{font-size:.8rem;gap:8px;padding-top:6px}.contexte button{min-height:38px}.testinfo{padding-left:8px;font-size:.77rem}main.wrap{padding-top:8px}.head .demo{display:none}.collection .secondary{margin-left:0}.contexte svg{flex-shrink:0}#toast{bottom:100px}.actions{flex-wrap:wrap}.ficheTools .subtle{padding-inline:10px}.contexte .switch{max-width:48%}}
+
+.locked header .user,.locked nav,.locked .contexte,.locked footer{display:none!important}
+.locked header #logo{pointer-events:none}
+.entree{max-width:440px;margin:6vh auto;padding:clamp(18px,4vw,36px)}
+.entree h1{font-size:clamp(1.6rem,6vw,2rem)}
+.entree #retour{color:#982b18}
+#aideCode{display:grid;gap:8px}#aideCode .subtle{font-size:.9rem}
+.entree input,.entree select{min-width:0;width:100%}
+#fondFosse[hidden]{display:none}
