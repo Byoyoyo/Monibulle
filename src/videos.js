@@ -204,6 +204,7 @@ function viewVideos(){
   let h='<h1 id="videos-titre">Leçons du Niveau 1</h1><p class="sub" id="videos-sub">Les gestes en vidéo, à regarder avant la séance. Le geste se travaille ensuite dans l\'eau, avec le moniteur.</p>';
   if(m){const l=lienEleves();h+='<div class="box partage" id="videos-partage"><p>Vos élèves entrent par le lien du club, avec le code des élèves. Ce code n\'ouvre que cette section, ils ne voient ni le suivi ni les autres élèves.</p><p><code id="videos-lien">'+esc(l.replace(/^https?:\/\//,""))+'</code></p>'
     +'<div class="actions"><button type="button" class="btn" id="videos-copier" data-action="copier-lien" data-texte="'+esc(l)+'">Copier le lien</button></div></div>';}
+/*SITE*/  if(window.securiteN1)h+=window.securiteN1.accueil();/*FIN-SITE*/
   h+='<div class="lecons-filtres"><label>Thème<select id="lecons-theme"><option value="">Tous les thèmes</option>'
     +VIDEO_FAMILLES.map(([id,t])=>'<option value="'+id+'">'+esc(t)+'</option>').join("")+'</select></label>'
     +'<label>Rechercher<input id="lecons-recherche" type="search" placeholder="Masque, palier, panne d’air…" autocomplete="off"></label></div>'
@@ -219,6 +220,7 @@ function viewVideo(id){
   const sv=VIDEOS[VIDEOS.indexOf(v)+1];
   return retour+'<h1 id="video-titre">'+esc(v.t)+'</h1><p class="sub" id="video-sub">'+esc((v.st?v.st+". ":"")+v.s+" secondes, "+(v.son?"avec son.":"sans son."))+'</p>'
     +'<video class="film" id="film" controls playsinline preload="metadata" poster="videos/'+v.f+'.jpg" src="videos/'+v.f+'.mp4"></video>'
+/*SITE*/    +(window.securiteN1?window.securiteN1.rappel(v.f):"")/*FIN-SITE*/
     +'<h2>Les temps du geste</h2><ol class="temps" id="video-temps">'+v.temps.map((e,k)=>'<li><span class="num">'+(k+1)+'</span><div><h3>'+esc(e[0])+'</h3><p>'+esc(e[1])+'</p></div></li>').join("")+'</ol>'
     +'<p class="box ok" id="video-fin">'+esc(v.fin[0]+". "+v.fin[1])+'</p>'
     +'<p class="hint" id="video-rappel">La vidéo prépare la séance. Le geste se travaille dans l\'eau, avec le moniteur.</p>'

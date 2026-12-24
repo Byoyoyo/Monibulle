@@ -1,0 +1,64 @@
+/* Leçons Niveau 1, styles partagés par les deux interfaces du club. */
+.sn-bloc,.sn-rappel{box-sizing:border-box;min-width:0;color:#092b46;line-height:1.45;text-align:left;overflow-wrap:anywhere}
+.sn-bloc{background:white;border:1px solid #c9dfe5;border-radius:18px;overflow:hidden;margin:16px 0 20px;container-type:inline-size}
+.sn-bloc [hidden]{display:none!important}
+.sn-bloc p,.sn-rappel p{margin:0;color:inherit;font-size:.97rem;line-height:1.48}
+.sn-bloc svg,.sn-rappel svg{flex:none}
+.sn-entete{background:#092b46;color:white;display:flex;align-items:flex-start;gap:12px;padding:12px 16px}
+.sn-regles{flex:1;min-width:0;background:none;color:white;margin:0;padding:0;border:0}
+.sn-regles summary,.sn-bloc .sn-action,.sn-liens a,.sn-rappel strong,.sn-ligne,.sn-suite{display:flex;align-items:center;gap:10px}
+.sn-regles summary{cursor:pointer;min-height:44px;list-style:none;padding:0;font-size:1.1rem;line-height:1.25;font-weight:720;color:white}
+.sn-regles summary::-webkit-details-marker{display:none}
+.sn-regles summary svg:first-child{width:26px;height:26px;color:#52ded2}
+.sn-regles summary svg:last-child{margin-left:auto}
+.sn-regles[open] summary svg:last-child{transform:rotate(180deg)}
+.sn-entete:has(details[open]){flex-direction:column}
+.sn-regles[open]{width:100%}
+.sn-regles ol{padding:0;margin:12px 0;list-style:none;counter-reset:regle;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px 24px}
+.sn-regles li{margin:0;position:relative;padding:12px 0 0 39px;border-top:1px solid #31516a;counter-increment:regle}
+.sn-regles li::before{content:counter(regle,decimal-leading-zero);position:absolute;left:0;top:13px;font-size:.92rem;font-weight:750;color:#55e3d7}
+.sn-regles li strong{font-size:1.03rem;color:white}
+.sn-regles li p,.sn-regles p.sn-note{margin-top:4px;color:#d4e5ef}
+.sn-bloc .sn-action{font:inherit;font-weight:700;line-height:1.3;letter-spacing:normal;min-height:44px;justify-content:center;cursor:pointer;border:none;background:#006e73;color:white;padding:11px 16px;border-radius:12px;white-space:normal;width:auto;margin:0}
+.sn-bloc .sn-entete .sn-action{background:#5ce2d5;color:#092b46}
+.sn-entete .sn-action span{font-size:.82rem;border-left:1px solid #197b7c;padding-left:10px;font-weight:550}
+.sn-bloc .sn-action:hover{filter:brightness(.95)}
+.sn-bloc :focus-visible{outline:3px solid #1770c6;outline-offset:2px}
+.sn-entete :focus-visible{outline-color:#ffab57}
+.sn-liens{display:flex;gap:0 24px;flex-wrap:wrap;padding:2px 18px}
+.sn-liens a{color:#006d74;min-height:44px;gap:4px;font-size:.92rem;font-weight:660;text-decoration:none}
+.sn-liens a:hover{text-decoration:underline}
+.sn-liens svg{width:17px}
+.sn-rappel{padding:14px 16px;border-radius:14px;background:#fff4e7;border:1px solid #ffd4a6;margin-block:10px}
+.sn-rappel strong{color:#8e4203;gap:7px;margin-bottom:5px;font-weight:730}
+.stack>.sn-rappel{margin:0}
+.sn-jeu{padding:18px 20px;display:grid;gap:14px;max-width:760px;margin:auto}
+.sn-jeu h2{color:#092b46;font-size:clamp(1.16rem,3vw,1.42rem);margin:0;line-height:1.25;scroll-margin-top:155px}
+.sn-jeu h2:focus{outline:none}
+.sn-ligne{justify-content:space-between;color:#006e73}
+.sn-jeu progress{width:100%;height:7px;accent-color:#00757c}
+.sn-choix{display:grid;gap:9px}
+.sn-choix .sn-action{background:white;border:1px solid #c2d7e2;color:#092b46;text-align:left;justify-content:flex-start;font-weight:580;padding:12px}
+.sn-choix .sn-action span{display:grid;place-items:center;flex:none;width:30px;height:30px;background:#dcf7f4;color:#00595f;font-weight:740;border-radius:50%}
+.sn-jeu .sn-action[data-sn=fin]{color:#35536b;background:#eef4f8;padding:9px 13px}
+.sn-jeu p.sn-note,.sn-regles p.sn-note{font-size:.88rem}
+.sn-jeu p.sn-note{color:#4d6477}
+.sn-jeu p.sn-erreur{color:#903410}
+.sn-correction{background:#e5f9f6;padding:16px;border-radius:12px}
+.sn-correction strong{display:block;color:#005d5a;margin-bottom:6px}
+.sn-jeu .sn-revoir{padding:12px;border:1px solid #d5e5ea;border-radius:10px}
+.sn-revoir summary{font-weight:680;cursor:pointer}
+.sn-revoir p{padding-top:8px}
+.sn-suite{flex-wrap:wrap}
+.sn-jeu:not([hidden])+.sn-liens{border-top:1px solid #dbe5ed}
+@container (max-width:630px){
+  .sn-entete{flex-direction:column;gap:9px;padding:12px 14px 14px}
+  .sn-regles,.sn-bloc .sn-entete .sn-action,.sn-suite .sn-action{width:100%}
+  .sn-regles summary{font-size:1.03rem}
+  .sn-jeu{padding:14px}
+  .sn-liens{justify-content:space-between;gap:0 6px;padding:2px 12px}
+  .sn-liens a{font-size:.84rem;gap:2px}
+  .sn-regles li{padding-left:30px}
+}
+@container (max-width:316px){.sn-liens{display:grid}.sn-entete .sn-action{flex-wrap:wrap}}
+@supports not (container-type:inline-size){.sn-entete{flex-wrap:wrap}.sn-regles{min-width:min(100%,320px)}}
