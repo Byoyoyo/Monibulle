@@ -6,8 +6,9 @@ const assert = require('node:assert/strict');
 const lire = nom => fs.readFileSync(nom,'utf8');
 const cible = {focus(){},scrollIntoView(){},addEventListener(){}};
 const jeu = {querySelector:()=>cible,replaceChildren(){this.innerHTML=''}};
+const cours = {querySelector:()=>cible,replaceChildren(){this.innerHTML=""}};
 const modes = {querySelector:()=>cible};
-const bloc = {querySelector:sel=>sel==='.sn-jeu'?jeu:sel==='.sn-modes'?modes:cible};
+const bloc = {querySelector:sel=>sel==='.sn-jeu'?jeu:sel==='.sn-modes'?modes:sel==='.sn-cours'?cours:cible};
 const matches = {};
 const contexte = vm.createContext({window:{},document:{
   addEventListener(n,fn){if(n==='click')contexte.click=fn},
@@ -16,7 +17,8 @@ const contexte = vm.createContext({window:{},document:{
 function run(code){return vm.runInContext(code,contexte)}
 let trace;
 contexte.localStorage={getItem:()=>trace,setItem:(k,v)=>{trace=v}};
-const source=lire('v631/securite.js').replace('return {accueil,rappel};','return {accueil,rappel,banque,tirage};');
+run(lire('v631/theorie.js'));
+const source=lire('v631/securite.js').replace('return {accueil,rappel};','return {accueil,rappel,banque,tirage,secours,serieValide};');
 run(source);
 run(lire('v631/catalogue.js'));
 run(lire('v631/app.js'));
@@ -25,8 +27,9 @@ function controleAccueil(html){
   assert.equal((html.match(/<li><strong>/g)||[]).length,10);
   assert.match(html,/https:\/\/mft\.ffessm\.fr\//);
   assert.match(html,/https:\/\/api\.ffessm\.fr\/V1\/Commissions\/ManuelFormationList\/Download\//);
-  assert.match(html,/data-sn="express">Quiz express <span>10 questions/);
-  assert.match(html,/data-sn="complet">Quiz complet <span>30 questions/);
+  assert.match(html,/data-sn="quiz">Quiz Niveau 1 <span>10 questions/);
+  assert.match(html,/data-sn="fiches">Fiches de théorie/);
+  assert.doesNotMatch(html,/30 questions|express|Quiz complet/);
 }
 function controleFiches(fiches){
   assert.equal(fiches.length,57);
@@ -57,16 +60,17 @@ function clic(action){
   const bouton = {dataset:{sn:String(action)},closest:()=>bloc};
   contexte.click({target:{closest:()=>bouton}});
 }
-const {banque,tirage}=contexte.window.securiteN1;
+const {banque,tirage,secours,serieValide}=contexte.window.securiteN1;
 const toutes=new Map();
 assert.equal(Object.keys(banque).length,10);
 for(const [theme,lignes] of Object.entries(banque)){
   assert.equal(lignes.length,10);
-  for(const [page,titre,bonne,a,b,explication] of lignes){
+  for(const [page,titre,bonne,a,b,explication,notion] of lignes){
     assert.ok(page>=3 && page<=15 && Number.isInteger(page));
     assert.ok(titre.endsWith('?')&&explication.length>=60);
     assert.equal(new Set([bonne,a,b]).size,3);
-    toutes.set(titre,{theme,bonne,page,explication});
+    assert.ok(notion);
+    toutes.set(titre,{theme,bonne,page,explication,notion});
   }
 }
 assert.equal(toutes.size,100);
@@ -87,24 +91,30 @@ function verifier(qs,n){
   }
   assert.equal(themes.size,10);
   for(const nb of themes.values())assert.equal(nb,n/10);
+  const notions=qs.map(q=>toutes.get(q.intitule).notion);
+  assert.equal(new Set(notions.map(n=>n.replace(/^\*/,''))).size,10);
+  const theorique=notions.filter(n=>n.startsWith('*')).length;
+  assert.ok(theorique===2||theorique===3);
+  assert.equal(themes.get('Communication et signes'),1);
   dernier=titres;
 }
-const cycle=new Set();
-for(let i=0;i<10;i++){
-  verifier(tirage('express'),10);
-  for(const titre of dernier)cycle.add(titre);
-}
-assert.equal(cycle.size,100);
-for(let i=0;i<2000;i++){
-  const complet=i%4<2;
-  verifier(tirage(complet?'complet':'express'),complet?30:10);
+assert.equal(secours.length,10);
+assert.ok(secours.every(serieValide));
+for(let t=0;t<10;t++)assert.equal(new Set(secours.map(l=>l[t])).size,10);
+for(let c=0;c<200;c++){
+  const cycle=new Set();
+  for(let i=0;i<10;i++){
+    verifier(tirage(),10);
+    for(const titre of dernier)cycle.add(titre);
+  }
+  assert.equal(cycle.size,100);
 }
 for(const pos of positions.values())assert.equal(pos.size,3);
 assert.doesNotMatch(trace,/score|reponses|élève|intitule/);
 run(source); // Rechargement, mémoire vide mais même stockage
-verifier(contexte.window.securiteN1.tirage('complet'),30);
+verifier(contexte.window.securiteN1.tirage(),10);
 function partie(n,score){
-  const action=n===30?'complet':'express';
+  const action='quiz';
   clic(action);
   const erreurs=new Set(),titres=new Set();
   for(let i=0;i<n;i++){
@@ -134,15 +144,42 @@ function partie(n,score){
   assert.equal((jeu.innerHTML.match(/class="sn-correction"/g)||[]).length,n-score);
   assert.ok(jeu.innerHTML.includes('data-sn="'+action+'"'));
 }
-for(const n of [10,30])for(const score of [0,n-2,n])partie(n,score);
+for(const score of [0,5,8,10])partie(10,score);
 clic('fin');
 assert.equal(jeu.hidden,true);
 assert.equal(modes.hidden,false);
-clic('complet');clic('fin');clic('express');assert.match(jeu.innerHTML,/Question 1 sur 10/);
+clic('quiz');clic('fin');clic('quiz');assert.match(jeu.innerHTML,/Question 1 sur 10/);
 for(const stockage of [{getItem:()=>'[[null],123]',setItem(){throw Error()}},undefined]){
   contexte.localStorage=stockage;
   run(source);
   dernier.clear();
-  for(let i=0;i<12;i++)verifier(contexte.window.securiteN1.tirage('complet'),30);
+  for(let i=0;i<12;i++)verifier(contexte.window.securiteN1.tirage(),10);
 }
-console.log('OK · 2 catalogues, 3 profils, 57 rappels, 100 questions, 2 000 tirages mixtes, 3 positions par réponse, 6 bilans, rechargement et stockage indisponible.');
+clic('fin');
+clic('fiches');
+assert.equal((cours.innerHTML.match(/data-sn="fiche-/g)||[]).length,8);
+const titres=new Set();
+for(let i=0;i<8;i++){
+  clic('fiche-'+i);
+  assert.match(cours.innerHTML,/class="th-svg"/);
+  assert.match(cours.innerHTML,/#page=\d+/);
+  assert.doesNotMatch(cours.innerHTML,/NaN|undefined/);
+  titres.add(cours.innerHTML.match(/<h2 tabindex="-1">(.+?)<\/h2>/)[1]);
+}
+assert.equal(titres.size,8);
+clic('fiche-2');
+const figure={querySelector:()=>({getAttribute:()=>''})};
+cours.querySelector=sel=>sel==='.th-figure'?figure:cible;
+cours.querySelectorAll=()=>[];
+for(const [d,volume] of [[10,'50 %'],[20,'≈ 33 %'],[0,'100 %']]){
+  clic('metres-'+d);
+  assert.ok(figure.innerHTML.includes(volume));
+}
+clic('retour');
+assert.equal(cours.hidden,true);
+assert.equal(modes.hidden,false);
+for(const page of ['index.html','gestion.html','src/head.html']){
+  const html=lire(page);
+  assert.ok(html.includes('theorie.js?v=n1-1') && html.indexOf('theorie.js')<html.indexOf('securite.js'));
+}
+console.log('OK · 2 catalogues, 3 profils, 57 rappels, 2 000 quiz, 200 cycles de 100 questions, 2 ou 3 notions de théorie, 10 sujets distincts, scores et rechargement, 8 fiches et ballon.');
