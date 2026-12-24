@@ -175,11 +175,30 @@ for(const [d,volume] of [[10,'50 %'],[20,'≈ 33 %'],[0,'100 %']]){
   clic('metres-'+d);
   assert.ok(figure.innerHTML.includes(volume));
 }
+clic('fiche-3');
+for(const mot of ['Oreilles','Sinus','Masque','Poumons','Descente','Remontée'])assert.ok(cours.innerHTML.includes(mot));
+clic('fiche-6');
+for(const mot of ['Tissus','Sang','Poumons','Air expiré','Azote dissous'])assert.ok(cours.innerHTML.includes(mot));
+clic('fiche-5');
+assert.match(cours.innerHTML,/masse volumique/);
+for(const [n,masse] of [[1,'2 500'],[0,'2 000']]){
+  clic('charge-'+n);
+  assert.ok(figure.innerHTML.includes(masse+' t')&&figure.innerHTML.includes(masse+' m³'));
+}
+clic('fiche-7');
+for (const [n,libelle] of ['Profondeur actuelle','Temps restant sans palier','Durée déjà écoulée'].entries()){
+  clic('lecture-'+n);
+  assert.ok(figure.innerHTML.includes('>'+libelle+'<'));
+}
+const zone={dataset:{lecture:'1'},closest:()=>bloc};
+contexte.click({target:{closest:()=>zone}});
+assert.match(figure.innerHTML,/>23 min</);
 clic('retour');
 assert.equal(cours.hidden,true);
 assert.equal(modes.hidden,false);
 for(const page of ['index.html','gestion.html','src/head.html']){
   const html=lire(page);
-  assert.ok(html.includes('theorie.js?v=n1-1') && html.indexOf('theorie.js')<html.indexOf('securite.js'));
+  for(const asset of ['securite.css','theorie.js','securite.js'])assert.ok(html.includes(asset+'?v=n1-2'));
+  assert.ok(html.indexOf('theorie.js')<html.indexOf('securite.js'));
 }
-console.log('OK · 2 catalogues, 3 profils, 57 rappels, 2 000 quiz, 200 cycles de 100 questions, 2 ou 3 notions de théorie, 10 sujets distincts, scores et rechargement, 8 fiches et ballon.');
+console.log('OK · 2 catalogues, 3 profils, 57 rappels, 2 000 quiz, 200 cycles de 100 questions, 2 ou 3 notions de théorie, 10 sujets distincts, scores et rechargement, 8 fiches, ballon, paquebot et écran interactif.');

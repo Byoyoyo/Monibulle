@@ -90,7 +90,7 @@
 .th-visuel{min-width:0;background:#092b46;border-radius:16px;overflow:hidden}
 .th-svg{display:block;width:100%;height:auto;font-family:Archivo,Arial,sans-serif}
 .th-profondeur{display:flex;gap:6px;padding:8px 10px 12px}
-.th-profondeur button{min-height:44px;background:#1a4463;color:white;border:1px solid #508099;border-radius:10px;flex:1;padding:5px;font-weight:650;font-size:.94rem;cursor:pointer}
+.th-profondeur button{min-height:44px;background:#1a4463;color:white;border:1px solid #508099;border-radius:10px;flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:5px;font-weight:650;font-size:clamp(.8rem,4cqw,.94rem);cursor:pointer}
 .th-profondeur [aria-pressed=true]{color:#092b46;background:#5ce2d5;border-color:#5ce2d5}
 .th-profondeur button:focus-visible{outline-color:#ffb166}
 .th-lecture{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

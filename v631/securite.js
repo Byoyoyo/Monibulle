@@ -370,12 +370,12 @@ window.securiteN1 = (() => {
       ${revoir}`);
   }
   document.addEventListener('click',ev=>{
-    const b = ev.target.closest?.('button[data-sn]');
+    const b = ev.target.closest?.('button[data-sn], .th-figure [data-lecture]');
     const bloc = b?.closest('.sn-bloc');
     if(!bloc || b.disabled) return;
     const jeu = bloc.querySelector('.sn-jeu');
     const modes = bloc.querySelector('.sn-modes');
-    const action = b.dataset.sn;
+    const action = b.dataset.sn ?? 'lecture-'+b.dataset.lecture;
     const p = parties.get(jeu);
     const cours=bloc.querySelector('.sn-cours');
     if(action==='retour'){
@@ -392,8 +392,8 @@ window.securiteN1 = (() => {
       afficher(cours,action==='fiches'?window.theorieN1.menu():window.theorieN1.fiche(Number(action.slice(-1)),mft));
       return;
     }
-    if(/^metres-(0|10|20)$/.test(action)){
-      window.theorieN1.profondeur(cours,Number(action.slice(7)));
+    if(/^(metres|charge|lecture)-/.test(action)){
+      window.theorieN1.illustrer(cours,action);
       return;
     }
     if(action==='fin'){
