@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble les deux pages à partir de src/.
 
-    index.html            le site public du club (GitHub Pages)
+    gestion.html          la gestion de la plateforme et les clubs historiques
     build/artefact.html   la page publiée dans Claude (la maquette)
 
 Les deux viennent des mêmes fichiers. Ce qui n'existe que d'un côté est entouré de repères :
@@ -37,7 +37,7 @@ for r, c in zip(RE_CONSIGNES, consignes):
 if nouveau != relais:
     open(relais_f, 'w', encoding='utf-8').write(nouveau)
 os.makedirs('build', exist_ok=True)
-open('index.html', 'w', encoding='utf-8').write(site)
+open('gestion.html', 'w', encoding='utf-8').write(site)
 open(os.path.join('build', 'artefact.html'), 'w', encoding='utf-8').write(artefact)
 print('site', len(site), '| artefact', len(artefact))
 

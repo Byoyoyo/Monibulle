@@ -1,5 +1,17 @@
 # Monibulle
 
+## Version 6.3.1
+
+Pour LPC et SVP, la page d’accueil est dans `index.html`. Elle charge le dossier `v631/`, les vidéos de `videos/` et le SDK de `vendor/`. Le lien de la plateforme continue de fonctionner avec `?club=monibulle`. Les fichiers de la partie historique restent utilisés pour cette gestion.
+
+Les écritures des deux clubs exigent la publication coordonnée de `firestore.rules` et de la nouvelle interface. Les modifications de fiches et de sorties incluent un marqueur de synchronisation dans la même transaction. Les anciens clients ne peuvent plus les enregistrer. Contrôler les appareils qui contiennent des saisies hors ligne avant une bascule. Les programmes et les brouillons restent locaux. L’IA de préparation réutilise le relais du site.
+
+Pour corriger l’interface des deux clubs, modifier `index.html` ou les fichiers de `v631/`. Vérifier les profils moniteur, élève et administrateur sur un environnement isolé. Le script historique ne réécrit plus la page d’accueil. Il reconstruit `gestion.html` et la maquette. Les tests historiques ne suffisent pas à valider la V6.
+
+Pour un retour arrière, suspendre les saisies, conserver les nouvelles données et vérifier la compatibilité des règles avec le client retenu. La branche de référence du code est `sauvegarde/avant-v6-20261224`. Restaurer uniquement l’ancien HTML laisserait les écritures bloquées. Rétablir les règles antérieures rouvrirait le risque de conflits à la reconnexion.
+
+## Documentation de la version historique
+
 Monibulle aide les moniteurs d'un club de plongée à suivre leurs élèves Niveau 1, séance après séance.
 Il reprend la fiche de suivi et d'évaluation que la FFESSM propose à la fin du MFT Niveau 1,
 avec ses 10 compétences notées Acquise ou À travailler.
@@ -173,20 +185,20 @@ la nouvelle : `?nav=1` dans l'adresse la rappelle, et une partie des tests s'en 
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Le site tel qu'il est servi. Ne pas le modifier à la main, il est assemblé. |
+| `gestion.html` | Page historique assemblée pour la gestion de la plateforme. |
 | `vendor/` | Les trois fichiers du SDK Firebase, servis par le site lui-même. Voir `vendor/LISEZMOI.md`. |
 | `firestore.rules` | La copie de référence des règles d'accès de la base. |
 | `CNAME` | Le nom de domaine du site, lu par GitHub Pages. Ne pas le supprimer. |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Ce qui permet d'ajouter le site à l'écran d'accueil d'un téléphone. |
 | `src/` | Les sources, en sept morceaux (en-tête et styles, données, écrans, exports, base Firebase, actions, démarrage). |
-| `build.py` | Assemble `index.html` (le site) et `build/artefact.html` (la maquette publiée dans Claude, avec ses élèves d'exemple). |
+| `build.py` | Assemble `gestion.html` (la plateforme) et `build/artefact.html` (la maquette publiée dans Claude, avec ses élèves d'exemple). |
 | `src/fiches.js` | Les fiches du club, une par thème de séance. L'assistant de séance s'appuie dessus. Chaque fiche est relue par un moniteur avant d'être ajoutée ou modifiée. |
 | `cloudflare/` | Le relais de la mise au propre par l'IA, à coller dans un Worker Cloudflare. Voir `cloudflare/LISEZMOI.md`. |
 | `tests/` | Les tests automatiques, joués dans Chrome sans écran, et ceux du relais (`node tests/run-relais.mjs`). |
 | `videos/` | Les vidéos des leçons et leurs vignettes. Voir `videos/LISEZMOI.md`. |
 | `docs/images/` | Les images et les animations de ce README, tirées de la maquette par `node tests/readme.cjs`. |
 
-## Modifier l'appli
+## Modifier l’interface historique
 
 1. Changer les fichiers de `src/`.
 2. Lancer `python3 build.py`.
