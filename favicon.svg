@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="r"><rect width="100" height="100" rx="22"/></clipPath></defs><g clip-path="url(#r)"><rect width="100" height="100" fill="#0F2A36"/><path d="M0 0 H100 V20 Q75 15 50 20 T0 20 Z" fill="#1E6C86"/>
-<path d="M0 20 Q25 25 50 20 T100 20 L100 24 Q75 30 50 24 T0 24 Z" fill="#2B8FAA"/>
-<circle cx="50" cy="60" r="25" fill="#1D3F57" stroke="#B3A9FF" stroke-width="4.5"/>
-<path d="M34 51 A17 17 0 0 1 42 42" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
-<path d="M39 71 L39 58 Q39 52 44.5 52 Q50 52 50 58 L50 71 M50 58 Q50 52 55.5 52 Q61 52 61 58 L61 71" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="78" cy="40" r="5" fill="none" stroke="#B3A9FF" stroke-width="2.5"/>
-<circle cx="70" cy="30" r="3" fill="none" stroke="#B3A9FF" stroke-width="2"/>
-<circle cx="22" cy="40" r="4" fill="none" stroke="#B3A9FF" stroke-width="2.5"/>
-<circle cx="21" cy="72" r="3" fill="none" stroke="#B3A9FF" stroke-width="2"/>
-<circle cx="79" cy="77" r="3.5" fill="none" stroke="#B3A9FF" stroke-width="2"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+<defs>
+<linearGradient id="ocean" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#00b6b7"/><stop offset="1" stop-color="#007384"/></linearGradient>
+<linearGradient id="lagon" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#28cfc1"/><stop offset="1" stop-color="#44e5dc"/></linearGradient>
+</defs>
+<rect width="100" height="100" rx="22" fill="#092b46"/><g transform="translate(7 7) scale(0.86)"><path fill="url(#ocean)" d="M11 80C4.8 72.7 1.8 62.6 1.8 52.3 1.8 26 23.6 5.5 50 5.5c5.1 0 10.1.8 14.7 2.5 3.2 1.2 2.6 5.3-1 5.3-32.5 0-56 26.9-50 55.8.6 2.9 1.6 5.3 2.5 6.7Z"/>
+<path fill="url(#lagon)" d="M14.1 83.9C30 63.5 51.1 97.4 78 79.4 91 70.7 94.2 53 89.7 36.3 89 33.6 91.4 32.8 92.9 35.3 109 64.6 86.3 98 51 98 36.7 98 23.1 92.8 14.1 83.9Z"/>
+<g transform="translate(-3.8 0)"><path d="M37 68V51a10 10 0 0 1 20 0v17V51a10 10 0 0 1 20 0v17" stroke="white" fill="none" stroke-width="10.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<circle cx="87.5" cy="12.5" r="10.6" fill="#ff8a30"/></g>
+</svg>

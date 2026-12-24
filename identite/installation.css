@@ -1,0 +1,20 @@
+#logo img{display:block;width:156px;height:auto}
+.mb-ouverture{display:grid;justify-items:center;gap:18px;padding:12vh 0;text-align:center}
+.mb-ouverture img{border-radius:24%}
+.mb-installer:not([hidden]){display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;min-height:48px;color:var(--ink);background:var(--pale);border:1px solid #a7dbdc;border-radius:14px;font-weight:700;line-height:1.26;text-align:left}
+.mb-installer[hidden]{display:none}
+.mb-installer img{border-radius:23%}
+.mb-installer svg{margin-left:auto;color:var(--teal);flex:none}
+.mb-installer:hover{background:#d7f5f2}
+.mb-guide details{border-bottom:1px solid var(--line);padding-bottom:8px}
+.mb-guide summary{cursor:pointer;padding:9px 0;font-weight:750;color:var(--teal)}
+.mb-guide ol{padding-left:1.4em;margin:4px 0 12px}
+.mb-guide li+li{margin-top:7px}
+@media(min-width:761px){.mb-tel{display:none}}
+@media(max-width:880px){#logo img{width:134px}}
+@media(max-width:730px){#logo img{width:126px}}
+@media(display-mode:standalone){
+  body:has(.mb-ouverture){background:#092b46}
+  body:has(.mb-ouverture) header{display:none}
+  .mb-ouverture{color:white;min-height:80vh;align-content:center}
+}

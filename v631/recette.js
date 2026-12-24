@@ -144,6 +144,7 @@ function account(){
  if(!loaded)return;
  modal('Mon compte',`<div class="stack"><p>${esc(state.nom)} · ${roleName()}</p>
  ${role===true?'<p>Le code partagé donne accès aux leçons uniquement.</p>':'<label class="label">Encadrant<select onchange="changeInstructor(this.value)">'+optionsMon(mon)+'</select></label>'}
+ ${window.monibulleInstallation?.bouton() || ''}
  <p class="sub">Les brouillons et les programmes sont conservés sur cet appareil. Les évaluations validées et les sorties sont partagées avec le club.</p>
  ${role===false?'<button class="subtle" onclick="reset()">Effacer le brouillon de séance</button>':''}
  <button class="btn" onclick="deconnexion()">Se déconnecter</button></div>`);
@@ -271,7 +272,8 @@ function entree(){
  <label class="label">Club<select name="club" onchange="aideCode()"><option value="lpc">LPC</option><option value="svp" ${club==='svp'?'selected':''}>SVP</option></select></label>
  <label class="label">Code du club<input name="code" type="password" maxlength="128" autocomplete="current-password" autocapitalize="none" required></label>
  <button class="btn" type="submit">Se connecter</button><div id="retour" role="alert"></div>
- <p class="sub">Utilisez le code remis par votre club.</p><div id="aideCode"></div></form>`;
+ <p class="sub">Utilisez le code remis par votre club.</p><div id="aideCode"></div>
+ ${window.monibulleInstallation?.bouton() || ''}</form>`;
  aideCode();
 }
 function aideCode(){
