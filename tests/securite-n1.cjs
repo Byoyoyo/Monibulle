@@ -192,6 +192,9 @@ for(const [n,message] of [[1,'Après un moment au fond'],[2,'En remontant puis e
   assert.ok(figure.innerHTML.includes('/v631/azote-muscle.webp'));
 }
 clic('fiche-6');
+assert.ok(cours.innerHTML.includes('/v631/plongeuse-poumons.webp'));
+assert.ok(cours.innerHTML.includes('/v631/azote-muscle.webp'));
+assert.match(cours.innerHTML,/de bas en haut/);
 for(const mot of ['Tissus','Sang','Poumons','Air expiré','Azote dissous'])assert.ok(cours.innerHTML.includes(mot));
 clic('fiche-5');
 assert.match(cours.innerHTML,/masse volumique/);
@@ -213,7 +216,8 @@ assert.equal(modes.hidden,false);
 for(const page of ['index.html','gestion.html','src/head.html']){
   const html=lire(page);
   assert.ok(html.includes('securite.css?v=n1-2'));
-  for(const asset of ['theorie.js','securite.js'])assert.ok(html.includes(asset+'?v=n1-3'));
+  assert.ok(html.includes('theorie.js?v=n1-4'));
+  assert.ok(html.includes('securite.js?v=n1-3'));
   assert.ok(html.indexOf('theorie.js')<html.indexOf('securite.js'));
 }
 console.log('OK · 2 catalogues, 3 profils, 57 rappels, 2 000 quiz, 200 cycles de 100 questions, 2 ou 3 notions de théorie, 10 sujets distincts, scores et rechargement, 8 fiches, illustrations WebP, azote, ballon, paquebot et écran interactif.');

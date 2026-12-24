@@ -1,5 +1,5 @@
 // Supports de révision Monibulle. Les repères du MFT renvoient à la compétence
-// concernée. Visuels des fiches 4 et 5 générés avec ImageGen, légendes et repères en SVG.
+// concernée. Visuels des fiches 4, 5 et 7 générés avec ImageGen, légendes et repères en SVG.
 window.theorieN1 = (() => {
   'use strict';
   const blanc='#f6ffff', turquoise='#5de4d3', orange='#ffb166', gris='#bcdae7';
@@ -50,70 +50,11 @@ window.theorieN1 = (() => {
   </defs>
   <rect width="360" height="360" fill="url(#@id-eau)"/>
   <path d="M75 0h46L2 215h-65zM140 0h14L70 213H34zM162 0h77l-62 219H73zM244 0h8l-24 134h-28z" fill="url(#@id-rayon)"/>`;
-  const bulles=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#b9ffff" fill-opacity=".12" stroke="#acefff" stroke-width="1">
-    ${[[0,0,3],[8,-10,5],[2,-23,3],[14,-33,7],[26,-49,3],[8,-56,4.5]].map(([a,b,r])=>
-      `<circle cx="${a}" cy="${b}" r="${r}"/><path d="M${a-.65*r} ${b}q0 ${-.65*r} ${.65*r} ${-.65*r}" fill="none" stroke="#fff"/>`).join('')}
-  </g>`;
+  const plongeuse=`<image href="/v631/plongeuse-poumons.webp" width="360" height="360"/>`;
+  const molecule=(x,y,i)=>`<g transform="translate(${x} ${y}) rotate(${[25,-38,0,57][i%4]})">
+      <path d="M-3.6 0H3.6" stroke="#041d30" stroke-width="12"/>
+      ${disque(-3.5,0,4.4,'#67ffed')}${disque(3.5,0,4.4,'#26c8ca')}</g>`;
 
-  // Vue simplifiée pour le trajet de l’azote pendant la désaturation.
-  function plongeur(){
-    return `<defs>
-      <linearGradient id="@id-neoprene" x2=".8" y2=".6">
-        <stop stop-color="#3d849a"/><stop offset=".4" stop-color="#17415c"/><stop offset="1" stop-color="#071831"/>
-      </linearGradient>
-      <linearGradient id="@id-verre" x2=".3" y2="1">
-        <stop stop-color="#92e7ec"/><stop offset=".42" stop-color="#3b98ac"/><stop offset="1" stop-color="#135171"/>
-      </linearGradient>
-      <linearGradient id="@id-peau" x2="0" y2="1">
-        <stop stop-color="#f8c293"/><stop offset="1" stop-color="#b36754"/>
-      </linearGradient>
-      <linearGradient id="@id-poumon" x2=".4" y2="1">
-        <stop stop-color="#ffce88"/><stop offset=".48" stop-color="#ff9460"/><stop offset="1" stop-color="#d95542"/>
-      </linearGradient>
-      <g id="@id-epaule">
-        <path d="M180 96H150L144 131Q140 140 95 153C59 164 49 181 42 218L26 310H180" fill="url(#@id-neoprene)"/>
-        <path d="M33 265C49 173 48 170 100 152L132 141" fill="none" stroke="#61abb9" stroke-width="2"/>
-        <path d="M44 210Q76 193 94 222L90 232Q69 206 42 221Z" fill="#18c6c3"/>
-        <path d="M90 171L82 300H132L125 180Q119 156 143 143L136 126Q99 127 90 171" fill="#061a2d" stroke="#427087" stroke-width="2"/>
-        <path d="M96 174Q100 143 127 138L129 143Q110 151 107 175" fill="#24708b"/>
-        <path d="M111 178L105 300" stroke="#1b435d" stroke-width="17"/>
-        <rect x="91" y="185" width="38" height="34" rx="6" fill="#0b2338" stroke="#46738b" stroke-width="2"/>
-        <path d="M98 193H121M98 210H121" stroke="#89a8b5" stroke-width="4"/>
-        <path d="M103 226L99 293" stroke="#378597" stroke-width="2"/>
-      </g>
-      <g id="@id-lentille">
-        <path d="M178 68Q154 60 136 67L138 88Q141 98 161 97Q168 97 178 79Z" fill="url(#@id-verre)" stroke="#071a33" stroke-width="3"/>
-        <path d="M144 78Q154 71 166 79Q155 85 144 78" fill="#bcf2f4"/>
-        <circle cx="156" cy="78" r="4" fill="#092540"/><circle cx="157" cy="77" r="1.2" fill="white"/>
-        <path d="M141 67L159 65L141 85Z M164 66L170 67L147 93L144 91Z" fill="white" opacity=".31"/>
-      </g>
-      <g id="@id-bronche" fill="none" stroke="#ffedd0">
-        <path d="M180 199Q162 212 151 227L141 247M153 224L155 248" stroke-width="4"/>
-        <path d="M161 215L147 212L140 217M151 213L147 205M146 237L136 235M155 238L163 246M142 245L143 253M155 244L150 253" stroke-width="2.3"/>
-      </g>
-    </defs>
-    <use xlink:href="#@id-epaule"/><use xlink:href="#@id-epaule" transform="translate(360 0) scale(-1 1)"/>
-    <path d="M137 142Q180 178 223 142L214 126H146Z" fill="#071729" stroke="#2b5b79" stroke-width="3"/>
-    <path d="M180 13C142 13 126 36 126 70Q126 109 151 134Q180 157 209 134Q234 109 234 70C234 36 218 13 180 13Z" fill="url(#@id-neoprene)" stroke="#69adba" stroke-width="1.6"/>
-    <path d="M138 60Q143 27 180 28Q217 27 222 60Q222 119 180 133Q138 119 138 60Z" fill="url(#@id-peau)" stroke="#06182d" stroke-width="4"/>
-    <path d="M128 69H232" stroke="#071729" stroke-width="15"/>
-    <path d="M132 65Q148 56 180 63Q212 56 228 65L225 91Q219 102 195 100L180 95L165 100Q141 102 135 91Z" fill="#16b9bb" stroke="#78f8ea" stroke-width="2"/>
-    <use xlink:href="#@id-lentille"/><use xlink:href="#@id-lentille" transform="translate(360 0) scale(-1 1)"/>
-    <path d="M169 99L177 79Q180 75 183 79L191 99Q180 108 169 99" fill="#0b435a" stroke="#48ced2" stroke-width="2"/>
-    <path d="M159 120C113 119 70 106 64 148C61 173 81 181 95 159" fill="none" stroke="#041729" stroke-width="12"/>
-    <path d="M159 117C112 117 72 105 65 144" fill="none" stroke="#578299" stroke-width="2.5"/>
-    <rect x="144" y="111" width="72" height="18" rx="6" fill="#091a2d" stroke="#527b91" stroke-width="2"/>
-    <circle cx="180" cy="120" r="21" fill="#06182d" stroke="#8aafbe" stroke-width="3"/>
-    <circle cx="180" cy="120" r="14" fill="#284c62" stroke="#0c757f" stroke-width="2"/>
-    <path d="M173 116H187M171 121H189M174 126H186" stroke="#83cccf" stroke-width="2"/>
-    <path d="M180 158V200" stroke="#ffdbc5" stroke-width="10"/>
-    <path d="M180 158V199" stroke="#cc7859" stroke-width="9" stroke-dasharray="2 5"/>
-    <g fill="url(#@id-poumon)" stroke="#ffbc85" stroke-width="1.7">
-      <path d="M171 199C172 174 156 176 145 194C131 215 127 239 128 260C129 273 140 263 158 262Q172 261 172 245Z"/>
-      <path d="M189 197C188 176 203 174 216 196C229 218 235 242 232 261C230 272 220 265 203 262Q188 260 195 246Q204 230 190 221Z"/>
-    </g>
-    <use xlink:href="#@id-bronche"/><use xlink:href="#@id-bronche" transform="translate(360 0) scale(-1 1)"/>`;
-  }
   function baros(){
     const repere=(x,y,ligne,c=turquoise)=>`<path d="${ligne}" stroke="#042236" stroke-width="4" fill="none"/>
       <path d="${ligne}" stroke="${c}" stroke-width="1.8" fill="none"/>
@@ -121,7 +62,7 @@ window.theorieN1 = (() => {
     const phase=(y,dy,c,nom)=>`<rect x="10" y="${y}" width="113" height="32" rx="16" fill="#06253b" stroke="${c}" stroke-opacity=".6"/>
       ${fleche(27,y+(dy>0?9:23),dy,c)}${texte(40,y+21,nom,14,c,'start')}`;
     return planche('Plongeuse de face. À la descente, repère les oreilles, les sinus et le masque. À la remontée, les poumons et les bronches sont visibles en transparence.',360,
-      `<image href="/v631/plongeuse-poumons.webp" width="360" height="360"/>`+
+      plongeuse+
       phase(14,14,turquoise,'Descente')+phase(181,-14,orange,'Remontée')+
       repere(124,88,'M124 88L106 101H80')+texte(72,106,'Oreilles',15,blanc,'end')+
       repere(180,51,'M180 51L206 28H271')+texte(278,33,'Sinus',15,blanc,'start')+
@@ -137,9 +78,6 @@ window.theorieN1 = (() => {
     ][etape];
     const sang=[[99,46],[161,86],[293,99],[183,32],[245,49],[312,31],[66,67],[43,104]];
     const muscle=[[31,167],[173,213],[319,177],[113,185],[207,155],[266,210],[59,190],[155,161],[231,193]];
-    const molecule=(x,y,i)=>`<g transform="translate(${x} ${y}) rotate(${[25,-38,0,57][i%4]})">
-      <path d="M-3.6 0H3.6" stroke="#041d30" stroke-width="12"/>
-      ${disque(-3.5,0,4.4,'#67ffed')}${disque(3.5,0,4.4,'#26c8ca')}</g>`;
     const flux=etape===0?'': [94,182,270].map(x=>{
       const y=etape===1?101:149,dy=etape===1?48:-48;
       return `<path d="M${x} ${y}v${dy}m-6 ${-Math.sign(dy)*7}l6 ${Math.sign(dy)*7} 6 ${-Math.sign(dy)*7}" fill="none" stroke="#061d32" stroke-width="6"/>`+fleche(x,y,dy,blanc);
@@ -197,34 +135,29 @@ window.theorieN1 = (() => {
       ${texte(266,201,'Eau douce déplacée',14,gris)}${texte(266,233,'≈ '+masse+' m³',23,turquoise)}`);
   }
   function desaturation(){
-    const etape=(n,y,titre,detail)=>`
-      ${disque(227,y,12,turquoise)}${texte(227,y+5,n,15,'#06283c')}
-      ${texte(248,y+4,titre,16,blanc,'start')}${texte(248,y+23,detail,13,gris,'start')}
-      ${n<4?fleche(227,y-20,-23,turquoise):''}`;
-    return planche('Commence en bas. 1. L’azote dissous quitte les tissus. 2. Le sang le transporte. 3. Il passe dans les poumons. 4. Il sort avec l’air expiré.',316,
-      mer+`<g transform="translate(-60 0) scale(.87)">${plongeur()}
-        ${bulles(223,117,1.08)}${bulles(243,79,.78)}
-        <path d="M253 278Q261 240 247 218Q237 202 211 205" stroke="#531938" stroke-width="21" fill="none"/>
-        <path d="M253 278Q261 240 247 218Q237 202 211 205" stroke="#bf4860" stroke-width="16" fill="none"/>
-        <g fill="#fa8883" stroke="#ffb193" stroke-width="1.5">
-          <ellipse cx="255" cy="254" rx="4" ry="7"/><ellipse cx="251" cy="231" rx="4" ry="6"/>
-          <ellipse cx="231" cy="207" rx="6" ry="4"/>
-        </g>
-        <path d="M257 243Q255 213 226 207L234 201M226 207L231 217M180 190V159L173 167M180 159L187 167M212 116Q236 115 246 100L236 101M246 100L246 110" stroke="#092b46" stroke-width="7" fill="none"/>
-        <path d="M257 243Q255 213 226 207L234 201M226 207L231 217M180 190V159L173 167M180 159L187 167M212 116Q236 115 246 100L236 101M246 100L246 110" stroke="#81fff0" stroke-width="3.5" fill="none"/>
-        <path d="M222 309L226 292Q235 269 255 269Q285 269 302 290L308 309Z" fill="#993f56" stroke="#ee7d75" stroke-width="2"/>
-        <path d="M230 306Q249 273 284 286M254 310Q267 287 296 297" stroke="#e37975" stroke-width="5" fill="none"/>
-        ${[[238,295],[249,281],[259,296],[277,291],[285,302],[250,305],[256,266],[259,248],[244,220],[220,204]].map(([x,y])=>disque(x,y,3.8,turquoise)).join('')}
-      </g>
-      <rect x="203" width="157" height="269" fill="#061e36" opacity=".8"/>
-      ${etape(4,29,'Air expiré','Tu l’élimines.')}
-      ${etape(3,95,'Poumons','Il rejoint l’air.')}
-      ${etape(2,161,'Sang','L’azote circule.')}
-      ${etape(1,227,'Tissus','L’azote en sort.')}
-      <rect y="269" width="360" height="47" fill="#061e36"/>
-      ${disque(22,292,4,turquoise)}${texte(34,297,'Azote dissous',14,blanc,'start')}
-      <circle cx="185" cy="292" r="6" fill="none" stroke="#acefff" stroke-width="1.6"/>
-      ${texte(199,297,'Bulles d’air expiré',14,blanc,'start')}`);
+    const etape=(n,x,y,w,titre)=>`
+      <rect x="${x}" y="${y-17}" width="${w}" height="34" rx="17" fill="#041e34" fill-opacity=".94" stroke="#719eab" stroke-width=".8"/>
+      ${disque(x+17,y,12,turquoise)}${texte(x+17,y+5,n,15,'#06283c')}
+      ${texte(x+35,y+5,titre,15,blanc,'start')}`;
+    // Le trajet est schématisé. Les paires de la fiche 5 indiquent uniquement le gaz dissous.
+    const trajet=d=>`<path d="${d}" stroke="#031e33" stroke-width="6.5" fill="none" opacity=".85"/>
+      <path d="${d}" stroke="#85fff1" stroke-width="3" fill="none"/>`;
+    return planche('Plongeuse de face, poumons en transparence. Suis les flèches de bas en haut. 1. L’azote dissous quitte les tissus. 2. Le sang le transporte. 3. Il passe dans l’air des poumons. 4. Tu l’élimines en expirant.',478,
+      `${plongeuse}
+      <image href="/v631/azote-muscle.webp" y="332" width="360" height="108" preserveAspectRatio="xMidYMid slice"/>
+      <path d="M0 332H360" stroke="#74b4bf" stroke-width="2"/>
+      ${[[131,418],[204,409],[260,425],[327,410],[153,356],[253,355],[313,373]].map(([x,y],i)=>molecule(x,y,i)).join('')}
+      ${trajet('M180 420V370m-7 8 7-8 7 8 M287 412V367m-7 8 7-8 7 8')}
+      ${trajet('M180 349Q180 323 147 302l-12-10m1 11-1-11 11-1 M180 337Q184 322 213 302l12-10m-1 11 1-11-11-1')}
+      ${trajet('M180 212V173m-7 8 7-8 7 8 M211 143Q231 138 238 111l-10 5m10-5 5 10')}
+      ${etape(1,9,413,94,'Tissus')}
+      ${etape(2,9,359,88,'Sang')}
+      ${etape(3,9,236,113,'Poumons')}
+      ${etape(4,238,49,114,'Air expiré')}
+      <rect y="440" width="360" height="38" fill="#061e36"/>
+      ${molecule(21,459,0)}${texte(39,464,'Azote dissous',14,blanc,'start')}
+      <circle cx="181" cy="459" r="6" fill="none" stroke="#acefff" stroke-width="1.6"/>
+      ${texte(196,464,'Bulles d’air expiré',14,blanc,'start')}`);
   }
   // Afficheur à sept segments. Les valeurs servent uniquement à apprendre à lire l'écran.
   function chiffres(x,y,s,k){
@@ -303,7 +236,7 @@ window.theorieN1 = (() => {
       'Ton gilet reçoit de l’air de ta bouteille. Ton volume augmente, ta masse reste presque la même et la poussée augmente. Ajuste ton gilet par petites touches, attends l’effet et affine ta flottabilité en respirant sans jamais bloquer.'],
     ['La désaturation',12,desaturation,
       'Pourquoi contrôler la remontée même si je me sens bien ?',
-      'Suis les flèches depuis les tissus, en bas du schéma. Pendant la remontée et après la sortie, l’azote en excès quitte progressivement les tissus. Le sang le transporte vers les poumons et tu l’expires. Chaque point turquoise représente de l’azote dissous. Les bulles dessinées à côté du détendeur sont celles de l’air expiré. Une baisse de pression trop rapide peut favoriser la formation de bulles et un accident de désaturation.',
+      'Suis les flèches depuis les tissus, en bas du schéma. Pendant la remontée et après la sortie, l’azote en excès quitte progressivement les tissus. Le sang le transporte vers les poumons et tu l’expires. Comme sur la fiche 5, les paires turquoise représentent l’azote dissous. Les bulles près du masque viennent de l’air expiré par le détendeur. Une baisse de pression trop rapide peut favoriser la formation de bulles et un accident de désaturation.',
       'Reste avec ton guide, contrôle ta vitesse et respecte les paliers requis. Une table fédérale relie profondeur et durée aux paliers selon ses règles de lecture. Ton moniteur peut te montrer un exemple.',
       'Après une plongée, signale immédiatement tout symptôme inhabituel au responsable et aux secours, même s’il disparaît. Ne te réimmerge pas de ta propre initiative.'],
     ['Lire son ordinateur',14,ordinateur,
