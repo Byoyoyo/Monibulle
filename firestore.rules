@@ -1,5 +1,5 @@
 rules_version = '2';
-// Règles d'accès de la base de Monibulle. À coller dans la console Firebase : Firestore, onglet Règles, puis Publier.
+// Règles d'accès de la base de Monibulle. Monibulle V6.3.1 · contrôle des écritures pour LPC et SVP.
 //
 // Chaque club a son espace, clubs/<identifiant>/…, et ses comptes, moniteurs.<identifiant>@… et admin.<identifiant>@…
 // Un troisième compte, eleves.<identifiant>@…, sert aux élèves : il ouvre leur section du site et n'a aucun droit ici.
@@ -61,37 +61,54 @@ service cloud.firestore {
     function ouvert(c) {
       return exists(/databases/$(database)/documents/clubs/$(c));
     }
+    // V6.3.1 : détecter les vieux clients. Le marqueur ne remplace jamais les droits de profil.
+    function synchro(c) {
+      return !(c in ['lpc', 'svp']) || marqueurValide(c);
+    }
+    function marqueurValide(c) {
+      let chemin = /databases/$(database)/documents/clubs/$(c)/technique/synchro;
+      let apres = getAfter(chemin).data;
+      return apres.uid == request.auth.uid && (!exists(chemin) || get(chemin).data.operation != apres.operation);
+    }
     match /clubs/{c} {
+      match /technique/synchro {
+        allow create, update: if c in ['lpc', 'svp'] && membreDe(c) && ouvert(c)
+          && request.resource.data.keys().hasOnly(['uid','operation'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.operation is string
+          && request.resource.data.operation.matches('[a-f0-9-]{36}');
+      }
       // Le registre : la plateforme ouvre un club. L'administrateur du club peut en changer le nom et le logo, et rien d'autre.
       // On ne supprime pas un club d'ici.
       allow get: if true;
       allow list: if plateforme();
       allow create: if plateforme();
-      allow update: if plateforme() || (adminDe(c) && nomOuLogo());
+      allow update: if plateforme() || (adminDe(c) && nomOuLogo() && synchro(c));
       allow delete: if false;
 
       // Dans l'espace d'un club, on regarde d'abord qui demande, puis si le club est ouvert.
       match /eleves/{id} {
         allow read: if membreDe(c) && ouvert(c);
-        allow create: if (adminDe(c) || (moniteurDe(c) && eleveNeuf())) && ouvert(c);
-        allow delete: if adminDe(c) && ouvert(c);
-        allow update: if (adminDe(c) || (moniteurDe(c) && noteSeulement())) && ouvert(c);
+        allow create: if (adminDe(c) || (moniteurDe(c) && eleveNeuf())) && ouvert(c) && synchro(c);
+        allow delete: if adminDe(c) && ouvert(c) && synchro(c);
+        allow update: if (adminDe(c) || (moniteurDe(c) && noteSeulement())) && ouvert(c) && synchro(c);
       }
       match /moniteurs/{id} {
         allow read: if membreDe(c) && ouvert(c);
-        allow write: if adminDe(c) && ouvert(c);
+        allow write: if adminDe(c) && ouvert(c) && synchro(c);
       }
       match /club/{id} {
         allow read: if membreDe(c) && ouvert(c);
-        allow write: if adminDe(c) && ouvert(c);
+        allow write: if adminDe(c) && ouvert(c) && synchro(c);
       }
       // Le carnet des séances : tous les moniteurs du club le lisent, chacun y tient ses séances. Le compte des élèves n'y a pas accès.
       match /sorties/{id} {
-        allow read, delete: if membreDe(c) && ouvert(c);
-        allow create: if membreDe(c) && ouvert(c) && sortieValide();
+        allow read: if membreDe(c) && ouvert(c);
+        allow delete: if membreDe(c) && ouvert(c) && synchro(c);
+        allow create: if membreDe(c) && ouvert(c) && sortieValide() && synchro(c);
         // Une séance ne change jamais d'auteur. Les moniteurs d'un club partagent un même compte : la base ne sait pas
         // lequel écrit, c'est l'appli qui réserve une séance à celui qui l'a enregistrée.
-        allow update: if membreDe(c) && ouvert(c) && sortieValide() && request.resource.data.mon == resource.data.mon;
+        allow update: if membreDe(c) && ouvert(c) && sortieValide() && request.resource.data.mon == resource.data.mon && synchro(c);
       }
     }
   }
