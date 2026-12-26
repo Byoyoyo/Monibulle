@@ -3,10 +3,10 @@
   "id": "tuba",
   "fam": "tuba",
   "f": "tuba",
-  "vignette": 2.26,
+  "vignette": 1.5,
   "t": "Le tuba",
   "st": "Respirer et vider le tube",
-  "s": 29,
+  "s": 38,
   "son": true,
   "acc": "Respirer et vider le tube",
   "temps": [
@@ -36,10 +36,10 @@
   "id": "passage",
   "fam": "tuba",
   "f": "passage-embout-tuba",
-  "vignette": 8.29,
+  "vignette": 1.5,
   "t": "Du détendeur au tuba",
   "st": "En surface, gilet gonflé",
-  "s": 32,
+  "s": 41,
   "son": true,
   "acc": "En surface, gilet gonflé",
   "temps": [
@@ -49,7 +49,7 @@
    ],
    [
     "Retire le détendeur",
-    "Garde-le en main, embout vers le bas, pour éviter qu’il ne fuse."
+    "Garde le détendeur en main. Amène l’embout du tuba à ta bouche."
    ],
    [
     "Passe au tuba et souffle",
@@ -73,10 +73,10 @@
   "id": "dbn-tuba",
   "fam": "masque",
   "f": "dissociation-bucco-nasale-tuba",
-  "vignette": 18.18,
+  "vignette": 1.5,
   "t": "Dissociation bucco-nasale",
   "st": "Au tuba, en surface",
-  "s": 31,
+  "s": 33,
   "son": true,
   "acc": "Au tuba, en surface",
   "temps": [
@@ -106,10 +106,10 @@
   "id": "dbn-detendeur",
   "fam": "masque",
   "f": "dissociation-bucco-nasale-detendeur",
-  "vignette": 1.65,
+  "vignette": 1.5,
   "t": "Dissociation bucco-nasale",
   "st": "Au détendeur",
-  "s": 31,
+  "s": 37,
   "son": true,
   "acc": "Au détendeur",
   "temps": [
@@ -122,7 +122,7 @@
     "Ton nez est dans l’eau. Seule ta bouche aspire l’air du détendeur."
    ],
    [
-    "Souffle par la bouche, puis essaie par le nez",
+    "Essaie de souffler par le nez",
     "Entre les deux, inspire uniquement par la bouche. Quand tu souffles par le nez, des bulles sortent des narines."
    ],
    [
@@ -139,10 +139,10 @@
   "id": "eau-masque",
   "fam": "masque",
   "f": "eau-dans-le-masque",
-  "vignette": 2.09,
+  "vignette": 1.5,
   "t": "De l’eau dans le masque",
   "st": "Garder une respiration calme",
-  "s": 30,
+  "s": 36,
   "son": true,
   "acc": "Garder une respiration calme",
   "temps": [
@@ -172,28 +172,32 @@
   "id": "vidage",
   "fam": "masque",
   "f": "vidage-de-masque",
-  "vignette": 4.12,
+  "vignette": 1.5,
   "t": "Vidage de masque",
-  "st": "",
-  "s": 33,
+  "st": "Chasser l’eau en soufflant par le nez",
+  "s": 40,
   "son": true,
   "acc": "Le geste en quatre temps",
   "temps": [
    [
-    "Appuyer en haut du masque",
-    "Maintenir le bord supérieur contre le front."
+    "De l’eau dans le masque",
+    "Garde le détendeur en bouche. Respire calmement et regarde devant toi."
    ],
    [
-    "Relever légèrement la tête",
-    "Continuer à respirer calmement sur le détendeur."
+    "Appuie en haut du masque",
+    "Maintiens le bord supérieur contre ton front. Laisse le bas du masque libre."
    ],
    [
-    "Inspirer uniquement par la bouche",
-    "En inspirant aussi par le nez, on risque d’aspirer de l’eau."
+    "Inspire par la bouche",
+    "Prends de l’air sur ton détendeur. Garde les doigts sur le bord supérieur du masque."
    ],
    [
-    "Souffler uniquement par le nez",
-    "L’air remplit le masque et chasse l’eau par le bas. Si on souffle aussi par la bouche, moins d’air entre dans le masque."
+    "Souffle par le nez",
+    "L’air chasse l’eau par le bas du masque. Relève légèrement la tête en fin de souffle."
+   ],
+   [
+    "Vérifie le résultat",
+    "Reprends une respiration normale sur le détendeur. S’il reste de l’eau, recommence."
    ]
   ],
   "fin": [
@@ -205,10 +209,10 @@
   "id": "lre-souffle",
   "fam": "detendeur",
   "f": "lre-en-soufflant",
-  "vignette": 10.36,
+  "vignette": 1.5,
   "t": "Lâcher et reprise d’embout",
   "st": "En soufflant",
-  "s": 34,
+  "s": 36,
   "son": true,
   "acc": "En soufflant",
   "temps": [
@@ -238,10 +242,10 @@
   "id": "lre-bouton",
   "fam": "detendeur",
   "f": "lre-au-bouton",
-  "vignette": 15.58,
+  "vignette": 1.5,
   "t": "Lâcher et reprise d’embout",
   "st": "Avec le bouton de surpression",
-  "s": 35,
+  "s": 37,
   "son": true,
   "acc": "Avec le bouton de surpression",
   "temps": [
@@ -271,10 +275,10 @@
   "id": "oreilles",
   "fam": "profondeur",
   "f": "equilibrer-ses-oreilles",
-  "vignette": 12.02,
+  "vignette": 1.5,
   "t": "Équilibrer ses oreilles",
   "st": "À la descente",
-  "s": 34,
+  "s": 42,
   "son": true,
   "acc": "À la descente",
   "temps": [
@@ -308,10 +312,10 @@
   "id": "remontee",
   "fam": "profondeur",
   "f": "remonter-en-expirant",
-  "vignette": 12.4,
+  "vignette": 1.5,
   "t": "Remonter en expirant",
   "st": "Exercice encadré avec le détendeur",
-  "s": 34,
+  "s": 39,
   "son": true,
   "acc": "Exercice encadré avec le détendeur",
   "temps": [
@@ -346,7 +350,7 @@
   "acc": "Depuis un semi-rigide, avec ton moniteur",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 40,
   "temps": [
    [
     "Vérifie derrière toi",
@@ -363,6 +367,10 @@
    [
     "Garde la position",
     "Reste groupé pendant l’entrée dans l’eau. Garde le détendeur en bouche et respire."
+   ],
+   [
+    "De retour en surface",
+    "Assure ta flottabilité. Si tout va bien, signale-le au moniteur et libère la zone."
    ]
   ],
   "fin": [
@@ -379,7 +387,7 @@
   "acc": "Un grand pas depuis la plateforme",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 40,
   "temps": [
    [
     "Contrôle la zone",
@@ -396,6 +404,10 @@
    [
     "Entre les pieds en premier",
     "Reste droit et maintiens ton matériel jusqu’à ton retour en surface."
+   ],
+   [
+    "De retour en surface",
+    "Assure ta flottabilité. Si tout va bien, signale-le au moniteur et libère la zone."
    ]
   ],
   "fin": [
@@ -412,7 +424,7 @@
   "acc": "En scaphandre, par mer calme",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 35,
   "temps": [
    [
     "Observe le rivage",
@@ -445,23 +457,31 @@
   "acc": "Depuis un bord bas et dégagé",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 46,
   "temps": [
    [
-    "Vérifie l’espace devant toi",
-    "Ton moniteur confirme la profondeur. Assieds-toi au bord, palmes dans l’eau."
+    "Pose la main droite",
+    "Place la main droite à côté de la hanche droite, doigts vers l’eau."
    ],
    [
-    "Prépare ton matériel",
-    "Gonfle un peu le gilet. Respire au détendeur. Tiens ensemble le masque et l’embout."
+    "Tourne le buste à droite",
+    "Pivote de 90° vers ta droite et amène la main gauche à côté de la droite."
    ],
    [
-    "Au signal, glisse vers l’avant",
-    "Prends appui sur le bord avec ta main libre. Écarte le bloc du bord en entrant dans l’eau."
+    "Pose la main gauche à l’inverse",
+    "Doigts de la main droite vers l’eau, doigts de la main gauche vers le ponton."
    ],
    [
-    "Retrouve ton équilibre",
-    "Stabilise-toi en surface. Si tout va bien, fais OK et laisse la place au suivant."
+    "Pousse sur les deux mains",
+    "Prends appui sur tes deux paumes. Soulève le bassin et poursuis la rotation pour dégager la bouteille."
+   ],
+   [
+    "Laisse-toi glisser",
+    "Garde tes appuis pour contrôler la descente et termine face au ponton."
+   ],
+   [
+    "Fais le signe OK",
+    "Si tout va bien, signale-le à ton moniteur puis libère la zone."
    ]
   ],
   "fin": [
@@ -478,7 +498,7 @@
   "acc": "Remonter à bord avec son scaphandre",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 34,
   "temps": [
    [
     "Attends à distance",
@@ -507,27 +527,43 @@
   "f": "canard",
   "fam": "immersions",
   "t": "Le canard",
-  "st": "S’immerger tête en premier, en scaphandre",
-  "acc": "S’immerger tête en premier, en scaphandre",
+  "st": "En scaphandre · Les mains guident la bascule",
+  "acc": "En scaphandre · Les mains guident la bascule",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 64,
   "temps": [
    [
-    "Prépare ta descente",
-    "Au signal, purge ton gilet. Allonge-toi et avance doucement, détendeur en bouche."
+    "Allonge-toi en surface",
+    "Au signal du moniteur, purge ton gilet. Allonge-toi sur le ventre, détendeur en bouche."
    ],
    [
-    "Plie-toi aux hanches",
-    "Oriente le buste vers le fond. Les jambes restent d’abord en surface."
+    "Les deux mains devant",
+    "Tends les bras devant la tête, mains côte à côte et paumes vers le fond."
    ],
    [
-    "Lève les jambes ensemble",
-    "Aligne-les au-dessus du buste. Attends que les palmes soient immergées pour palmer."
+    "Oriente les mains vers le fond",
+    "Garde les bras tendus. La tête reste entre les bras et suit le mouvement des mains."
    ],
    [
-    "Équilibre dès le début",
-    "Respire en continu. Équilibre souvent tes oreilles et souffle un peu par le nez dans le masque."
+    "Bascule le buste",
+    "Plie-toi aux hanches. Tes épaules descendent tandis que tes jambes restent en surface."
+   ],
+   [
+    "Forme une équerre",
+    "Les doigts pointent vers le fond. Le buste est vertical et les jambes encore à plat."
+   ],
+   [
+    "Lève les deux jambes ensemble",
+    "Garde les jambes tendues et jointes. Les palmes sortent de l’eau sans battement."
+   ],
+   [
+    "Aligne les palmes et le buste",
+    "Le poids des jambes t’entraîne vers le fond. Respire en continu et équilibre dès le début."
+   ],
+   [
+    "Laisse-toi glisser",
+    "Équilibre sans forcer. Attends que les palmes soient sous l’eau et la descente plus lente pour palmer."
    ]
   ],
   "fin": [
@@ -544,7 +580,7 @@
   "acc": "S’immerger pieds en premier, en scaphandre",
   "son": true,
   "vignette": 1.5,
-  "s": 43,
+  "s": 53,
   "temps": [
    [
     "Prépare ton immersion",
@@ -556,11 +592,11 @@
    ],
    [
     "Arrête de palmer et expire",
-    "Expire à fond, sans forcer, dans le détendeur. Joins les mains au-dessus de la tête en soufflant."
+    "Cesse les battements et expire sans forcer dans le détendeur. Garde les jambes dans l’axe."
    ],
    [
     "Pourquoi descends-tu ?",
-    "En expirant, tu réduis le volume de tes poumons. Les bras hors de l’eau, tu t’immerges plus facilement."
+    "En expirant, tu réduis le volume de tes poumons. Tu commences à descendre, pieds en premier."
    ],
    [
     "Équilibre tes oreilles",
@@ -585,7 +621,7 @@
   "acc": "En surface, avec palmes, masque et tuba",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 33,
   "temps": [
    [
     "Allonge-toi sur le ventre",
@@ -618,7 +654,7 @@
   "acc": "En surface, le visage hors de l’eau",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 33,
   "temps": [
    [
     "Vérifie le trajet",
@@ -651,7 +687,7 @@
   "acc": "Rester sur place grâce aux palmes",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 33,
   "temps": [
    [
     "Redresse-toi",
@@ -684,7 +720,7 @@
   "acc": "Se déplacer sans toucher le fond",
   "son": true,
   "vignette": 1.5,
-  "s": 34,
+  "s": 36,
   "temps": [
    [
     "Stabilise-toi avant de partir",
@@ -750,7 +786,7 @@
   "acc": "Ajuster sa profondeur en respirant",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 34,
   "temps": [
    [
     "Prends un repère",
@@ -783,7 +819,7 @@
   "acc": "Savoir ajouter et retirer de l’air",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Repère les commandes à sec",
@@ -816,7 +852,7 @@
   "acc": "Garder sa profondeur, même à l’arrêt",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Anticipe la profondeur visée",
@@ -849,7 +885,7 @@
   "acc": "Utiliser son gilet comme une bouée",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 35,
   "temps": [
    [
     "Garde le détendeur en bouche",
@@ -882,7 +918,7 @@
   "acc": "Enfiler son scaphandre en surface",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Prépare un appui stable",
@@ -915,7 +951,7 @@
   "acc": "Retirer le scaphandre et le passer au bateau",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Sécurise ta flottabilité",
@@ -948,7 +984,7 @@
   "acc": "Adapter le matériel à ta morphologie",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Essaie le masque",
@@ -981,7 +1017,7 @@
   "acc": "Se protéger du froid et trouver son équilibre",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Choisis la combinaison",
@@ -1014,7 +1050,7 @@
   "acc": "Assembler le bloc, le gilet et le détendeur",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 37,
   "temps": [
    [
     "Immobilise la bouteille",
@@ -1047,7 +1083,7 @@
   "acc": "Avant chaque mise à l’eau",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Ouvre lentement le bloc",
@@ -1080,7 +1116,7 @@
   "acc": "Après la plongée, bloc sécurisé",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Ferme le robinet",
@@ -1113,7 +1149,7 @@
   "acc": "Se comprendre et répondre sous l’eau",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 40,
   "temps": [
    [
     "Ça va ? Ça va !",
@@ -1130,6 +1166,10 @@
    [
     "On descend",
     "Pouce vers le bas. Si tu as une difficulté, signale-la avant de poursuivre."
+   ],
+   [
+    "Fin de plongée",
+    "Croise les avant-bras en X devant toi. Regarde ton guide et suis ses consignes."
    ]
   ],
   "fin": [
@@ -1146,7 +1186,7 @@
   "acc": "Du manomètre aux signes de pression",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 37,
   "temps": [
    [
     "Regarde ton manomètre",
@@ -1154,11 +1194,11 @@
    ],
    [
     "Mi-pression",
-    "Forme un T avec les mains. Annonce le seuil prévu au briefing, souvent 100 bar."
+    "Forme un T avec les mains. Annonce la mi-pression convenue au briefing."
    ],
    [
     "Je suis sur réserve",
-    "Place le poing fermé près de la tête. Respecte le seuil convenu, même au-dessus de 50 bar."
+    "Place le poing fermé près de la tête dès que tu atteins la réserve fixée au briefing."
    ],
    [
     "Je n’ai plus d’air",
@@ -1179,7 +1219,7 @@
   "acc": "Exprimer une gêne avant qu’elle ne s’aggrave",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Une gêne apparaît",
@@ -1191,7 +1231,7 @@
    ],
    [
     "J’ai froid",
-    "Croise les bras et frotte tes bras avec les mains. Fais ce signe dès les premiers frissons."
+    "Croise les bras et frotte-les avec tes mains dès les premiers frissons."
    ],
    [
     "Je n’ai plus d’air",
@@ -1212,7 +1252,7 @@
   "acc": "Avant le départ et tout au long de la plongée",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Écoute le briefing",
@@ -1245,7 +1285,7 @@
   "acc": "Retrouver le groupe en surface",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Arrête-toi et regarde",
@@ -1278,7 +1318,7 @@
   "acc": "Obtenir une autre source d’air sans délai",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Signale immédiatement la panne",
@@ -1311,7 +1351,7 @@
   "acc": "Aider un équipier en attendant le guide",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 37,
   "temps": [
    [
     "Avant la plongée",
@@ -1344,7 +1384,7 @@
   "acc": "Reconnaître le manque de souffle",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Repère les premiers signes",
@@ -1377,7 +1417,7 @@
   "acc": "Prévenir le guide dès les premiers signes",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 43,
   "temps": [
    [
     "Dès que tu as froid",
@@ -1385,7 +1425,11 @@
    ],
    [
     "Une crampe te gêne",
-    "Arrête le mouvement, signale le problème et montre le muscle. Laisse le guide t’aider."
+    "Arrête l’effort. Fais le signe « ça ne va pas » à ton guide."
+   ],
+   [
+    "Montre la zone douloureuse",
+    "Indique le muscle concerné à ton guide. Reste au contact et laisse-le t’aider."
    ],
    [
     "Tu te sens mal",
@@ -1410,7 +1454,7 @@
   "acc": "Exercice encadré et panne réelle",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 40,
   "temps": [
    [
     "Le moniteur fixe le cadre",
@@ -1422,7 +1466,7 @@
    ],
    [
     "Pendant la simulation",
-    "Le déplacement horizontal en apnée expiratoire se travaille exclusivement avec le moniteur."
+    "Reste sous le contrôle direct du moniteur. Respecte le scénario et le signal d’arrêt convenus."
    ],
    [
     "Le retour à la ventilation",
@@ -1443,7 +1487,7 @@
   "acc": "Du signal de départ au retour en surface",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 37,
   "temps": [
    [
     "Réponds au guide",
@@ -1476,7 +1520,7 @@
   "acc": "Avec un repère ou en pleine eau",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Identifie la consigne",
@@ -1509,7 +1553,7 @@
   "acc": "Vitesse excessive ou palier interrompu",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Ton ordinateur signale une alerte",
@@ -1542,7 +1586,7 @@
   "acc": "Reconnaître un accident possible",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Reste attentif après la sortie",
@@ -1575,7 +1619,7 @@
   "acc": "En plongée libre, sans bouteille",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Jamais seul",
@@ -1608,7 +1652,7 @@
   "acc": "Palmes, masque et tuba, sans bouteille",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Prépare l’entrée avec le moniteur",
@@ -1641,23 +1685,47 @@
   "acc": "En apnée sous surveillance directe",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 76,
   "temps": [
    [
-    "Organise la surveillance",
-    "Jamais seul. Respire normalement sans forcer. Au signal du moniteur, retire le tuba de la bouche."
+    "Sous surveillance directe",
+    "Jamais seul. Respire normalement, sans hyperventiler. Au signal du moniteur, retire le tuba de la bouche."
    ],
    [
-    "Le canard",
-    "Depuis la position allongée, plie le buste vers le bas et lève les jambes ensemble."
+    "Canard · Les mains devant",
+    "Allonge-toi sur le ventre. Tends les bras devant ta tête, mains côte à côte, paumes vers le fond."
    ],
    [
-    "Le phoque",
-    "À la verticale, donne une brève impulsion, puis arrête de palmer. Les pieds passent en premier."
+    "Les mains guident la bascule",
+    "Oriente tes mains vers le fond. Garde la tête entre tes bras tendus."
+   ],
+   [
+    "Bascule le buste",
+    "Plie-toi aux hanches. Tes épaules descendent tandis que tes jambes restent en surface."
+   ],
+   [
+    "Forme une équerre",
+    "Les doigts pointent vers le fond. Le buste est vertical et les jambes encore à plat."
+   ],
+   [
+    "Lève les deux jambes ensemble",
+    "Garde les jambes tendues et jointes. Les palmes sortent de l’eau sans battement."
+   ],
+   [
+    "Redresse les jambes",
+    "Aligne tes palmes au-dessus du bassin. Leur poids amorce la descente. Équilibre dès le début."
+   ],
+   [
+    "Glisse avant de palmer",
+    "Équilibre sans forcer. Ne commence à palmer que lorsque tes palmes sont immergées et ta descente ralentit."
+   ],
+   [
+    "Le phoque · Pieds en premier",
+    "Pour cet autre exercice, pars à la verticale. Donne une brève impulsion, puis cesse de palmer."
    ],
    [
     "Équilibre sans forcer",
-    "Compense tes oreilles dès le début. Si ça gêne, arrête la descente et regagne la surface."
+    "Compense dès le début. Si tu ressens une gêne, arrête la descente et regagne la surface."
    ]
   ],
   "fin": [
@@ -1674,7 +1742,7 @@
   "acc": "Avancer sur le côté en surface",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 36,
   "temps": [
    [
     "Commence sur le ventre",
@@ -1707,7 +1775,7 @@
   "acc": "Observer sans toucher ni déranger",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Prépare la sortie",
@@ -1740,7 +1808,7 @@
   "acc": "Quand nos repères changent",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 37,
   "temps": [
    [
     "Où est passé le rouge ?",
@@ -1773,7 +1841,7 @@
   "acc": "Ce qui change entre la surface et 10 m",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 37,
   "temps": [
    [
     "Quand tu descends",
@@ -1806,7 +1874,7 @@
   "acc": "Comprendre les indications du guide",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Pendant la plongée",
@@ -1839,7 +1907,7 @@
   "acc": "Le rôle de chacun en exploration",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 39,
   "temps": [
    [
     "Le cadre fédéral",
@@ -1872,7 +1940,7 @@
   "acc": "Garder une trace de chaque immersion",
   "son": true,
   "vignette": 1.5,
-  "s": 33,
+  "s": 38,
   "temps": [
    [
     "Relève tes paramètres",

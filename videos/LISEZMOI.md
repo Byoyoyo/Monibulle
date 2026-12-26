@@ -10,63 +10,63 @@ Les 15 thèmes suivent les compétences du [MFT Plongeur Niveau 1 de décembre 2
 
 | Thème | Leçon | Fichier | Durée |
 | --- | --- | --- | ---: |
-| Le tuba | Le tuba | `tuba.mp4` | 29 s |
-| Le tuba | Du détendeur au tuba | `passage-embout-tuba.mp4` | 32 s |
-| Le masque | Dissociation bucco-nasale | `dissociation-bucco-nasale-tuba.mp4` | 31 s |
-| Le masque | Dissociation bucco-nasale | `dissociation-bucco-nasale-detendeur.mp4` | 31 s |
-| Le masque | De l’eau dans le masque | `eau-dans-le-masque.mp4` | 30 s |
-| Le masque | Vidage de masque | `vidage-de-masque.mp4` | 33 s |
-| Le détendeur | Lâcher et reprise d’embout | `lre-en-soufflant.mp4` | 34 s |
-| Le détendeur | Lâcher et reprise d’embout | `lre-au-bouton.mp4` | 35 s |
-| Descendre et remonter | Équilibrer ses oreilles | `equilibrer-ses-oreilles.mp4` | 34 s |
-| Descendre et remonter | Remonter en expirant | `remonter-en-expirant.mp4` | 34 s |
-| Se mettre à l’eau et sortir | La bascule arrière | `bascule-arriere.mp4` | 34 s |
-| Se mettre à l’eau et sortir | Le saut droit | `saut-droit.mp4` | 34 s |
-| Se mettre à l’eau et sortir | Le départ plage | `depart-plage.mp4` | 33 s |
-| Se mettre à l’eau et sortir | L’entrée assise | `entree-assise.mp4` | 34 s |
-| Se mettre à l’eau et sortir | Sortir à l’échelle | `sortie-echelle.mp4` | 33 s |
-| S’immerger | Le canard | `canard.mp4` | 34 s |
-| S’immerger | Le phoque | `phoque.mp4` | 43 s |
-| Se déplacer avec les palmes | Le palmage ventral | `palmage-ventral.mp4` | 34 s |
-| Se déplacer avec les palmes | Le palmage dorsal | `palmage-dorsal.mp4` | 34 s |
-| Se déplacer avec les palmes | La sustentation | `palmage-sustentation.mp4` | 34 s |
-| Se déplacer avec les palmes | Palmer en immersion | `palmage-immersion.mp4` | 34 s |
+| Le tuba | Le tuba | `tuba.mp4` | 38 s |
+| Le tuba | Du détendeur au tuba | `passage-embout-tuba.mp4` | 41 s |
+| Le masque | Dissociation bucco-nasale | `dissociation-bucco-nasale-tuba.mp4` | 33 s |
+| Le masque | Dissociation bucco-nasale | `dissociation-bucco-nasale-detendeur.mp4` | 37 s |
+| Le masque | De l’eau dans le masque | `eau-dans-le-masque.mp4` | 36 s |
+| Le masque | Vidage de masque | `vidage-de-masque.mp4` | 40 s |
+| Le détendeur | Lâcher et reprise d’embout | `lre-en-soufflant.mp4` | 36 s |
+| Le détendeur | Lâcher et reprise d’embout | `lre-au-bouton.mp4` | 37 s |
+| Descendre et remonter | Équilibrer ses oreilles | `equilibrer-ses-oreilles.mp4` | 42 s |
+| Descendre et remonter | Remonter en expirant | `remonter-en-expirant.mp4` | 39 s |
+| Se mettre à l’eau et sortir | La bascule arrière | `bascule-arriere.mp4` | 40 s |
+| Se mettre à l’eau et sortir | Le saut droit | `saut-droit.mp4` | 40 s |
+| Se mettre à l’eau et sortir | Le départ plage | `depart-plage.mp4` | 35 s |
+| Se mettre à l’eau et sortir | L’entrée assise | `entree-assise.mp4` | 46 s |
+| Se mettre à l’eau et sortir | Sortir à l’échelle | `sortie-echelle.mp4` | 34 s |
+| S’immerger | Le canard | `canard.mp4` | 64 s |
+| S’immerger | Le phoque | `phoque.mp4` | 53 s |
+| Se déplacer avec les palmes | Le palmage ventral | `palmage-ventral.mp4` | 33 s |
+| Se déplacer avec les palmes | Le palmage dorsal | `palmage-dorsal.mp4` | 33 s |
+| Se déplacer avec les palmes | La sustentation | `palmage-sustentation.mp4` | 33 s |
+| Se déplacer avec les palmes | Palmer en immersion | `palmage-immersion.mp4` | 36 s |
 | Se déplacer avec les palmes | La nage en capelé | `nage-capele.mp4` | 34 s |
-| Équilibre et stabilisation | Le poumon-ballast | `poumon-ballast.mp4` | 33 s |
-| Équilibre et stabilisation | Inflateur et purges | `inflateur-purges.mp4` | 33 s |
-| Équilibre et stabilisation | La stabilisation | `stabilisation.mp4` | 33 s |
-| Équilibre et stabilisation | Flotter en surface | `gilet-surface.mp4` | 33 s |
-| S’équiper et se déséquiper | Le capelage | `capelage.mp4` | 33 s |
-| S’équiper et se déséquiper | Le décapelage | `decapelage.mp4` | 33 s |
-| S’équiper et se déséquiper | Palmes, masque et tuba | `choisir-pmt.mp4` | 33 s |
-| S’équiper et se déséquiper | Le bon lestage | `lestage.mp4` | 33 s |
-| S’équiper et se déséquiper | Gréer le scaphandre | `greage.mp4` | 33 s |
-| S’équiper et se déséquiper | Le contrôle en binôme | `controle-binome.mp4` | 33 s |
-| S’équiper et se déséquiper | Dégréer et entretenir | `degreage.mp4` | 33 s |
-| Communiquer par signes | Les signes essentiels | `signes-direction.mp4` | 33 s |
-| Communiquer par signes | Surveiller son air | `surveiller-air.mp4` | 33 s |
-| Communiquer par signes | Les signes d’alerte | `signes-alerte.mp4` | 33 s |
-| Sécurité en palanquée | Rester en palanquée | `palanquee.mp4` | 33 s |
-| Sécurité en palanquée | Perte de palanquée | `perte-palanquee.mp4` | 33 s |
-| Sécurité en palanquée | La panne d’air | `panne-air.mp4` | 33 s |
-| Sécurité en palanquée | Donner son octopus | `relais-octopus.mp4` | 33 s |
-| Sécurité en palanquée | L’essoufflement | `essoufflement.mp4` | 33 s |
-| Sécurité en palanquée | Froid, crampe ou malaise | `froid-crampe-malaise.mp4` | 33 s |
-| Sécurité en palanquée | Simuler une panne d’air | `exercice-panne.mp4` | 33 s |
-| Remontée et fin de plongée | La remontée contrôlée | `remontee-controlee.mp4` | 33 s |
-| Remontée et fin de plongée | Tenir un palier | `tenir-palier.mp4` | 33 s |
-| Remontée et fin de plongée | Remontée anormale | `remontee-anormale.mp4` | 33 s |
-| Remontée et fin de plongée | Après la plongée | `apres-plongee.mp4` | 33 s |
-| Plongée libre | L’apnée encadrée | `apnee-encadree.mp4` | 33 s |
-| Plongée libre | Entrer en plongée libre | `entrees-pmt.mp4` | 33 s |
-| Plongée libre | Canard et phoque en PMT | `immersions-pmt.mp4` | 33 s |
-| Plongée libre | Le palmage costal | `palmage-costal.mp4` | 33 s |
-| Découvrir le milieu | Protéger le milieu | `respect-milieu.mp4` | 33 s |
-| Découvrir le milieu | Voir et entendre sous l’eau | `sens-sous-eau.mp4` | 33 s |
-| Comprendre la plongée | Pression et volumes | `pression-volumes.mp4` | 33 s |
-| Comprendre la plongée | La désaturation | `desaturation.mp4` | 33 s |
-| Comprendre la plongée | Plonger au Niveau 1 | `cadre-n1.mp4` | 33 s |
-| Comprendre la plongée | Le carnet de plongée | `carnet-plongee.mp4` | 33 s |
+| Équilibre et stabilisation | Le poumon-ballast | `poumon-ballast.mp4` | 34 s |
+| Équilibre et stabilisation | Inflateur et purges | `inflateur-purges.mp4` | 36 s |
+| Équilibre et stabilisation | La stabilisation | `stabilisation.mp4` | 36 s |
+| Équilibre et stabilisation | Flotter en surface | `gilet-surface.mp4` | 35 s |
+| S’équiper et se déséquiper | Le capelage | `capelage.mp4` | 36 s |
+| S’équiper et se déséquiper | Le décapelage | `decapelage.mp4` | 39 s |
+| S’équiper et se déséquiper | Palmes, masque et tuba | `choisir-pmt.mp4` | 36 s |
+| S’équiper et se déséquiper | Le bon lestage | `lestage.mp4` | 39 s |
+| S’équiper et se déséquiper | Gréer le scaphandre | `greage.mp4` | 37 s |
+| S’équiper et se déséquiper | Le contrôle en binôme | `controle-binome.mp4` | 39 s |
+| S’équiper et se déséquiper | Dégréer et entretenir | `degreage.mp4` | 36 s |
+| Communiquer par signes | Les signes essentiels | `signes-direction.mp4` | 40 s |
+| Communiquer par signes | Surveiller son air | `surveiller-air.mp4` | 37 s |
+| Communiquer par signes | Les signes d’alerte | `signes-alerte.mp4` | 39 s |
+| Sécurité en palanquée | Rester en palanquée | `palanquee.mp4` | 38 s |
+| Sécurité en palanquée | Perte de palanquée | `perte-palanquee.mp4` | 38 s |
+| Sécurité en palanquée | La panne d’air | `panne-air.mp4` | 39 s |
+| Sécurité en palanquée | Donner son octopus | `relais-octopus.mp4` | 37 s |
+| Sécurité en palanquée | L’essoufflement | `essoufflement.mp4` | 38 s |
+| Sécurité en palanquée | Froid, crampe ou malaise | `froid-crampe-malaise.mp4` | 43 s |
+| Sécurité en palanquée | Simuler une panne d’air | `exercice-panne.mp4` | 40 s |
+| Remontée et fin de plongée | La remontée contrôlée | `remontee-controlee.mp4` | 37 s |
+| Remontée et fin de plongée | Tenir un palier | `tenir-palier.mp4` | 36 s |
+| Remontée et fin de plongée | Remontée anormale | `remontee-anormale.mp4` | 38 s |
+| Remontée et fin de plongée | Après la plongée | `apres-plongee.mp4` | 39 s |
+| Plongée libre | L’apnée encadrée | `apnee-encadree.mp4` | 38 s |
+| Plongée libre | Entrer en plongée libre | `entrees-pmt.mp4` | 36 s |
+| Plongée libre | Canard et phoque en PMT | `immersions-pmt.mp4` | 76 s |
+| Plongée libre | Le palmage costal | `palmage-costal.mp4` | 36 s |
+| Découvrir le milieu | Protéger le milieu | `respect-milieu.mp4` | 39 s |
+| Découvrir le milieu | Voir et entendre sous l’eau | `sens-sous-eau.mp4` | 37 s |
+| Comprendre la plongée | Pression et volumes | `pression-volumes.mp4` | 37 s |
+| Comprendre la plongée | La désaturation | `desaturation.mp4` | 38 s |
+| Comprendre la plongée | Plonger au Niveau 1 | `cadre-n1.mp4` | 39 s |
+| Comprendre la plongée | Le carnet de plongée | `carnet-plongee.mp4` | 38 s |
 
 ## La page des élèves
 
@@ -97,7 +97,7 @@ Seb a demandé toutes les vidéos des gestes du Niveau 1, par séries qu'il vali
 
 ## La série sonorisée
 
-Les illustrations, les flèches et les bulles sont montées séparément des anciennes scènes HTML. Les sources de rendu figurent dans l’archive de production `Monibulle-Niveau-1-Sources.zip`. Pour une nouvelle version, remplacer le MP4 et sa vignette, vérifier la durée et les étapes dans le catalogue et régénérer le site.
+La version 6.1 présente les gestes en images successives et les signes avec des mains animées. Le canard et les immersions en PMT incluent une reprise en six images. Les sources de montage sont conservées dans les archives Monibulle-Sources-V6.zip et Monibulle-Canard-Sources-V6-1.zip. Pour une nouvelle version, remplacer le MP4 et sa vignette, vérifier la durée et les étapes dans les deux catalogues et régénérer le site.
 
 ## Le style de la série précédente
 
